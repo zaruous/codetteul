@@ -111,3 +111,14 @@ export const IconFile = (p: P) => (
     <path d="M14 3v5h5" />
   </Svg>
 );
+export const IconChevronUp = (p: P) => (
+  <Svg {...p}>
+    <path d="M6 15l6-6 6 6" />
+  </Svg>
+);
+export const IconSearch = (p: P) => (
+  <Svg {...p}>
+    <circle cx="11" cy="11" r="7" />
+    <path d="M20 20l-4-4" />
+  </Svg>
+);

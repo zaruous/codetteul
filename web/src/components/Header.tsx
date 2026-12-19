@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { switchUser, useAppState, userById } from '../data/store';
-import { IconChevronDown, IconPlus } from './Icons';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { useAppState, userById } from '../data/store';
+import { IconChevronDown, IconPlus, IconSearch } from './Icons';
+import { MAX_QUERY } from '../lib/search';
 
 function useClickOutside(onOutside: () => void) {
   const ref = useRef<HTMLDivElement>(null);
@@ -20,13 +21,40 @@ function useClickOutside(onOutside: () => void) {
   return ref;
 }
 
-export function Header() {
+export function Header({ admin, logout, openSettings }: { admin: boolean; logout: () => void; openSettings: () => void }) {
   const s = useAppState();
   const me = userById(s, s.me);
   const [postOpen, setPostOpen] = useState(false);
   const [userOpen, setUserOpen] = useState(false);
   const postRef = useClickOutside(() => setPostOpen(false));
   const userRef = useClickOutside(() => setUserOpen(false));
+  const { pathname } = useLocation();
+  const [sp] = useSearchParams();
+  const navigate = useNavigate();
+  const urlQuery = pathname === '/search' ? (sp.get('q') ?? '') : '';
+  const [query, setQuery] = useState(urlQuery);
+  const searchRef = useRef<HTMLInputElement>(null);
+  useEffect(() => setQuery(urlQuery), [urlQuery]);
+
+  // '/' 키로 검색창으로 이동 (입력 중일 때는 제외)
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      const el = e.target as HTMLElement;
+      if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey || el.closest('input, textarea, select, [contenteditable="true"]')) return;
+      const box = searchRef.current;
+      if (!box || box.offsetParent === null) return;
+      e.preventDefault();
+      box.focus();
+    }
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  function search(e: FormEvent) {
+    e.preventDefault();
+    const q = query.trim();
+    navigate(q ? `/search?${new URLSearchParams({ q })}` : '/search');
+  }
 
   return (
     <header className="site-header">
@@ -40,7 +68,18 @@ export function Header() {
           </span>
         </Link>
 
+        <form className="header-search" role="search" onSubmit={search}>
+          <label htmlFor="header-q" className="sr-only">작업물·아이디어 검색</label>
+          <span className="search-icon" aria-hidden="true"><IconSearch size={18} /></span>
+          <input id="header-q" ref={searchRef} type="search" className="input" maxLength={MAX_QUERY} value={query}
+            onChange={(e) => setQuery(e.target.value)} placeholder="작업물·아이디어 검색" aria-keyshortcuts="/" enterKeyHint="search" />
+          <kbd className="search-key" aria-hidden="true">/</kbd>
+        </form>
+
         <div className="header-actions">
+          <Link to="/search" className="icon-btn search-mobile" aria-label="검색">
+            <IconSearch size={20} />
+          </Link>
           <div className="menu-anchor" ref={postRef}>
             <button className="btn btn-primary" aria-haspopup="menu" aria-expanded={postOpen} onClick={() => setPostOpen((o) => !o)}>
               <IconPlus size={18} />
@@ -75,22 +114,26 @@ export function Header() {
                   <strong>{me.name}</strong>
                   <span>{me.team}</span>
                 </div>
-                <div className="dropdown-sub">시안용: 다른 사람으로 보기</div>
-                {s.users
-                  .filter((u) => u.id !== s.me)
-                  .map((u) => (
-                    <button
-                      key={u.id}
-                      role="menuitem"
-                      onClick={() => {
-                        switchUser(u.id);
-                        setUserOpen(false);
-                      }}
-                    >
-                      <strong>{u.name}</strong>
-                      <span>{u.team}</span>
-                    </button>
-                  ))}
+                <button role="menuitem" aria-haspopup="dialog" onClick={() => { setUserOpen(false); openSettings(); }}>
+                  <strong>내 정보 설정</strong>
+                  <span>기본 정보 및 비밀번호 변경</span>
+                </button>
+                {admin && (
+                  <>
+                    <div className="dropdown-sub dropdown-section" role="presentation">관리자</div>
+                    <Link role="menuitem" to="/admin/users" onClick={() => setUserOpen(false)}>
+                      <strong>사용자 관리</strong>
+                      <span>계정 추가, 권한·상태 변경</span>
+                    </Link>
+                    <Link role="menuitem" to="/admin/categories" onClick={() => setUserOpen(false)}>
+                      <strong>분류 관리</strong>
+                      <span>유형 추가, 이름·순서 변경, 숨김</span>
+                    </Link>
+                  </>
+                )}
+                <button role="menuitem" onClick={() => { setUserOpen(false); logout(); }}>
+                  <strong>로그아웃</strong>
+                </button>
               </div>
             )}
           </div>

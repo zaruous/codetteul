@@ -217,7 +217,7 @@ function TopCard({ row, max, viewLabel }: { row: RankRow; max: number; viewLabel
         </div>
         <h3 className="top-title">{w.title}</h3>
         <div className="tags">
-          <AiBadgeTag badge={w.aiBadge} />
+          <AiBadgeTag badge={w.aiBadge} external={w.origin === 'external'} />
           <TypeTags work={w} />
         </div>
         <div className="meta">
@@ -245,7 +245,7 @@ function RankItem({ row, max, viewLabel }: { row: RankRow; max: number; viewLabe
         <div className="rank-main">
           <span className="rank-title">{w.title}</span>
           <div className="meta">
-            <AiBadgeTag badge={w.aiBadge} />
+            <AiBadgeTag badge={w.aiBadge} external={w.origin === 'external'} />
             <span>{typeName(w.primaryType)}</span>
             <span>{userById(s, w.authorId).name}</span>
             <RatingInline work={w} />

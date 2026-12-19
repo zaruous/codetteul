@@ -23,7 +23,7 @@ export function WorkCard({ work }: { work: Work }) {
       </div>
       <div className="work-card-body">
         <div className="tags">
-          <AiBadgeTag badge={work.aiBadge} />
+          <AiBadgeTag badge={work.aiBadge} external={work.origin === 'external'} />
           <TypeTags work={work} max={2} />
         </div>
         <h3 className="work-card-title">{work.title}</h3>

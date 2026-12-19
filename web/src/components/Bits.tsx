@@ -1,12 +1,14 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { AI_BADGES, typeName } from '../data/categories';
-import type { AiBadge, IdeaStatus, Work } from '../data/types';
+import { AI_BADGES, IDEA_KINDS, typeName } from '../data/categories';
+import type { AiBadge, IdeaKind, IdeaStatus, Work } from '../data/types';
 import { fmtAvg, fmtNum } from '../lib/format';
 import { avgRating } from '../lib/ranking';
 import { IconStar } from './Icons';
 
-export function AiBadgeTag({ badge }: { badge: AiBadge }) {
+/** 외부 스킬 소개는 AI 배지 대신 '외부 스킬'을 보여 준다. */
+export function AiBadgeTag({ badge, external }: { badge: AiBadge; external?: boolean }) {
+  if (external) return <span className="badge badge-external">외부 스킬</span>;
   return <span className={`badge badge-${badge}`}>{AI_BADGES[badge].label}</span>;
 }
 
@@ -76,6 +78,10 @@ const STATUS_LABEL: Record<IdeaStatus, string> = { open: '모집 중', in_progre
 
 export function StatusTag({ status }: { status: IdeaStatus }) {
   return <span className={`status status-${status}`}>{STATUS_LABEL[status]}</span>;
+}
+
+export function KindTag({ kind }: { kind: IdeaKind }) {
+  return <span className={`kind kind-${kind}`}>{IDEA_KINDS[kind].label}</span>;
 }
 
 export interface Crumb {

@@ -1,0 +1,524 @@
+mod categories;
+mod config;
+mod mail;
+mod sensitive;
+mod skills;
+use argon2::{
+    Argon2, PasswordHash, PasswordHasher, PasswordVerifier,
+    password_hash::{SaltString, rand_core::OsRng},
+};
+use axum::{
+    Json, Router,
+    extract::{Path, State},
+    http::{HeaderMap, StatusCode as Code, header},
+    routing::{get, post, put},
+};
+use duckdb::{Connection, params};
+use jsonwebtoken::{DecodingKey, EncodingKey, Header, Validation, decode, encode};
+use serde::{Deserialize, Serialize};
+use std::{
+    sync::{Arc, Mutex},
+    time::{SystemTime, UNIX_EPOCH},
+};
+
+type Error = (Code, &'static str);
+type Result<T> = std::result::Result<T, Error>;
+const INTERNAL: Error = (Code::INTERNAL_SERVER_ERROR, "서버에서 처리하지 못했어요.");
+const UNAUTHORIZED: Error = (Code::UNAUTHORIZED, "다시 로그인해 주세요.");
+const INVALID: Error = (Code::UNAUTHORIZED, "아이디 또는 비밀번호를 확인해 주세요.");
+
+fn db_error(e: duckdb::Error) -> Error {
+    eprintln!("DuckDB: {e}");
+    INTERNAL
+}
+
+#[derive(Clone)]
+struct App {
+    db: Arc<Mutex<Connection>>,
+    config: Arc<config::Config>,
+}
+impl App {
+    async fn run<T: Send + 'static>(
+        &self,
+        f: impl FnOnce(&mut Connection) -> Result<T> + Send + 'static,
+    ) -> Result<T> {
+        let db = self.db.clone();
+        tokio::task::spawn_blocking(move || {
+            let mut conn = db.lock().map_err(|_| INTERNAL)?;
+            f(&mut conn)
+        })
+        .await
+        .map_err(|_| INTERNAL)?
+    }
+    fn session(&self, h: &HeaderMap) -> Result<String> {
+        let token = h
+            .get(header::COOKIE)
+            .and_then(|v| v.to_str().ok())
+            .and_then(|v| {
+                v.split(';')
+                    .find_map(|c| c.trim().strip_prefix("codetteul="))
+            })
+            .ok_or(UNAUTHORIZED)?;
+        decode::<Claims>(
+            token,
+            &DecodingKey::from_secret(self.config.auth.jwt_secret.as_bytes()),
+            &Validation::default(),
+        )
+        .map(|t| t.claims.sid)
+        .map_err(|_| UNAUTHORIZED)
+    }
+    fn cookie(&self, token: &str, ttl: u64) -> [(header::HeaderName, String); 1] {
+        let secure = if self.config.server.cookie_secure { "; Secure" } else { "" };
+        [(
+            header::SET_COOKIE,
+            format!("codetteul={token}; Max-Age={ttl}; Path=/; HttpOnly; SameSite=Strict{secure}"),
+        )]
+    }
+}
+
+#[derive(Clone, Serialize, Deserialize)]
+struct Claims {
+    sid: String,
+    exp: u64,
+}
+
+#[derive(Serialize)]
+struct Account {
+    id: String,
+    login: String,
+    name: String,
+    team: String,
+    admin: bool,
+    active: bool,
+    email: Option<String>,
+}
+fn account(r: &duckdb::Row) -> duckdb::Result<Account> {
+    Ok(Account {
+        id: r.get::<_, i64>(0)?.to_string(),
+        login: r.get(1)?,
+        name: r.get(2)?,
+        team: r.get(3)?,
+        admin: r.get(4)?,
+        active: r.get(5)?,
+        email: r.get(6)?,
+    })
+}
+fn current(db: &Connection, sid: &str, admin: bool) -> Result<Account> {
+    let me = db
+        .query_row(
+            "SELECT u.id, login_id, display_name, team, is_admin, active, email
+         FROM users u JOIN sessions s ON u.id = s.user_id
+         WHERE s.id = ? AND s.expires > epoch(now()) AND active",
+            [sid],
+            account,
+        )
+        .map_err(|e| match e {
+            duckdb::Error::QueryReturnedNoRows => UNAUTHORIZED,
+            _ => db_error(e),
+        })?;
+    if admin && !me.admin {
+        return Err((Code::FORBIDDEN, "관리자만 접근할 수 있어요."));
+    }
+    Ok(me)
+}
+fn hash(password: &str) -> Result<String> {
+    if !(8..=128).contains(&password.chars().count()) || password.trim().is_empty() {
+        return Err((Code::BAD_REQUEST, "비밀번호는 8~128자로 입력해 주세요."));
+    }
+    Argon2::default()
+        .hash_password(password.as_bytes(), &SaltString::generate(&mut OsRng))
+        .map(|h| h.to_string())
+        .map_err(|_| INTERNAL)
+}
+
+#[derive(Deserialize)]
+struct Login {
+    login: String,
+    password: String,
+}
+async fn login(
+    State(app): State<App>,
+    Json(input): Json<Login>,
+) -> Result<impl axum::response::IntoResponse> {
+    let ttl = app.config.auth.session_hours * 3600;
+    let exp = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap()
+        .as_secs()
+        + ttl;
+    let (sid, me) = app
+        .run(move |db| {
+            let (id, stored): (i64, String) = db
+                .query_row(
+                    "SELECT id,password_hash FROM users WHERE login_id=? AND active",
+                    [input.login.trim()],
+                    |r| Ok((r.get(0)?, r.get(1)?)),
+                )
+                .map_err(|e| match e {
+                    duckdb::Error::QueryReturnedNoRows => INVALID,
+                    _ => db_error(e),
+                })?;
+            let parsed = PasswordHash::new(&stored).map_err(|_| INVALID)?;
+            Argon2::default()
+                .verify_password(input.password.as_bytes(), &parsed)
+                .map_err(|_| INVALID)?;
+            db.execute("DELETE FROM sessions WHERE expires<=epoch(now())", [])
+                .map_err(db_error)?;
+            let sid: String = db
+                .query_row(
+                    "INSERT INTO sessions(user_id,expires) VALUES (?,?) RETURNING id",
+                    params![id, exp as i64],
+                    |r| r.get(0),
+                )
+                .map_err(db_error)?;
+            let me = current(db, &sid, false)?;
+            Ok((sid, me))
+        })
+        .await?;
+    let token = encode(
+        &Header::default(),
+        &Claims { sid, exp },
+        &EncodingKey::from_secret(app.config.auth.jwt_secret.as_bytes()),
+    )
+    .map_err(|_| INTERNAL)?;
+    Ok((app.cookie(&token, ttl), Json(me)))
+}
+async fn logout(
+    State(app): State<App>,
+    h: HeaderMap,
+    Json(_): Json<serde::de::IgnoredAny>,
+) -> Result<impl axum::response::IntoResponse> {
+    if let Ok(sid) = app.session(&h) {
+        app.run(move |db| {
+            db.execute("DELETE FROM sessions WHERE id=?", [sid])
+                .map_err(db_error)
+        })
+        .await?;
+    }
+    Ok((app.cookie("", 0), Code::NO_CONTENT))
+}
+async fn me(State(app): State<App>, h: HeaderMap) -> Result<Json<Account>> {
+    let sid = app.session(&h)?;
+    app.run(move |db| current(db, &sid, false).map(Json)).await
+}
+async fn users(State(app): State<App>, h: HeaderMap) -> Result<Json<Vec<Account>>> {
+    let sid = app.session(&h)?;
+    app.run(move |db| {
+        current(db, &sid, true)?;
+        let mut stmt = db
+            .prepare(
+                "SELECT id,login_id,display_name,team,is_admin,active,email FROM users ORDER BY id DESC",
+            )
+            .map_err(db_error)?;
+        let rows = stmt.query_map([], account).map_err(db_error)?;
+        rows.collect::<duckdb::Result<Vec<_>>>()
+            .map(Json)
+            .map_err(db_error)
+    })
+    .await
+}
+
+fn validate_profile(name: &str, team: &str) -> Result<()> {
+    if name.is_empty() || name.chars().count() > 40 || team.chars().count() > 80 {
+        return Err((
+            Code::BAD_REQUEST,
+            "이름은 1~40자, 팀은 80자 이내로 입력해 주세요.",
+        ));
+    }
+    Ok(())
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct ProfileUpdate {
+    name: String,
+    team: String,
+    email: Option<String>,
+    email_code: Option<String>,
+    current_password: Option<String>,
+    new_password: Option<String>,
+}
+
+async fn update_me(
+    State(app): State<App>,
+    h: HeaderMap,
+    Json(input): Json<ProfileUpdate>,
+) -> Result<Json<Account>> {
+    let sid = app.session(&h)?;
+    app.run(move |db| {
+        let mut user = current(db, &sid, false)?;
+        user.name = input.name.trim().to_owned();
+        user.team = input.team.trim().to_owned();
+        validate_profile(&user.name, &user.team)?;
+        let new_hash = if let Some(password) = input.new_password {
+            let stored: String = db.query_row(
+                "SELECT password_hash FROM users WHERE login_id = ?",
+                [&user.login], |row| row.get(0),
+            ).map_err(db_error)?;
+            let parsed = PasswordHash::new(&stored).map_err(|_| INTERNAL)?;
+            let old = input.current_password.unwrap_or_default();
+            Argon2::default().verify_password(old.as_bytes(), &parsed)
+                .map_err(|_| (Code::BAD_REQUEST, "현재 비밀번호가 일치하지 않아요."))?;
+            if password == old {
+                return Err((Code::BAD_REQUEST, "현재 비밀번호와 다른 비밀번호를 입력해 주세요."));
+            }
+            Some(hash(&password)?)
+        } else {
+            None
+        };
+        let change = input.email.as_deref().map(mail::normalize).transpose()?
+            .filter(|email| user.email.as_ref() != Some(email));
+        if let Some(email) = &change {
+            mail::check(db, email, &user.id, input.email_code.as_deref().unwrap_or_default())?;
+        }
+        let tx = db.transaction().map_err(db_error)?;
+        if let Some(email) = change {
+            mail::consume(&tx, &email)?;
+            user.email = Some(email);
+        }
+        tx.execute(
+            "UPDATE users SET display_name=?, team=?, email=?, password_hash=coalesce(?, password_hash)
+             WHERE login_id=?",
+            params![user.name, user.team, user.email, new_hash, user.login],
+        ).map_err(db_error)?;
+        if new_hash.is_some() {
+            tx.execute("DELETE FROM sessions WHERE user_id=(SELECT id FROM users WHERE login_id=?) AND id<>?",
+                params![user.login, sid]).map_err(db_error)?;
+        }
+        tx.commit().map_err(db_error)?;
+        Ok(Json(user))
+    }).await
+}
+
+#[derive(Deserialize)]
+struct Signup {
+    login: String,
+    name: String,
+    #[serde(default)]
+    team: String,
+    password: String,
+}
+
+impl Signup {
+    fn validate(&mut self) -> Result<()> {
+        self.login = self.login.trim().to_owned();
+        self.name = self.name.trim().to_owned();
+        self.team = self.team.trim().to_owned();
+        let Self {
+            login, name, team, ..
+        } = self;
+        if !(3..=40).contains(&login.len())
+            || !login
+                .bytes()
+                .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b"._-".contains(&b))
+        {
+            return Err((
+                Code::BAD_REQUEST,
+                "아이디는 영문 소문자, 숫자, 점, 밑줄, 하이픈으로 3~40자까지 입력해 주세요.",
+            ));
+        }
+        validate_profile(name, team)
+    }
+
+    fn insert(
+        mut self,
+        db: &Connection,
+        admin: bool,
+        active: bool,
+        email: Option<&str>,
+    ) -> Result<Code> {
+        self.validate()?;
+        let Self {
+            login,
+            name,
+            team,
+            password,
+        } = self;
+        let hashed = hash(&password)?;
+        let created = db
+            .execute(
+                "INSERT INTO users(login_id, display_name, team, is_admin, active, password_hash, email)
+             VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(login_id) DO NOTHING",
+                params![login, name, team, admin, active, hashed, email],
+            )
+            .map_err(db_error)?;
+        if created == 0 {
+            return Err((Code::CONFLICT, "이미 사용 중인 아이디예요."));
+        }
+        Ok(Code::NO_CONTENT)
+    }
+}
+
+#[derive(Deserialize)]
+struct Edit {
+    #[serde(flatten)]
+    profile: Signup,
+    admin: bool,
+    active: bool,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Registration {
+    #[serde(flatten)]
+    profile: Signup,
+    email: String,
+    email_code: String,
+}
+
+async fn signup(State(app): State<App>, Json(input): Json<Registration>) -> Result<Code> {
+    app.run(move |db| {
+        let email = mail::normalize(&input.email)?;
+        mail::check(db, &email, "signup", &input.email_code)?;
+        let tx = db.transaction().map_err(db_error)?;
+        input.profile.insert(&tx, false, true, Some(&email))?;
+        mail::consume(&tx, &email)?;
+        tx.commit().map_err(db_error)?;
+        Ok(Code::NO_CONTENT)
+    })
+    .await
+}
+
+async fn create(State(app): State<App>, h: HeaderMap, Json(input): Json<Edit>) -> Result<Code> {
+    let sid = app.session(&h)?;
+    app.run(move |db| {
+        current(db, &sid, true)?;
+        input.profile.insert(db, input.admin, input.active, None)
+    })
+    .await
+}
+
+fn save(db: &mut Connection, sid: &str, id: i64, input: Edit) -> Result<Code> {
+    let actor = current(db, sid, true)?;
+    let Edit {
+        mut profile,
+        admin,
+        active,
+    } = input;
+    profile.validate()?;
+    let Signup {
+        login,
+        name,
+        team,
+        password,
+    } = profile;
+    if actor.id == id.to_string() {
+        return Err((
+            Code::BAD_REQUEST,
+            "본인 계정은 내 정보 설정에서 수정해 주세요.",
+        ));
+    }
+    let new_hash = if password.is_empty() {
+        None
+    } else {
+        Some(hash(&password)?)
+    };
+    let tx = db.transaction().map_err(db_error)?;
+    let changed = tx
+        .execute(
+            "UPDATE users SET display_name=?, team=?, is_admin=?, active=?,
+             password_hash=coalesce(?, password_hash) WHERE id=? AND login_id=?",
+            params![name, team, admin, active, new_hash, id, login],
+        )
+        .map_err(db_error)?;
+    if changed == 0 {
+        return Err((Code::NOT_FOUND, "사용자를 찾을 수 없어요."));
+    }
+    if !active || new_hash.is_some() {
+        tx.execute("DELETE FROM sessions WHERE user_id=?", [id])
+            .map_err(db_error)?;
+    }
+    tx.commit().map_err(db_error)?;
+
+    Ok(Code::NO_CONTENT)
+}
+async fn edit(
+    State(app): State<App>,
+    Path(id): Path<i64>,
+    h: HeaderMap,
+    Json(input): Json<Edit>,
+) -> Result<Code> {
+    let sid = app.session(&h)?;
+    app.run(move |db| save(db, &sid, id, input)).await
+}
+
+#[tokio::main]
+async fn main() -> std::result::Result<(), Box<dyn std::error::Error>> {
+    // .env 는 비밀값(과 프로필 선택)만 담는다. 나머지 설정은 server/config/application*.yml.
+    dotenvy::dotenv().ok();
+    let config = config::Config::load().unwrap_or_else(|e| {
+        eprintln!("설정 오류: {e}");
+        std::process::exit(1);
+    });
+    let path = &config.database.duckdb_path;
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent)?;
+    }
+    let mut db = Connection::open(path)?;
+    let tx = db.transaction()?;
+    let initialized: bool = tx.query_row(
+        "SELECT EXISTS(SELECT 1 FROM information_schema.tables
+         WHERE table_schema='main' AND table_name='users')",
+        [],
+        |r| r.get(0),
+    )?;
+    if !initialized {
+        tx.execute_batch(include_str!("../duckdb/0001_init.sql"))?;
+    }
+    tx.execute_batch(include_str!("../duckdb/0002_accounts.sql"))?;
+    tx.execute_batch(include_str!("../duckdb/0003_email.sql"))?;
+    tx.execute_batch(include_str!("../duckdb/0004_categories_ddl.sql"))?;
+    tx.execute_batch(include_str!("../duckdb/0005_categories_dml.sql"))?;
+    tx.execute_batch(include_str!("../duckdb/0006_skill_categories_dml.sql"))?;
+    tx.execute_batch(include_str!("../duckdb/0007_idea_kind_ddl.sql"))?;
+    tx.execute_batch(include_str!("../duckdb/0008_skill_packages_ddl.sql"))?;
+    if tx.query_row("SELECT count(*) FROM users", [], |r| r.get::<_, i64>(0))? == 0 {
+        let hashed = hash(config.auth.initial_admin_password.as_deref().unwrap_or_default())
+            .map_err(|_| "Set INITIAL_ADMIN_PASSWORD (8-128 characters)")?;
+        tx.execute("INSERT INTO users(login_id,display_name,is_admin,password_hash) VALUES ('admin','관리자',true,?)",[hashed])?;
+    }
+    tx.commit()?;
+    let bind_addr = config.server.bind_addr.clone();
+    let app = App {
+        db: Arc::new(Mutex::new(db)),
+        config: Arc::new(config),
+    };
+    let router = Router::new()
+        .route("/api/login", post(login))
+        .route("/api/email-code", post(mail::send))
+        .route("/api/signup", post(signup))
+        .route("/api/logout", post(logout))
+        .route("/api/me", get(me).put(update_me))
+        .route("/api/admin/users", get(users).post(create))
+        .route("/api/admin/users/{id}", put(edit))
+        .route("/api/categories", get(categories::list))
+        .route(
+            "/api/admin/categories",
+            post(categories::create).put(categories::reorder),
+        )
+        .route("/api/admin/categories/{code}", put(categories::edit))
+        .route(
+            "/api/skills/packages",
+            post(skills::upload).layer(axum::extract::DefaultBodyLimit::max(skills::MAX_ZIP + 1)),
+        )
+        .route("/api/skills/{name}", get(skills::get))
+        .route("/api/skills/{name}/versions/{version}/publish", post(skills::publish))
+        // Claude Code 가 로그인 없이 읽는 설치 목록과 ZIP (사내망 전제)
+        .route("/plugins/marketplace.json", get(skills::marketplace))
+        .route("/plugins/{name}/{file}", get(skills::download))
+        .layer(axum::extract::DefaultBodyLimit::max(8192))
+        .layer(axum::middleware::map_response(
+            |mut res: axum::response::Response| async move {
+                res.headers_mut().insert(
+                    header::CACHE_CONTROL,
+                    header::HeaderValue::from_static("no-store"),
+                );
+                res
+            },
+        ))
+        .with_state(app);
+    let listener = tokio::net::TcpListener::bind(bind_addr).await?;
+    println!("Listening on {}", listener.local_addr()?);
+    axum::serve(listener, router).await?;
+    Ok(())
+}

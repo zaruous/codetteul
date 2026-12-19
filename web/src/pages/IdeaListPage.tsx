@@ -1,8 +1,8 @@
 import { useMemo } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Breadcrumb, Empty, StatusTag } from '../components/Bits';
+import { Breadcrumb, Empty, KindTag, StatusTag } from '../components/Bits';
 import { IconComment, IconHeart } from '../components/Icons';
-import { DIVISIONS } from '../data/categories';
+import { DIVISIONS, IDEA_KINDS } from '../data/categories';
 import { commentsFor, empathyCount, ideaStatus, toggleBuild, toggleEmpathy, useAppState, userById } from '../data/store';
 import type { Idea, IdeaStatus } from '../data/types';
 import { excerpt, fmtNum, timeAgo } from '../lib/format';
@@ -12,13 +12,14 @@ export default function IdeaListPage() {
   const [sp, setSp] = useSearchParams();
   const sort = sp.get('sort') === 'latest' ? 'latest' : 'empathy';
   const status = (sp.get('status') ?? '') as IdeaStatus | '';
+  const requestOnly = sp.get('kind') === 'request';
 
   const list = useMemo(() => {
-    const l = s.ideas.filter((i) => !status || ideaStatus(i) === status);
+    const l = s.ideas.filter((i) => (!status || ideaStatus(i) === status) && (!requestOnly || i.kind === 'request'));
     if (sort === 'latest') l.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
     else l.sort((a, b) => empathyCount(b) - empathyCount(a) || b.createdAt.localeCompare(a.createdAt));
     return l;
-  }, [s.ideas, sort, status]);
+  }, [s.ideas, sort, status, requestOnly]);
 
   const setSort = (v: 'empathy' | 'latest') => {
     const next = new URLSearchParams(sp);
@@ -29,15 +30,14 @@ export default function IdeaListPage() {
 
   return (
     <div>
-      <Breadcrumb items={[{ label: '홈', to: '/' }, { label: '아이디어' }]} />
-      <div className="page-head page-head-row">
-        <div>
-          <h1>아이디어</h1>
-          <p className="muted">있으면 좋을 도구를 제안하고, 만들 사람을 찾아요. 완성되면 작업물과 연결돼요.</p>
-        </div>
-        <Link to="/new?tab=idea" className="btn btn-primary">
-          아이디어 올리기
-        </Link>
+      <Breadcrumb items={requestOnly ? [{ label: '홈', to: '/' }, { label: '아이디어', to: '/ideas' }, { label: '찾아요' }] : [{ label: '홈', to: '/' }, { label: '아이디어' }]} />
+      <div className="page-head">
+        <h1>{requestOnly ? '찾아요' : '아이디어'}</h1>
+        <p className="muted">
+          {requestOnly
+            ? '"이런 기능을 구현해 주세요" 하고 필요한 것을 구하는 글이에요. 만들 수 있다면 "만들어볼게요"를 눌러 주세요.'
+            : '있으면 좋을 도구를 제안하거나 찾고, 만들 사람을 모아요. 완성되면 작업물과 연결돼요.'}
+        </p>
       </div>
 
       <div className="filters">
@@ -52,7 +52,7 @@ export default function IdeaListPage() {
       </div>
 
       {list.length === 0 ? (
-        <Empty>조건에 맞는 아이디어가 없어요.</Empty>
+        <Empty>{requestOnly ? `아직 ${IDEA_KINDS.request.label} 글이 없어요.` : '조건에 맞는 아이디어가 없어요.'}</Empty>
       ) : (
         <ul className="idea-list">
           {list.map((i) => (
@@ -87,7 +87,7 @@ export function BuildButton({ idea }: { idea: Idea }) {
   );
 }
 
-function IdeaItem({ idea }: { idea: Idea }) {
+export function IdeaItem({ idea }: { idea: Idea }) {
   const s = useAppState();
   const st = ideaStatus(idea);
   const work = idea.workId ? s.works.find((w) => w.id === idea.workId) : undefined;
@@ -97,6 +97,7 @@ function IdeaItem({ idea }: { idea: Idea }) {
       <EmpathyButton idea={idea} />
       <div className="idea-body">
         <div className="tags">
+          <KindTag kind={idea.kind} />
           <StatusTag status={st} />
           {idea.division && <span className="type-tag">{DIVISIONS[idea.division]}</span>}
         </div>

@@ -497,6 +497,7 @@ function buildIdeas(): Idea[] {
   return [
     {
       id: 1,
+      kind: 'propose',
       title: '회의록을 붙여 넣으면 담당자별 액션 아이템으로 바꿔 주는 도구',
       bodyMd:
         '회의가 끝나면 누가 무엇을 언제까지 하기로 했는지 정리하는 데 시간이 걸려요.\n\n- 회의록 텍스트를 붙여 넣으면\n- 담당자, 할 일, 기한을 뽑아서\n- Jira 이슈로 바로 만들 수 있으면 좋겠어요.',
@@ -509,6 +510,7 @@ function buildIdeas(): Idea[] {
     },
     {
       id: 2,
+      kind: 'request',
       title: '사내 API 목록을 한곳에서 검색하는 포털',
       bodyMd: '팀마다 API 문서 위치가 달라서 찾기 어려워요. Swagger 주소를 모아서 검색되는 포털이 있으면 좋겠어요.',
       division: 'work',
@@ -520,6 +522,7 @@ function buildIdeas(): Idea[] {
     },
     {
       id: 3,
+      kind: 'propose',
       title: '배포 전 확인할 것들을 자동으로 모아 주는 체크리스트',
       bodyMd: '릴리스 때마다 파이프라인, MR, 마이그레이션을 사람이 확인해요. 자동으로 모아 주면 좋겠어요.',
       division: 'work',
@@ -532,6 +535,7 @@ function buildIdeas(): Idea[] {
     },
     {
       id: 4,
+      kind: 'propose',
       title: '퇴근 전에 오늘 한 일을 커밋과 이슈에서 자동으로 정리',
       bodyMd: '주간 보고를 쓸 때마다 기억을 더듬어요. 커밋 메시지, 처리한 이슈, 리뷰한 MR을 하루 단위로 정리해 주면 좋겠어요.',
       division: 'nonwork',
@@ -543,6 +547,7 @@ function buildIdeas(): Idea[] {
     },
     {
       id: 5,
+      kind: 'request',
       title: '개인정보 없는 테스트 데이터 생성기',
       bodyMd: '운영 데이터를 복사해서 테스트하면 안 되니까, 스키마만 넣으면 그럴듯한 더미 데이터를 만들어 주는 도구가 필요해요.',
       division: 'work',
@@ -554,6 +559,7 @@ function buildIdeas(): Idea[] {
     },
     {
       id: 6,
+      kind: 'propose',
       title: '팀별 기술 부채 지도',
       bodyMd: 'TODO 주석, 오래된 의존성, 테스트 없는 모듈을 모아서 팀별로 보여 주면 우선순위 정하기가 쉬울 것 같아요.',
       authorId: 'u4',

@@ -4,12 +4,14 @@ import { AiBadgeTag, Breadcrumb, StatusTag, TypeTags } from '../components/Bits'
 import { Comments } from '../components/Comments';
 import { Gallery } from '../components/Gallery';
 import { IconCheck, IconCopy, IconDownload, IconExternal, IconEye, IconStar } from '../components/Icons';
+import { InstallBox } from '../components/InstallBox';
 import { MarkdownView } from '../components/Markdown';
 import { StarInput } from '../components/StarInput';
 import { DIVISIONS, typeName } from '../data/categories';
 import { ideaStatus, myRating, rateWork, recordView, showToast, useAppState, userById } from '../data/store';
 import type { Work } from '../data/types';
 import { fmtAvg, fmtDate, fmtNum, fmtSize } from '../lib/format';
+import { repoLabel, skillZipUrl } from '../lib/skill';
 import { avgRating } from '../lib/ranking';
 import NotFoundPage from './NotFoundPage';
 
@@ -42,7 +44,7 @@ export default function WorkDetailPage() {
 
       <header className="detail-head">
         <div className="tags">
-          <AiBadgeTag badge={work.aiBadge} />
+          <AiBadgeTag badge={work.aiBadge} external={work.origin === 'external'} />
           <TypeTags work={work} />
         </div>
         <h1>{work.title}</h1>
@@ -69,6 +71,8 @@ export default function WorkDetailPage() {
             <MarkdownView source={work.bodyMd} />
           </section>
 
+          {work.skill && <InstallBox work={work} />}
+
           {work.images.length > 0 && (
             <section className="section" aria-labelledby="cap-h">
               <h2 id="cap-h">캡처</h2>
@@ -81,7 +85,7 @@ export default function WorkDetailPage() {
             <GetButtons work={work} />
           </section>
 
-          <HowMade work={work} />
+          {work.origin !== 'external' && <HowMade work={work} />}
 
           <div className="actions-mobile">
             <RatingBox work={work} />
@@ -119,10 +123,15 @@ function GetButtons({ work }: { work: Work }) {
       {work.gitlabUrl && (
         <a className="btn btn-primary btn-block" href={work.gitlabUrl} target="_blank" rel="noopener noreferrer">
           <IconExternal size={18} />
-          GitLab에서 보기
+          {repoLabel(work.gitlabUrl)}
         </a>
       )}
-      {work.zip && (
+      {work.zip && work.skill?.version && work.origin !== 'external' ? (
+        <a className="btn btn-block" href={skillZipUrl(work.skill.plugin, work.skill.version)} download>
+          <IconDownload size={18} />
+          ZIP 다운로드 <span className="muted">({fmtSize(work.zip.size)})</span>
+        </a>
+      ) : work.zip && (
         <button className="btn btn-block" onClick={() => showToast('시안: 서버 연결 후 실제 파일이 내려받아져요')}>
           <IconDownload size={18} />
           ZIP 다운로드 <span className="muted">({fmtSize(work.zip.size)})</span>

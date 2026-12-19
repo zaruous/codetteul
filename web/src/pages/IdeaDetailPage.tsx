@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { Breadcrumb, StatusTag } from '../components/Bits';
+import { Breadcrumb, KindTag, StatusTag } from '../components/Bits';
 import { Comments } from '../components/Comments';
 import { MarkdownView } from '../components/Markdown';
 import { DIVISIONS } from '../data/categories';
@@ -23,9 +23,10 @@ export default function IdeaDetailPage() {
 
   return (
     <article className="detail">
-      <Breadcrumb items={[{ label: '홈', to: '/' }, { label: '아이디어', to: '/ideas' }, { label: '아이디어' }]} />
+      <Breadcrumb items={[{ label: '홈', to: '/' }, { label: '아이디어', to: '/ideas' }, ...(idea.kind === 'request' ? [{ label: '찾아요', to: '/ideas?kind=request' }] : []), { label: '아이디어' }]} />
       <header className="detail-head">
         <div className="tags">
+          <KindTag kind={idea.kind} />
           <StatusTag status={st} />
           {idea.division && <span className="type-tag">{DIVISIONS[idea.division]}</span>}
         </div>

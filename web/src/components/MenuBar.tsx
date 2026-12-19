@@ -11,8 +11,10 @@ const L1_ITEMS: { key: L1; label: string; to: string }[] = [
   { key: 'ideas', label: '아이디어', to: '/ideas' },
 ];
 
+/** 아이디어 2단계: '찾아요'는 글 종류(kind=request), 나머지는 상태 */
 const IDEA_STATUS = [
   { key: '', label: '전체' },
+  { key: 'request', label: '찾아요' },
   { key: 'open', label: '모집 중' },
   { key: 'in_progress', label: '진행 중' },
   { key: 'done', label: '완성' },
@@ -39,7 +41,7 @@ export function MenuBar() {
     }
   } else if (seg[0] === 'ideas') {
     l1 = 'ideas';
-    l2 = seg[1] ? null : (sp.get('status') ?? '');
+    l2 = seg[1] ? null : sp.get('kind') === 'request' ? 'request' : (sp.get('status') ?? '');
   }
 
   let sub: { key: string; label: string; to: string }[] = [];
@@ -49,7 +51,8 @@ export function MenuBar() {
     const sort = sp.get('sort');
     sub = IDEA_STATUS.map((x) => {
       const q = new URLSearchParams();
-      if (x.key) q.set('status', x.key);
+      if (x.key === 'request') q.set('kind', 'request');
+      else if (x.key) q.set('status', x.key);
       if (sort) q.set('sort', sort);
       const qs = q.toString();
       return { key: x.key, label: x.label, to: `/ideas${qs ? `?${qs}` : ''}` };

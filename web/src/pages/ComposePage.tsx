@@ -4,12 +4,14 @@ import { Breadcrumb, Empty } from '../components/Bits';
 import { IconAlert, IconFile, IconImage, IconX } from '../components/Icons';
 import { MarkdownEditor } from '../components/Markdown';
 import { SensitiveDialog } from '../components/SensitiveDialog';
-import { AI_BADGE_ORDER, AI_BADGES, AI_TOOLS, DIVISIONS, MAX_TYPES, typeName, typesOf } from '../data/categories';
+import { AI_BADGE_ORDER, AI_BADGES, AI_TOOLS, DIVISIONS, IDEA_KIND_ORDER, IDEA_KINDS, MAX_TYPES, typeName, typesOf } from '../data/categories';
 import { displayUrl, MAX_ZIP_BYTES, registerImageFile } from '../data/files';
 import { createIdea, createWork, deleteDraft, saveDraft, showToast, useAppState } from '../data/store';
-import type { AiBadge, Division, ZipInfo } from '../data/types';
+import type { AiBadge, Division, IdeaKind, Origin, SkillInfo, ZipInfo } from '../data/types';
 import { fmtSize, timeAgo } from '../lib/format';
 import { scanSensitive, summarizeKinds, type Finding } from '../lib/sensitive';
+import { SkillFields } from '../components/SkillFields';
+import { isSkillType, publishSkill, type GithubSkill, type SkillUpload } from '../lib/skill';
 
 type Tab = 'work' | 'idea' | 'drafts';
 const TABS: { key: Tab; label: string }[] = [
@@ -62,7 +64,19 @@ interface WorkPayload {
   images: string[];
   bodyMd: string;
   ideaId: number | null;
+  /* 스킬 유형일 때 */
+  origin: Origin;
+  skillUpload: SkillUpload | null;
+  skillVersion: string;
+  skillRepo: string;
+  skillGithub: GithubSkill | null;
+  skillPick: string;
+  skillUsage: string;
+  /** ZIP 안의 민감 정보를 확인했음 */
+  skillAck: boolean;
 }
+
+export type { WorkPayload };
 
 const emptyWork = (ideaId?: number): WorkPayload => ({
   title: '',
@@ -78,6 +92,14 @@ const emptyWork = (ideaId?: number): WorkPayload => ({
   images: [],
   bodyMd: '## 어떤 문제가 있었나요\n\n\n## 무엇을 만들었나요\n\n\n## 결과\n\n',
   ideaId: ideaId ?? null,
+  origin: 'mine',
+  skillUpload: null,
+  skillVersion: '',
+  skillRepo: '',
+  skillGithub: null,
+  skillPick: '',
+  skillUsage: '',
+  skillAck: false,
 });
 
 function WorkForm({ draftId, ideaId }: { draftId?: string; ideaId?: number }) {
@@ -88,6 +110,9 @@ function WorkForm({ draftId, ideaId }: { draftId?: string; ideaId?: number }) {
   const [curDraft, setCurDraft] = useState(draft?.id);
   const [errors, setErrors] = useState<string[]>([]);
   const [findings, setFindings] = useState<Finding[] | null>(null);
+  const [busy, setBusy] = useState(false);
+  const isSkill = f.types.some(isSkillType);
+  const external = isSkill && f.origin === 'external';
   const errRef = useRef<HTMLDivElement>(null);
 
   const set = <K extends keyof WorkPayload>(k: K, v: WorkPayload[K]) => setF((p) => ({ ...p, [k]: v }));
@@ -98,9 +123,10 @@ function WorkForm({ draftId, ideaId }: { draftId?: string; ideaId?: number }) {
         { name: '제목', text: f.title },
         { name: '본문', text: f.bodyMd },
         { name: '프롬프트', text: f.prompts },
-        { name: 'GitLab 링크', text: f.gitlabUrl },
+        { name: '저장소 링크', text: f.gitlabUrl },
+        { name: '호출 예시', text: f.skillUsage },
       ]),
-    [f.title, f.bodyMd, f.prompts, f.gitlabUrl],
+    [f.title, f.bodyMd, f.prompts, f.gitlabUrl, f.skillUsage],
   );
 
   const fromIdea = f.ideaId ? s.ideas.find((i) => i.id === f.ideaId) : undefined;
@@ -128,15 +154,47 @@ function WorkForm({ draftId, ideaId }: { draftId?: string; ideaId?: number }) {
     else if (f.title.trim().length < 10) e.push('제목은 무엇을 해서 어떤 결과가 났는지 10자 이상으로 적어 주세요.');
     if (f.types.length === 0) e.push('유형을 하나 이상 골라 주세요.');
     if (!f.primaryType) e.push('대표 유형을 골라 주세요.');
-    if (!f.gitlabUrl.trim() && !f.zip) e.push('GitLab 링크나 ZIP 파일 중 하나는 있어야 해요.');
-    if (f.gitlabUrl.trim() && !/^https?:\/\//.test(f.gitlabUrl.trim())) e.push('GitLab 링크는 http:// 또는 https:// 로 시작해야 해요.');
+    if (isSkill && !external) {
+      if (!f.skillUpload) e.push('스킬 ZIP을 올려 주세요.');
+      else if (f.skillUpload.findings.length > 0 && !f.skillAck) e.push('ZIP 안의 민감 정보를 확인하고 체크해 주세요.');
+    }
+    if (external && !(f.skillGithub && f.skillGithub.plugins.some((p) => p.name === f.skillPick))) {
+      e.push('GitHub 저장소를 불러오고 설치할 플러그인을 골라 주세요.');
+    }
+    if (!isSkill && !f.gitlabUrl.trim() && !f.zip) e.push('저장소 링크나 ZIP 파일 중 하나는 있어야 해요.');
+    if (f.gitlabUrl.trim() && !/^https?:\/\//.test(f.gitlabUrl.trim())) e.push('저장소 링크는 http:// 또는 https:// 로 시작해야 해요.');
     if (f.bodyMd.replace(/^#+ .*$/gm, '').trim().length < 10) e.push('본문을 조금 더 적어 주세요.');
-    if (f.aiBadge !== 'handmade' && f.aiTools.length === 0 && !f.aiToolOther.trim()) e.push('사용한 AI를 골라 주세요.');
+    if (!external && f.aiBadge !== 'handmade' && f.aiTools.length === 0 && !f.aiToolOther.trim()) e.push('사용한 AI를 골라 주세요.');
     return e;
   };
 
-  const publish = () => {
-    const tools = [...f.aiTools, ...f.aiToolOther.split(',').map((t) => t.trim()).filter(Boolean)];
+  const publish = async () => {
+    if (busy) return;
+    let skill: SkillInfo | undefined;
+    let zip = f.zip ?? undefined;
+    let gitlabUrl = f.gitlabUrl.trim() || undefined;
+    if (isSkill && !external && f.skillUpload) {
+      const u = f.skillUpload;
+      setBusy(true);
+      try {
+        await publishSkill(u.name, u.version);
+      } catch (err) {
+        setErrors([`스킬을 게시하지 못했어요. ${(err as Error).message}`]);
+        requestAnimationFrame(() => errRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
+        return;
+      } finally {
+        setBusy(false);
+      }
+      skill = { plugin: u.name, marketplace: u.marketplace, version: u.version, components: u.components, usage: f.skillUsage };
+      zip = { name: `${u.name}-${u.version}.zip`, size: u.size };
+    } else if (external && f.skillGithub) {
+      const g = f.skillGithub;
+      const p = g.plugins.find((x) => x.name === f.skillPick)!;
+      skill = { plugin: p.name, marketplace: g.repo, version: p.version, author: g.author, license: g.license, usage: f.skillUsage };
+      zip = undefined;
+      gitlabUrl ??= g.url;
+    }
+    const tools = external ? [] : [...f.aiTools, ...f.aiToolOther.split(',').map((t) => t.trim()).filter(Boolean)];
     const id = createWork({
       title: f.title.trim(),
       bodyMd: f.bodyMd,
@@ -144,12 +202,14 @@ function WorkForm({ draftId, ideaId }: { draftId?: string; ideaId?: number }) {
       types: f.types,
       primaryType: f.primaryType,
       aiBadge: f.aiBadge,
-      gitlabUrl: f.gitlabUrl.trim() || undefined,
-      zip: f.zip ?? undefined,
+      gitlabUrl,
+      zip,
       aiTools: tools,
-      prompts: f.prompts,
+      prompts: external ? '' : f.prompts,
       images: f.images,
       ideaId: f.ideaId ?? undefined,
+      origin: external ? 'external' : 'mine',
+      skill,
     });
     if (curDraft) deleteDraft(curDraft);
     showToast('작업물을 올렸어요');
@@ -251,6 +311,10 @@ function WorkForm({ draftId, ideaId }: { draftId?: string; ideaId?: number }) {
         )}
       </fieldset>
 
+      {isSkill && <SkillFields f={f} setF={setF} defaultBody={emptyWork().bodyMd} />}
+
+      {!external && (
+      <>
       <fieldset className="form-row">
         <legend className="lbl">AI 배지</legend>
         <div className="radio-cards" role="radiogroup">
@@ -293,6 +357,8 @@ function WorkForm({ draftId, ideaId }: { draftId?: string; ideaId?: number }) {
           </>
         )}
       </section>
+      </>
+      )}
 
       <div className="form-row">
         <label className="lbl" htmlFor="w-body">
@@ -311,14 +377,16 @@ function WorkForm({ draftId, ideaId }: { draftId?: string; ideaId?: number }) {
 
       <section className="form-group" aria-labelledby="share-legend">
         <h2 id="share-legend" className="group-title">
-          코드와 파일 <span className="req">둘 중 하나 필수</span>
+          코드와 파일 {isSkill ? <span className="muted">선택</span> : <span className="req">둘 중 하나 필수</span>}
         </h2>
         <div className="form-row">
           <label className="lbl" htmlFor="w-gitlab">
-            GitLab 링크
+            저장소 링크
           </label>
+          <p className="hint">GitLab이나 GitHub 저장소 주소를 적어 주세요.</p>
           <input id="w-gitlab" className="input" type="url" inputMode="url" placeholder="https://gitlab.example.com/그룹/프로젝트" value={f.gitlabUrl} onChange={(e) => set('gitlabUrl', e.target.value)} />
         </div>
+        {!isSkill && (
         <div className="form-row">
           <span className="lbl">ZIP 파일</span>
           {f.zip ? (
@@ -349,6 +417,7 @@ function WorkForm({ draftId, ideaId }: { draftId?: string; ideaId?: number }) {
             </label>
           )}
         </div>
+        )}
       </section>
 
       <LiveWarning findings={live} />
@@ -368,8 +437,8 @@ function WorkForm({ draftId, ideaId }: { draftId?: string; ideaId?: number }) {
         <button type="button" className="btn" onClick={onSaveDraft}>
           임시 저장
         </button>
-        <button type="button" className="btn btn-primary" onClick={submit}>
-          작업물 올리기
+        <button type="button" className="btn btn-primary" onClick={submit} disabled={busy}>
+          {busy ? '올리는 중…' : '작업물 올리기'}
         </button>
       </div>
 
@@ -479,6 +548,7 @@ function LiveWarning({ findings }: { findings: Finding[] }) {
 /* ---------------- 아이디어 ---------------- */
 
 interface IdeaPayload {
+  kind: IdeaKind;
   title: string;
   division: Division | '';
   bodyMd: string;
@@ -488,7 +558,8 @@ function IdeaForm({ draftId }: { draftId?: string }) {
   const s = useAppState();
   const nav = useNavigate();
   const draft = draftId ? s.drafts.find((d) => d.id === draftId && d.kind === 'idea') : undefined;
-  const [f, setF] = useState<IdeaPayload>(() => (draft ? (draft.payload as IdeaPayload) : { title: '', division: '', bodyMd: '' }));
+  // 종류가 없던 이전 임시 저장은 '제안해요'로 연다.
+  const [f, setF] = useState<IdeaPayload>(() => ({ kind: 'propose', title: '', division: '', bodyMd: '', ...(draft?.payload as Partial<IdeaPayload> | undefined) }));
   const [curDraft, setCurDraft] = useState(draft?.id);
   const [errors, setErrors] = useState<string[]>([]);
   const [findings, setFindings] = useState<Finding[] | null>(null);
@@ -503,7 +574,7 @@ function IdeaForm({ draftId }: { draftId?: string }) {
   );
 
   const publish = () => {
-    const id = createIdea({ title: f.title.trim(), bodyMd: f.bodyMd, division: f.division || undefined });
+    const id = createIdea({ kind: f.kind, title: f.title.trim(), bodyMd: f.bodyMd, division: f.division || undefined });
     if (curDraft) deleteDraft(curDraft);
     showToast('아이디어를 올렸어요');
     nav(`/ideas/${id}`);
@@ -521,11 +592,24 @@ function IdeaForm({ draftId }: { draftId?: string }) {
 
   return (
     <form className="compose-form" onSubmit={(e) => e.preventDefault()} noValidate>
+      <fieldset className="form-row">
+        <legend className="lbl">
+          종류 <span className="req">필수</span>
+        </legend>
+        <div className="radio-cards two" role="radiogroup" aria-label="아이디어 종류">
+          {IDEA_KIND_ORDER.map((k) => (
+            <button key={k} type="button" role="radio" aria-checked={f.kind === k} className={'radio-card' + (f.kind === k ? ' active' : '')} onClick={() => setF({ ...f, kind: k })}>
+              <strong>{IDEA_KINDS[k].label}</strong>
+              <span className="radio-card-desc">{IDEA_KINDS[k].desc}</span>
+            </button>
+          ))}
+        </div>
+      </fieldset>
       <div className="form-row">
         <label className="lbl" htmlFor="i-title">
           제목 <span className="req">필수</span>
         </label>
-        <input id="i-title" className="input" placeholder="예: 회의록을 액션 아이템으로 바꿔 주는 도구" value={f.title} maxLength={100} onChange={(e) => setF({ ...f, title: e.target.value })} />
+        <input id="i-title" className="input" placeholder={f.kind === 'request' ? '예: 회의록을 액션 아이템으로 바꿔 주는 기능을 구현해 주세요' : '예: 회의록을 액션 아이템으로 바꿔 주는 도구'} value={f.title} maxLength={100} onChange={(e) => setF({ ...f, title: e.target.value })} />
       </div>
       <fieldset className="form-row">
         <legend className="lbl">
@@ -543,7 +627,7 @@ function IdeaForm({ draftId }: { draftId?: string }) {
         <label className="lbl" htmlFor="i-body">
           본문 <span className="req">필수</span>
         </label>
-        <p className="hint">어떤 불편이 있는지, 무엇이 있으면 좋겠는지 적어 주세요.</p>
+        <p className="hint">{f.kind === 'request' ? '무엇이 필요한지, 지금 어떻게 하고 있는지, 어떻게 동작하면 좋겠는지 적어 주세요.' : '어떤 불편이 있는지, 무엇이 있으면 좋겠는지 적어 주세요.'}</p>
         <MarkdownEditor id="i-body" value={f.bodyMd} onChange={(v) => setF({ ...f, bodyMd: v })} />
       </div>
 

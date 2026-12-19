@@ -5,7 +5,7 @@
 import { useSyncExternalStore } from 'react';
 import { dayKey, todayDate } from '../lib/period';
 import { seedData } from './mock';
-import type { AiBadge, Comment, Division, Draft, Idea, IdeaStatus, User, Work, ZipInfo } from './types';
+import type { AiBadge, Comment, Division, Draft, Idea, IdeaKind, IdeaStatus, Origin, SkillInfo, User, Work, ZipInfo } from './types';
 
 export interface State {
   users: User[];
@@ -21,26 +21,26 @@ export interface State {
   toast: { id: number; text: string } | null;
 }
 
-const DRAFT_KEY = 'codetteul.drafts';
+const draftKey = (id: string) => 'codetteul.drafts.' + id;
 
-function loadDrafts(): Draft[] {
+function loadDrafts(id: string): Draft[] {
   try {
-    return JSON.parse(localStorage.getItem(DRAFT_KEY) ?? '[]') as Draft[];
+    return JSON.parse(localStorage.getItem(draftKey(id)) ?? '[]') as Draft[];
   } catch {
     return [];
   }
 }
 
 function persistDrafts(drafts: Draft[]) {
-  localStorage.setItem(DRAFT_KEY, JSON.stringify(drafts));
+  localStorage.setItem(draftKey(state.me), JSON.stringify(drafts));
 }
 
 let state: State = {
   ...seedData(),
-  me: 'u1',
+  me: '',
   myRatings: {},
   viewed: {},
-  drafts: loadDrafts(),
+  drafts: [],
   toast: null,
 };
 
@@ -84,8 +84,16 @@ export function showToast(text: string) {
   setTimeout(() => update((s) => (s.toast?.id === id ? { ...s, toast: null } : s)), 2600);
 }
 
-export function switchUser(id: string) {
-  update((s) => ({ ...s, me: id }));
+export function setIdentity(user: User | null) {
+  const me = user?.id ?? '';
+  const previous = userById(state, me);
+  if (me === state.me && user && previous.name === user.name && previous.team === user.team) return;
+  update((s) => ({
+    ...s, me,
+    users: user ? [...s.users.filter((u) => u.id !== me), { id: me, name: user.name, team: user.team }] : s.users,
+    drafts: me === s.me ? s.drafts : me ? loadDrafts(me) : [],
+    toast: null,
+  }));
 }
 
 /** 사람당 하루 1회만 조회수를 올린다. 작성자 본인 조회는 세지 않는다. */
@@ -189,6 +197,8 @@ export interface NewWork {
   prompts: string;
   images: string[];
   ideaId?: number;
+  origin?: Origin;
+  skill?: SkillInfo;
 }
 
 export function createWork(input: NewWork): number {
@@ -210,7 +220,15 @@ export function createWork(input: NewWork): number {
   return id;
 }
 
-export function createIdea(input: { title: string; bodyMd: string; division?: Division }): number {
+/** 작성자만: 새 버전을 게시한 뒤 설치 정보를 바꾼다. */
+export function updateWorkSkill(workId: number, skill: SkillInfo, zip?: ZipInfo) {
+  update((s) => ({
+    ...s,
+    works: s.works.map((w) => (w.id === workId && w.authorId === s.me ? { ...w, skill, zip: zip ?? w.zip } : w)),
+  }));
+}
+
+export function createIdea(input: { kind: IdeaKind; title: string; bodyMd: string; division?: Division }): number {
   const id = Math.max(0, ...state.ideas.map((i) => i.id)) + 1;
   const idea: Idea = {
     ...input,

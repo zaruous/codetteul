@@ -1,0 +1,24 @@
+[package]
+name = "codetteul"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+argon2 = "0.5"
+axum = "0.8"
+dotenvy = "0.15"
+duckdb = "=1.20001.0"
+figment = { version = "0.10.19", features = ["yaml", "env"] }
+jsonwebtoken = { version = "10", default-features = false, features = ["rust_crypto"] }
+lettre = "0.11"
+rand = "0.8"
+regex = "1.13.2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1.0.157"
+serde_yaml = "0.9"
+sha2 = "0.11.3"
+tokio = { version = "1", features = ["full"] }
+zip = { version = "9.10.0", default-features = false, features = ["deflate"] }
+
+[profile.dev]
+debug = 0

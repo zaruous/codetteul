@@ -1,0 +1,13 @@
+# 운영 프로필: CODETTEUL_PROFILE=prod
+# 아래 빈 값은 배포 환경에 맞게 채운다. 비밀값은 .env 또는 환경변수로 넣는다.
+server:
+  bind_addr: 127.0.0.1:8080   # 앞단 리버스 프록시(HTTPS)가 받아서 넘겨 준다고 가정
+  cookie_secure: true
+  public_url:                 # 예: https://codetteul.example.com (스킬 설치 명령에 들어감)
+
+mail:
+  mode: smtp                  # 같은 서버의 Postfix 를 쓰면 postfix
+  from:                       # 예: 코드뜰 <noreply@example.com>
+  smtp:
+    host:                     # 예: smtp.example.com
+    port: 587

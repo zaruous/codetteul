@@ -17,8 +17,9 @@ export const avgRating = (w: Work) => (w.ratingCount ? w.ratingSum / w.ratingCou
 
 export type Scope = string; // 'all' | 'work' | 'nonwork' | `type:${string}`
 
+/** 외부 스킬 소개(origin = external)는 남이 만든 것이라 랭킹·급상승·신규에서 뺀다. */
 const inScope = (w: Work, scope: Scope) =>
-  scope === 'all' || w.division === scope || `type:${w.primaryType}` === scope;
+  w.origin !== 'external' && (scope === 'all' || w.division === scope || `type:${w.primaryType}` === scope);
 
 interface Agg {
   work: Work;

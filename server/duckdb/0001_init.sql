@@ -25,25 +25,7 @@ CREATE TABLE users (
     created_at    TIMESTAMP NOT NULL DEFAULT current_timestamp
 );
 
-CREATE TABLE types (
-    code     VARCHAR  PRIMARY KEY CHECK (regexp_full_match(code, '[a-z0-9-]+')),
-    division VARCHAR  NOT NULL CHECK (division IN ('work', 'nonwork')),
-    name     VARCHAR  NOT NULL,
-    sort     SMALLINT NOT NULL
-);
-
-INSERT INTO types (code, division, name, sort) VALUES
-    ('automation',   'work',    '업무 자동화 툴',   1),
-    ('module',       'work',    '시스템 모듈',      2),
-    ('library',      'work',    '공통 라이브러리',  3),
-    ('infra',        'work',    '인프라와 DevOps',  4),
-    ('data-ai',      'work',    '데이터와 AI',      5),
-    ('docs',         'work',    '문서와 가이드',    6),
-    ('side',         'nonwork', '사이드 프로젝트',  1),
-    ('productivity', 'nonwork', '개발 생산성',      2),
-    ('study',        'nonwork', '학습과 스터디',    3),
-    ('ai-lab',       'nonwork', 'AI 실험',          4),
-    ('fun',          'nonwork', '게임과 재미',      5);
+-- 분류(유형) 표와 기본 분류는 0004_categories_ddl.sql, 0005_categories_dml.sql 에서 만든다.
 
 -- ---------------------------------------------------------------------
 -- 파일(캡처 이미지, ZIP)
