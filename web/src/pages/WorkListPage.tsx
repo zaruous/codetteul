@@ -6,6 +6,7 @@ import { AI_BADGE_ORDER, AI_BADGES, DIVISIONS, typeDef } from '../data/categorie
 import { useAppState } from '../data/store';
 import type { AiBadge, Division } from '../data/types';
 import { fmtNum } from '../lib/format';
+import { todayDate } from '../lib/period';
 import { avgRating, computeRanking } from '../lib/ranking';
 import NotFoundPage from './NotFoundPage';
 
@@ -34,7 +35,7 @@ export default function WorkListPage({ division }: { division: Division }) {
     return l;
   }, [s.works, division, type, badge, sort]);
 
-  const ranking = useMemo(() => (type ? computeRanking(s.works, type).slice(0, 5) : []), [s.works, type]);
+  const ranking = useMemo(() => (type ? computeRanking(s.works, 'week', todayDate(), `type:${type}`).slice(0, 5) : []), [s.works, type]);
 
   if (invalidType) return <NotFoundPage />;
 
@@ -60,7 +61,10 @@ export default function WorkListPage({ division }: { division: Division }) {
         <section className="panel type-rank" aria-labelledby="type-rank-h">
           <div className="panel-head">
             <h2 id="type-rank-h">{td.name} 랭킹</h2>
-            <span className="muted">대표 유형 기준 · 최근 7일</span>
+            <span className="muted">대표 유형 기준 · 이번 주</span>
+            <Link to={`/?scope=type:${td.code}`} className="panel-more">
+              전체 랭킹 보기
+            </Link>
           </div>
           <ol className="mini-list">
             {ranking.map((r) => (

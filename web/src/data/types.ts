@@ -36,8 +36,10 @@ export interface Work {
   createdAt: string;
   /** 캡처 이미지 주소. /files/:id 또는 data URL */
   images: string[];
-  /** 일별 조회수. [0] = 오늘, 최대 14일 */
-  viewsDaily: number[];
+  /** 날짜별 조회수 'YYYY-MM-DD' -> 사람 수(사람당 하루 1회) */
+  viewsByDay: Record<string, number>;
+  /** 날짜별 받은 별점 'YYYY-MM-DD' -> [개수, 점수 합] */
+  ratingsByDay: Record<string, [number, number]>;
   viewsTotal: number;
   ratingSum: number;
   ratingCount: number;

@@ -16,20 +16,40 @@ function rng(seed: number) {
   };
 }
 
-function series(seed: number, age: number, base: number, trend: number, todayBoost: number) {
+const pad = (n: number) => String(n).padStart(2, '0');
+const dayKeyOf = (t: number) => {
+  const d = new Date(t);
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+};
+
+/**
+ * 등록일부터 오늘까지 날짜별 조회수와 별점을 만든다.
+ * 최근 14일은 trend 를 따르고, 그 이전은 base 의 절반 안팎으로 흔들린다.
+ */
+function history(seed: number, age: number, base: number, trend: number, todayBoost: number, ratingCount: number, ratingAvg: number) {
   const r = rng(seed);
-  const daily: number[] = [];
-  for (let d = 0; d < 14; d++) {
-    if (d > age) {
-      daily.push(0);
-      continue;
-    }
-    let v = base * (1 + (trend * (7 - d)) / 7) * (0.75 + r() * 0.5);
+  const viewsByDay: Record<string, number> = {};
+  let total = 0;
+  for (let d = 0; d <= age; d++) {
+    let v = d < 14 ? base * (1 + (trend * (7 - d)) / 7) * (0.75 + r() * 0.5) : base * 0.55 * (0.4 + r() * 1.2);
     if (d === 0) v *= todayBoost;
-    daily.push(Math.max(0, Math.round(v)));
+    const n = Math.max(0, Math.round(v));
+    if (n > 0) {
+      viewsByDay[dayKeyOf(now - d * DAY)] = n;
+      total += n;
+    }
   }
-  const older = age > 13 ? Math.round(base * 0.6 * (age - 13)) : 0;
-  return { daily, total: daily.reduce((a, b) => a + b, 0) + older };
+  const ratingsByDay: Record<string, [number, number]> = {};
+  let ratingSum = 0;
+  for (let i = 0; i < ratingCount; i++) {
+    const d = Math.floor(Math.pow(r(), 1.4) * (age + 1)); // 최근 쪽에 조금 더 몰리게
+    const score = Math.min(5, Math.max(1, Math.round(ratingAvg + (r() - 0.5) * 1.6)));
+    const k = dayKeyOf(now - d * DAY);
+    const [c, sum] = ratingsByDay[k] ?? [0, 0];
+    ratingsByDay[k] = [c + 1, sum + score];
+    ratingSum += score;
+  }
+  return { viewsByDay, total, ratingsByDay, ratingSum };
 }
 
 export const USERS: User[] = [
@@ -78,7 +98,7 @@ const DEFS: Def[] = [
     prompts:
       'GitLab 파이프라인 결과, 열린 MR, 마이그레이션 파일 변경 여부를 모아서 배포 전 체크리스트를 마크다운으로 만들어 주는 Python 스크립트를 작성해 줘. 실패 항목은 맨 위에 빨간 표시로.\n---\n이 스크립트를 슬랙 슬래시 커맨드로 호출할 수 있게 FastAPI 엔드포인트로 감싸 줘. 토큰은 환경 변수에서 읽어.',
     author: 'u4',
-    age: 21,
+    age: 380,
     base: 52,
     trend: 0.2,
     avg: 4.7,
@@ -106,7 +126,7 @@ const DEFS: Def[] = [
     tools: ['ChatGPT'],
     prompts: '한국 원화, 달러, 엔화 금액을 천 단위 구분과 소수점 규칙에 맞게 포맷하는 TypeScript 함수와 경계값 테스트 케이스 30개를 만들어 줘.',
     author: 'u1',
-    age: 34,
+    age: 210,
     base: 31,
     trend: 0,
     avg: 4.4,
@@ -159,7 +179,7 @@ const DEFS: Def[] = [
     tools: ['Claude', 'Cursor'],
     prompts: 'Windows와 macOS에서 모두 동작하는 개발 환경 설치 스크립트를 만들어 줘. 이미 설치된 도구는 건너뛰고, 실패하면 어느 단계인지 알려 줘.',
     author: 'u6',
-    age: 45,
+    age: 400,
     base: 22,
     trend: -0.1,
     avg: 4.8,
@@ -184,7 +204,7 @@ const DEFS: Def[] = [
     tools: [],
     prompts: '',
     author: 'u2',
-    age: 28,
+    age: 150,
     base: 26,
     trend: -0.2,
     avg: 4.5,
@@ -281,7 +301,7 @@ const DEFS: Def[] = [
     tools: ['Claude'],
     prompts: '최근 2주 먹은 메뉴와 날씨, 인원수를 고려해 회사 근처 식당 3곳을 추천하는 웹 앱을 만들어 줘.',
     author: 'u6',
-    age: 18,
+    age: 95,
     base: 48,
     trend: -0.3,
     avg: 4.1,
@@ -333,7 +353,7 @@ const DEFS: Def[] = [
     tools: ['ChatGPT'],
     prompts: 'Rust 소유권, 빌림, 라이프타임을 단계별로 익힐 수 있게 코드 예제가 있는 객관식 퀴즈 30문제와 해설을 만들어 줘.',
     author: 'u5',
-    age: 26,
+    age: 60,
     base: 20,
     trend: 0,
     avg: 4.4,
@@ -403,7 +423,7 @@ const DEFS: Def[] = [
     tools: [],
     prompts: '',
     author: 'u6',
-    age: 40,
+    age: 300,
     base: 18,
     trend: -0.2,
     avg: 4.2,
@@ -447,7 +467,7 @@ const DEFS: Def[] = [
 function buildWorks(): Work[] {
   return DEFS.map((d, i) => {
     const id = i + 1;
-    const s = series(id * 7919, d.age, d.base, d.trend, d.boost ?? 1);
+    const h = history(id * 7919, d.age, d.base, d.trend, d.boost ?? 1, d.count, d.avg);
     return {
       id,
       title: d.title,
@@ -463,9 +483,10 @@ function buildWorks(): Work[] {
       authorId: d.author,
       createdAt: ago(d.age, d.hours ?? 3),
       images: d.caps.map(([label, kind]) => capture(label, d.hue, kind)),
-      viewsDaily: s.daily,
-      viewsTotal: s.total,
-      ratingSum: Math.round(d.avg * d.count),
+      viewsByDay: h.viewsByDay,
+      ratingsByDay: h.ratingsByDay,
+      viewsTotal: h.total,
+      ratingSum: h.ratingSum,
       ratingCount: d.count,
       ideaId: d.ideaId,
     };
@@ -503,7 +524,7 @@ function buildIdeas(): Idea[] {
       bodyMd: '릴리스 때마다 파이프라인, MR, 마이그레이션을 사람이 확인해요. 자동으로 모아 주면 좋겠어요.',
       division: 'work',
       authorId: 'u2',
-      createdAt: ago(40),
+      createdAt: ago(400),
       seedEmpathy: 31,
       empathizers: [],
       builders: ['u4'],

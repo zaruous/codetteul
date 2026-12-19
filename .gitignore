@@ -16,3 +16,9 @@ uploads/
 .DS_Store
 .vscode/
 .idea/
+
+# DuckDB: 실행 파일과 DB 파일은 올리지 않음(tools/duckdb/README.md 참고)
+tools/duckdb/*.exe
+data/
+*.duckdb
+*.duckdb.wal

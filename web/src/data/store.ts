@@ -3,7 +3,7 @@
  * 서버 연결 단계에서 함수 내부를 API 호출로 바꾸면 된다.
  */
 import { useSyncExternalStore } from 'react';
-import { todayKey } from '../lib/format';
+import { dayKey, todayDate } from '../lib/period';
 import { seedData } from './mock';
 import type { AiBadge, Comment, Division, Draft, Idea, IdeaStatus, User, Work, ZipInfo } from './types';
 
@@ -93,13 +93,16 @@ export function recordView(workId: number) {
   const s = state;
   const work = s.works.find((w) => w.id === workId);
   if (!work || work.authorId === s.me) return;
-  const key = `${workId}|${s.me}|${todayKey()}`;
+  const day = dayKey(todayDate());
+  const key = `${workId}|${s.me}|${day}`;
   if (s.viewed[key]) return;
   update((st) => ({
     ...st,
     viewed: { ...st.viewed, [key]: true },
     works: st.works.map((w) =>
-      w.id === workId ? { ...w, viewsTotal: w.viewsTotal + 1, viewsDaily: [w.viewsDaily[0] + 1, ...w.viewsDaily.slice(1)] } : w,
+      w.id === workId
+        ? { ...w, viewsTotal: w.viewsTotal + 1, viewsByDay: { ...w.viewsByDay, [day]: (w.viewsByDay[day] ?? 0) + 1 } }
+        : w,
     ),
   }));
 }
@@ -115,7 +118,17 @@ export function rateWork(workId: number, score: number): string | null {
   update((st) => ({
     ...st,
     myRatings: { ...st.myRatings, [`${workId}|${st.me}`]: score },
-    works: st.works.map((w) => (w.id === workId ? { ...w, ratingSum: w.ratingSum + score, ratingCount: w.ratingCount + 1 } : w)),
+    works: st.works.map((w) => {
+      if (w.id !== workId) return w;
+      const day = dayKey(todayDate());
+      const [c, sum] = w.ratingsByDay[day] ?? [0, 0];
+      return {
+        ...w,
+        ratingSum: w.ratingSum + score,
+        ratingCount: w.ratingCount + 1,
+        ratingsByDay: { ...w.ratingsByDay, [day]: [c + 1, sum + score] as [number, number] },
+      };
+    }),
   }));
   return null;
 }
@@ -186,7 +199,8 @@ export function createWork(input: NewWork): number {
     id,
     authorId: state.me,
     createdAt: new Date().toISOString(),
-    viewsDaily: Array(14).fill(0),
+    viewsByDay: {},
+    ratingsByDay: {},
     viewsTotal: 0,
     ratingSum: 0,
     ratingCount: 0,

@@ -673,6 +673,59 @@ textarea.input {
 }
 
 /* ---------- 트렌딩 ---------- */
+.period-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  padding: 12px 0 20px;
+}
+.period-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.period-label {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+  font-weight: 700;
+}
+.period-now {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 6px;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-size: 12px;
+  font-weight: 800;
+}
+.icon-btn.bordered {
+  border: 1px solid var(--line-strong);
+  background: #fff;
+}
+.icon-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+.panel-more {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  margin-left: auto;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--accent-strong);
+}
+.panel-more:hover {
+  text-decoration: underline;
+}
 
 .top3 {
   display: grid;
@@ -2052,5 +2105,26 @@ textarea.input {
   }
   .page-head-row .field-inline select {
     flex: 1;
+  }
+  .period-bar {
+    padding-top: 4px;
+  }
+  .period-tabs {
+    width: 100%;
+  }
+  .period-tabs .chip {
+    flex: 1;
+    justify-content: center;
+    padding: 0 6px;
+  }
+  .period-nav {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .period-label {
+    flex: 1;
+    justify-content: center;
+    text-align: center;
+    font-size: 15px;
   }
 }
