@@ -25,10 +25,10 @@ export const typeName = (code: string) => TYPES.find((t) => t.code === code)?.na
 export const typeDef = (code: string) => TYPES.find((t) => t.code === code);
 export const typesOf = (d: Division) => TYPES.filter((t) => t.division === d);
 
-export const AI_BADGES: Record<AiBadge, { label: string; desc: string; defaultRatio: number }> = {
-  ai_generated: { label: 'AI 생성', desc: '대부분을 AI가 만들고 사람이 검토했어요', defaultRatio: 80 },
-  ai_assisted: { label: 'AI 보조', desc: '사람이 주도하고 AI가 일부를 도왔어요', defaultRatio: 40 },
-  handmade: { label: '직접 제작', desc: 'AI 없이 직접 만들었어요', defaultRatio: 0 },
+export const AI_BADGES: Record<AiBadge, { label: string; desc: string }> = {
+  ai_generated: { label: 'AI 생성', desc: '대부분을 AI가 만들고 사람이 검토했어요' },
+  ai_assisted: { label: 'AI 보조', desc: '사람이 주도하고 AI가 일부를 도왔어요' },
+  handmade: { label: '직접 제작', desc: 'AI 없이 직접 만들었어요' },
 };
 
 export const AI_BADGE_ORDER: AiBadge[] = ['ai_generated', 'ai_assisted', 'handmade'];

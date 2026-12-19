@@ -31,8 +31,6 @@ export interface Work {
   gitlabUrl?: string;
   zip?: ZipInfo;
   aiTools: string[];
-  /** AI 비중 0~100 (나머지는 사람) */
-  aiRatio: number;
   prompts: string;
   authorId: string;
   createdAt: string;

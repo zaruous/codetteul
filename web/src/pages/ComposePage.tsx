@@ -56,7 +56,6 @@ interface WorkPayload {
   aiBadge: AiBadge;
   aiTools: string[];
   aiToolOther: string;
-  aiRatio: number;
   prompts: string;
   gitlabUrl: string;
   zip: ZipInfo | null;
@@ -73,7 +72,6 @@ const emptyWork = (ideaId?: number): WorkPayload => ({
   aiBadge: 'ai_assisted',
   aiTools: [],
   aiToolOther: '',
-  aiRatio: AI_BADGES.ai_assisted.defaultRatio,
   prompts: '',
   gitlabUrl: '',
   zip: null,
@@ -120,7 +118,7 @@ function WorkForm({ draftId, ideaId }: { draftId?: string; ideaId?: number }) {
     });
 
   const setBadge = (b: AiBadge) =>
-    setF((p) => ({ ...p, aiBadge: b, aiRatio: AI_BADGES[b].defaultRatio, aiTools: b === 'handmade' ? [] : p.aiTools, aiToolOther: b === 'handmade' ? '' : p.aiToolOther }));
+    setF((p) => ({ ...p, aiBadge: b, aiTools: b === 'handmade' ? [] : p.aiTools, aiToolOther: b === 'handmade' ? '' : p.aiToolOther }));
 
   const toggleTool = (t: string) => setF((p) => ({ ...p, aiTools: p.aiTools.includes(t) ? p.aiTools.filter((x) => x !== t) : [...p.aiTools, t] }));
 
@@ -149,7 +147,6 @@ function WorkForm({ draftId, ideaId }: { draftId?: string; ideaId?: number }) {
       gitlabUrl: f.gitlabUrl.trim() || undefined,
       zip: f.zip ?? undefined,
       aiTools: tools,
-      aiRatio: f.aiRatio,
       prompts: f.prompts,
       images: f.images,
       ideaId: f.ideaId ?? undefined,
@@ -280,17 +277,6 @@ function WorkForm({ draftId, ideaId }: { draftId?: string; ideaId?: number }) {
               </div>
               <input className="input mt8" placeholder="다른 도구가 있다면 쉼표로 적어 주세요" value={f.aiToolOther} onChange={(e) => set('aiToolOther', e.target.value)} aria-label="그 밖의 AI 도구" />
             </fieldset>
-
-            <div className="form-row">
-              <label className="lbl" htmlFor="w-ratio">
-                AI / 사람 비중
-              </label>
-              <input id="w-ratio" type="range" min={0} max={100} step={5} value={f.aiRatio} onChange={(e) => set('aiRatio', Number(e.target.value))} />
-              <div className="ratio-labels">
-                <span>AI {f.aiRatio}%</span>
-                <span>사람 {100 - f.aiRatio}%</span>
-              </div>
-            </div>
 
             <div className="form-row">
               <label className="lbl" htmlFor="w-prompts">

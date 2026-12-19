@@ -173,7 +173,6 @@ export interface NewWork {
   gitlabUrl?: string;
   zip?: ZipInfo;
   aiTools: string[];
-  aiRatio: number;
   prompts: string;
   images: string[];
   ideaId?: number;

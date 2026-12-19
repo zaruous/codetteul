@@ -1093,27 +1093,6 @@ textarea.input {
   margin: 0;
   min-width: 0;
 }
-.ratio {
-  display: flex;
-  height: 12px;
-  border-radius: 6px;
-  overflow: hidden;
-  background: #dfe3e8;
-}
-.ratio-ai {
-  background: var(--accent);
-}
-.ratio-human {
-  background: #c3cad2;
-}
-.ratio-labels {
-  display: flex;
-  justify-content: space-between;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--sub);
-  margin-top: 4px;
-}
 .prompts {
   margin-top: 20px;
 }
@@ -1540,12 +1519,6 @@ textarea.input {
 .radio-card-desc {
   font-size: 13px;
   color: var(--sub);
-}
-input[type='range'] {
-  width: 100%;
-  height: var(--tap);
-  accent-color: var(--accent);
-  margin: 0;
 }
 
 .file-btn {

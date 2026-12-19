@@ -199,17 +199,6 @@ function HowMade({ work }: { work: Work }) {
             <span className="muted">사용하지 않았어요</span>
           )}
         </dd>
-        <dt>AI / 사람 비중</dt>
-        <dd>
-          <div className="ratio" role="img" aria-label={`AI ${work.aiRatio}%, 사람 ${100 - work.aiRatio}%`}>
-            <div className="ratio-ai" style={{ width: `${work.aiRatio}%` }} />
-            <div className="ratio-human" style={{ width: `${100 - work.aiRatio}%` }} />
-          </div>
-          <div className="ratio-labels">
-            <span>AI {work.aiRatio}%</span>
-            <span>사람 {100 - work.aiRatio}%</span>
-          </div>
-        </dd>
       </dl>
       {prompts.length > 0 && (
         <div className="prompts">
