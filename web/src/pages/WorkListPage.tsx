@@ -1,0 +1,121 @@
+import { useMemo } from 'react';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { Breadcrumb, Delta, Empty } from '../components/Bits';
+import { WorkCard } from '../components/WorkCard';
+import { AI_BADGE_ORDER, AI_BADGES, DIVISIONS, typeDef } from '../data/categories';
+import { useAppState } from '../data/store';
+import type { AiBadge, Division } from '../data/types';
+import { fmtNum } from '../lib/format';
+import { avgRating, computeRanking } from '../lib/ranking';
+import NotFoundPage from './NotFoundPage';
+
+type Sort = 'latest' | 'rating' | 'views';
+const SORTS: { key: Sort; label: string }[] = [
+  { key: 'latest', label: '최신순' },
+  { key: 'rating', label: '별점순' },
+  { key: 'views', label: '조회순' },
+];
+
+export default function WorkListPage({ division }: { division: Division }) {
+  const { type } = useParams();
+  const s = useAppState();
+  const [sp, setSp] = useSearchParams();
+  const badge = (sp.get('badge') ?? '') as AiBadge | '';
+  const sort = (sp.get('sort') ?? 'latest') as Sort;
+
+  const td = type ? typeDef(type) : undefined;
+  const invalidType = !!type && (!td || td.division !== division);
+
+  const list = useMemo(() => {
+    const l = s.works.filter((w) => w.division === division && (!type || w.types.includes(type)) && (!badge || w.aiBadge === badge));
+    if (sort === 'rating') l.sort((a, b) => avgRating(b) - avgRating(a) || b.ratingCount - a.ratingCount);
+    else if (sort === 'views') l.sort((a, b) => b.viewsTotal - a.viewsTotal);
+    else l.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    return l;
+  }, [s.works, division, type, badge, sort]);
+
+  const ranking = useMemo(() => (type ? computeRanking(s.works, type).slice(0, 5) : []), [s.works, type]);
+
+  if (invalidType) return <NotFoundPage />;
+
+  const setParam = (k: string, v: string) => {
+    const next = new URLSearchParams(sp);
+    if (v) next.set(k, v);
+    else next.delete(k);
+    setSp(next, { replace: true });
+  };
+
+  const crumbs = [{ label: '홈', to: '/' }, { label: DIVISIONS[division], to: td ? `/${division}` : undefined }];
+  if (td) crumbs.push({ label: td.name, to: undefined });
+
+  return (
+    <div>
+      <Breadcrumb items={crumbs} />
+      <div className="page-head">
+        <h1>{td ? td.name : DIVISIONS[division]}</h1>
+        <p className="muted">작업물 {fmtNum(list.length)}개</p>
+      </div>
+
+      {td && ranking.length > 0 && (
+        <section className="panel type-rank" aria-labelledby="type-rank-h">
+          <div className="panel-head">
+            <h2 id="type-rank-h">{td.name} 랭킹</h2>
+            <span className="muted">대표 유형 기준 · 최근 7일</span>
+          </div>
+          <ol className="mini-list">
+            {ranking.map((r) => (
+              <li key={r.work.id}>
+                <span className={'mini-rank' + (r.rank <= 3 ? ' strong' : '')}>{r.rank}</span>
+                <Delta delta={r.delta} />
+                <div className="mini-body">
+                  <Link to={`/works/${r.work.id}`} className="mini-title">
+                    {r.work.title}
+                  </Link>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
+
+      <div className="filters">
+        <div className="seg" role="group" aria-label="AI 배지 필터">
+          <button className={'chip' + (!badge ? ' active' : '')} aria-pressed={!badge} onClick={() => setParam('badge', '')}>
+            전체
+          </button>
+          {AI_BADGE_ORDER.map((b) => (
+            <button key={b} className={'chip' + (badge === b ? ' active' : '')} aria-pressed={badge === b} onClick={() => setParam('badge', b)}>
+              {AI_BADGES[b].label}
+            </button>
+          ))}
+        </div>
+        <label className="field-inline">
+          <span className="sr-only">정렬</span>
+          <select className="input" value={sort} onChange={(e) => setParam('sort', e.target.value === 'latest' ? '' : e.target.value)}>
+            {SORTS.map((x) => (
+              <option key={x.key} value={x.key}>
+                {x.label}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+
+      {list.length === 0 ? (
+        <Empty>
+          조건에 맞는 작업물이 없어요.
+          <br />
+          <Link to="/new?tab=work" className="btn btn-primary" style={{ marginTop: 16 }}>
+            첫 작업물 올리기
+          </Link>
+        </Empty>
+      ) : (
+        <div className="work-grid">
+          {list.map((w) => (
+            <WorkCard key={w.id} work={w} />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
