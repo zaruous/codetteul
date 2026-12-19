@@ -6,7 +6,7 @@ import { MarkdownEditor } from '../components/Markdown';
 import { SensitiveDialog } from '../components/SensitiveDialog';
 import { AI_BADGE_ORDER, AI_BADGES, AI_TOOLS, DIVISIONS, MAX_TYPES, typeName, typesOf } from '../data/categories';
 import { displayUrl, MAX_ZIP_BYTES, registerImageFile } from '../data/files';
-import { createIdea, createWork, deleteDraft, ideaStatus, saveDraft, showToast, useAppState } from '../data/store';
+import { createIdea, createWork, deleteDraft, saveDraft, showToast, useAppState } from '../data/store';
 import type { AiBadge, Division, ZipInfo } from '../data/types';
 import { fmtSize, timeAgo } from '../lib/format';
 import { scanSensitive, summarizeKinds, type Finding } from '../lib/sensitive';
@@ -103,7 +103,7 @@ function WorkForm({ draftId, ideaId }: { draftId?: string; ideaId?: number }) {
     [f.title, f.bodyMd, f.prompts, f.gitlabUrl],
   );
 
-  const openIdeas = s.ideas.filter((i) => ideaStatus(i) !== 'done' || i.id === f.ideaId);
+  const fromIdea = f.ideaId ? s.ideas.find((i) => i.id === f.ideaId) : undefined;
 
   const setDivision = (d: Division) => setF((p) => (p.division === d ? p : { ...p, division: d, types: [], primaryType: '' }));
 
@@ -178,6 +178,11 @@ function WorkForm({ draftId, ideaId }: { draftId?: string; ideaId?: number }) {
 
   return (
     <form className="compose-form" onSubmit={(e) => e.preventDefault()} noValidate>
+      {fromIdea && (
+        <p className="from-idea">
+          아이디어 <strong>{fromIdea.title}</strong>에서 시작한 작업물이에요. 올리면 아이디어가 "완성"으로 바뀌어요.
+        </p>
+      )}
       <div className="form-row">
         <label className="lbl" htmlFor="w-title">
           제목 <span className="req">필수</span>
@@ -289,6 +294,21 @@ function WorkForm({ draftId, ideaId }: { draftId?: string; ideaId?: number }) {
         )}
       </section>
 
+      <div className="form-row">
+        <label className="lbl" htmlFor="w-body">
+          본문 <span className="req">필수</span>
+        </label>
+        <MarkdownEditor id="w-body" value={f.bodyMd} onChange={(v) => set('bodyMd', v)} />
+      </div>
+
+      <div className="form-row">
+        <span className="lbl" id="cap-label">
+          캡처 갤러리
+        </span>
+        <p className="hint">첫 번째 캡처가 목록 썸네일이 돼요.</p>
+        <CaptureZone images={f.images} onChange={(v) => set('images', v)} />
+      </div>
+
       <section className="form-group" aria-labelledby="share-legend">
         <h2 id="share-legend" className="group-title">
           코드와 파일 <span className="req">둘 중 하나 필수</span>
@@ -330,36 +350,6 @@ function WorkForm({ draftId, ideaId }: { draftId?: string; ideaId?: number }) {
           )}
         </div>
       </section>
-
-      <div className="form-row">
-        <span className="lbl" id="cap-label">
-          캡처 갤러리
-        </span>
-        <p className="hint">첫 번째 캡처가 목록 썸네일이 돼요.</p>
-        <CaptureZone images={f.images} onChange={(v) => set('images', v)} />
-      </div>
-
-      <div className="form-row">
-        <label className="lbl" htmlFor="w-body">
-          본문 <span className="req">필수</span>
-        </label>
-        <MarkdownEditor id="w-body" value={f.bodyMd} onChange={(v) => set('bodyMd', v)} />
-      </div>
-
-      <div className="form-row">
-        <label className="lbl" htmlFor="w-idea">
-          연결할 아이디어 <span className="muted">(선택)</span>
-        </label>
-        <p className="hint">아이디어 게시판의 제안을 보고 만들었다면 연결해 주세요. 아이디어가 "완성"으로 바뀌어요.</p>
-        <select id="w-idea" className="input" value={f.ideaId ?? ''} onChange={(e) => set('ideaId', e.target.value ? Number(e.target.value) : null)}>
-          <option value="">연결 안 함</option>
-          {openIdeas.map((i) => (
-            <option key={i.id} value={i.id}>
-              {i.title}
-            </option>
-          ))}
-        </select>
-      </div>
 
       <LiveWarning findings={live} />
 

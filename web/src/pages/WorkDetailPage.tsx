@@ -65,14 +65,20 @@ export default function WorkDetailPage() {
 
       <div className="detail-grid">
         <div className="detail-main">
-          <Gallery images={work.images} title={work.title} />
-
-          <div className="actions-mobile">
-            <GetButtons work={work} />
-          </div>
-
-          <section className="section">
+          <section className="detail-body">
             <MarkdownView source={work.bodyMd} />
+          </section>
+
+          {work.images.length > 0 && (
+            <section className="section" aria-labelledby="cap-h">
+              <h2 id="cap-h">캡처</h2>
+              <Gallery images={work.images} title={work.title} />
+            </section>
+          )}
+
+          <section className="section" aria-labelledby="files-h">
+            <h2 id="files-h">코드와 파일</h2>
+            <GetButtons work={work} />
           </section>
 
           <HowMade work={work} />
@@ -85,9 +91,6 @@ export default function WorkDetailPage() {
         </div>
 
         <aside className="detail-side">
-          <div className="side-card actions-desktop">
-            <GetButtons work={work} />
-          </div>
           <div className="actions-desktop">
             <RatingBox work={work} />
           </div>
