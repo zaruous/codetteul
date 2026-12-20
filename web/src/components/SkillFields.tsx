@@ -1,9 +1,9 @@
 import { useState, type Dispatch, type SetStateAction } from 'react';
 import { fmtSize } from '../lib/format';
-import { MAX_ZIP_BYTES } from '../data/files';
 import type { Origin } from '../data/types';
 import type { WorkPayload } from '../pages/ComposePage';
 import { componentsText, installCommand, loadGithub, uploadSkill } from '../lib/skill';
+import { useSettings } from '../lib/settings';
 import { IconAlert, IconFile, IconX } from './Icons';
 
 const ORIGINS: { key: Origin; label: string; desc: string }[] = [
@@ -32,6 +32,7 @@ export function SkillFields({
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const { skillZipMb } = useSettings();
 
   /** 제목·본문이 비어 있거나 처음 틀 그대로면 스킬 설명으로 채운다. */
   const fill = (name: string, desc: string) =>
@@ -45,7 +46,7 @@ export function SkillFields({
     if (!file) return;
     setError('');
     if (!file.name.toLowerCase().endsWith('.zip')) return setError('ZIP 파일만 올릴 수 있어요.');
-    if (file.size > MAX_ZIP_BYTES) return setError('ZIP 파일은 50MB까지 올릴 수 있어요.');
+    if (file.size > skillZipMb * 1024 * 1024) return setError(`ZIP 파일은 ${skillZipMb}MB까지 올릴 수 있어요.`);
     setBusy(true);
     try {
       const u = await uploadSkill(file, f.skillVersion);
@@ -161,7 +162,7 @@ export function SkillFields({
           ) : (
             <div className="skill-pick">
               <label className="btn file-btn" aria-describedby="skill-zip-label">
-                <IconFile size={18} /> {busy ? '검사하는 중…' : 'ZIP 파일 고르기'} <span className="muted">(50MB까지)</span>
+                <IconFile size={18} /> {busy ? '검사하는 중…' : 'ZIP 파일 고르기'} <span className="muted">({skillZipMb}MB까지)</span>
                 <input
                   type="file"
                   accept=".zip,application/zip"

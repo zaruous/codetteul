@@ -442,6 +442,24 @@ async fn edit(
     app.run(move |db| save(db, &sid, id, input)).await
 }
 
+/// 화면이 안내 문구와 미리 검사에 쓰는 설정값 (로그인 없이 읽음)
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Settings {
+    skill_zip_mb: usize,
+    email_code_minutes: u32,
+    email_resend_seconds: u32,
+}
+
+async fn settings(State(app): State<App>) -> Json<Settings> {
+    let c = &app.config;
+    Json(Settings {
+        skill_zip_mb: c.plugins.max_zip_mb,
+        email_code_minutes: c.mail.code.expire_minutes,
+        email_resend_seconds: c.mail.code.resend_seconds,
+    })
+}
+
 #[tokio::main]
 async fn main() -> std::result::Result<(), Box<dyn std::error::Error>> {
     // .env 는 비밀값(과 프로필 선택)만 담는다. 나머지 설정은 server/config/application*.yml.
@@ -479,11 +497,15 @@ async fn main() -> std::result::Result<(), Box<dyn std::error::Error>> {
     }
     tx.commit()?;
     let bind_addr = config.server.bind_addr.clone();
+    let json_limit = config.server.max_json_kb * 1024;
+    let zip_limit = skills::init(&config.plugins).zip;
+    mail::init(&config.mail);
     let app = App {
         db: Arc::new(Mutex::new(db)),
         config: Arc::new(config),
     };
     let router = Router::new()
+        .route("/api/settings", get(settings))
         .route("/api/login", post(login))
         .route("/api/email-code", post(mail::send))
         .route("/api/signup", post(signup))
@@ -499,14 +521,14 @@ async fn main() -> std::result::Result<(), Box<dyn std::error::Error>> {
         .route("/api/admin/categories/{code}", put(categories::edit))
         .route(
             "/api/skills/packages",
-            post(skills::upload).layer(axum::extract::DefaultBodyLimit::max(skills::MAX_ZIP + 1)),
+            post(skills::upload).layer(axum::extract::DefaultBodyLimit::max(zip_limit + 1)),
         )
         .route("/api/skills/{name}", get(skills::get))
         .route("/api/skills/{name}/versions/{version}/publish", post(skills::publish))
         // Claude Code 가 로그인 없이 읽는 설치 목록과 ZIP (사내망 전제)
         .route("/plugins/marketplace.json", get(skills::marketplace))
         .route("/plugins/{name}/{file}", get(skills::download))
-        .layer(axum::extract::DefaultBodyLimit::max(8192))
+        .layer(axum::extract::DefaultBodyLimit::max(json_limit))
         .layer(axum::middleware::map_response(
             |mut res: axum::response::Response| async move {
                 res.headers_mut().insert(

@@ -2,3 +2,8 @@
 # 파일에 접근할 수 있으면 인증번호를 읽을 수 있으므로 운영에서는 쓰지 않는다.
 mail:
   mode: local
+
+# 개발 화면(Vite, 5180)이 /api 와 /plugins 를 이 서버로 넘겨 준다.
+# 스킬 ZIP 설치까지 시험하려면 https 사내 주소로 바꿔야 한다(server.public_url 설명 참고).
+server:
+  public_url: http://127.0.0.1:5180

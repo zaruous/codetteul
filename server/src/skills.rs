@@ -20,12 +20,42 @@ use sha2::{Digest, Sha256};
 use std::{
     collections::BTreeMap,
     io::{Cursor, Read, Write},
+    sync::OnceLock,
 };
 
-pub const MAX_ZIP: usize = 50 * 1024 * 1024;
-const MAX_UNPACKED: u64 = 200 * 1024 * 1024;
-const MAX_ENTRIES: usize = 3000;
 const MAX_FINDINGS: usize = 50;
+
+/// 올리기 한도(application.yml 의 plugins). 서버가 시작할 때 init 으로 한 번 만든다.
+pub struct Limits {
+    pub zip: usize,
+    unpacked: u64,
+    entries: usize,
+    too_big: &'static str,
+    too_unpacked: &'static str,
+    too_many: &'static str,
+}
+impl Limits {
+    fn new(zip_mb: usize, unpacked_mb: u64, entries: usize) -> Self {
+        // 오류 응답은 &'static str 이라 시작할 때 한 번만 만들어 둔다.
+        let leak = |s: String| -> &'static str { Box::leak(s.into_boxed_str()) };
+        Limits {
+            zip: zip_mb * 1024 * 1024,
+            unpacked: unpacked_mb * 1024 * 1024,
+            entries,
+            too_big: leak(format!("ZIP 파일은 {zip_mb}MB까지 올릴 수 있어요.")),
+            too_unpacked: leak(format!("압축을 푼 크기가 너무 커요({unpacked_mb}MB까지).")),
+            too_many: leak(format!("ZIP 안의 파일이 너무 많아요({entries}개까지).")),
+        }
+    }
+}
+static LIMITS: OnceLock<Limits> = OnceLock::new();
+
+pub fn init(p: &crate::config::Plugins) -> &'static Limits {
+    LIMITS.get_or_init(|| Limits::new(p.max_zip_mb, p.max_unpacked_mb, p.max_entries))
+}
+fn limits() -> &'static Limits {
+    LIMITS.get().expect("skills::init 을 먼저 불러야 해요")
+}
 
 /// 설치 이름: 영문 소문자·숫자, 하이픈으로 잇기, 2~64자
 pub fn valid_name(s: &str) -> bool {
@@ -133,11 +163,11 @@ fn skill_meta(md: &[u8]) -> (Option<String>, Option<String>, Option<String>) {
     (yaml_text(fm.get("name")), yaml_text(fm.get("description")), version)
 }
 
-fn inspect(zip_bytes: &[u8]) -> Result<Package> {
+fn inspect(zip_bytes: &[u8], limits: &Limits) -> Result<Package> {
     let mut archive = zip::ZipArchive::new(Cursor::new(zip_bytes))
         .map_err(|_| bad("ZIP 파일을 열 수 없어요. 다시 압축해 주세요."))?;
-    if archive.len() > MAX_ENTRIES {
-        return Err(bad("ZIP 안의 파일이 너무 많아요(3,000개까지)."));
+    if archive.len() > limits.entries {
+        return Err(bad(limits.too_many));
     }
     let mut files = BTreeMap::new();
     let mut total = 0u64;
@@ -161,12 +191,12 @@ fn inspect(zip_bytes: &[u8]) -> Result<Package> {
         }
         let mut buf = Vec::new();
         (&mut f)
-            .take(MAX_UNPACKED - total + 1)
+            .take(limits.unpacked - total + 1)
             .read_to_end(&mut buf)
             .map_err(|_| bad("ZIP 안의 파일을 읽을 수 없어요. 다시 압축해 주세요."))?;
         total += buf.len() as u64;
-        if total > MAX_UNPACKED {
-            return Err(bad("압축을 푼 크기가 너무 커요(200MB까지)."));
+        if total > limits.unpacked {
+            return Err(bad(limits.too_unpacked));
         }
         files.insert(path, buf);
     }
@@ -395,14 +425,15 @@ pub async fn upload(
     body: Bytes,
 ) -> Result<Json<Upload>> {
     let sid = app.session(&h)?;
-    if body.len() > MAX_ZIP {
-        return Err((Code::PAYLOAD_TOO_LARGE, "ZIP 파일은 50MB까지 올릴 수 있어요."));
+    let limits = limits();
+    if body.len() > limits.zip {
+        return Err((Code::PAYLOAD_TOO_LARGE, limits.too_big));
     }
     let asked = match q.version.as_deref().map(str::trim).filter(|v| !v.is_empty()) {
         Some(v) => Some(normalize_version(v).ok_or(bad("버전은 1.2.3 형식으로 적어 주세요."))?),
         None => None,
     };
-    let mut pkg = tokio::task::spawn_blocking(move || inspect(&body))
+    let mut pkg = tokio::task::spawn_blocking(move || inspect(&body, limits))
         .await
         .map_err(|_| INTERNAL)??;
     let app2 = app.clone();
@@ -655,11 +686,14 @@ mod tests {
         }
         w.finish().unwrap().into_inner()
     }
+    fn test_limits() -> Limits {
+        Limits::new(50, 200, 3000)
+    }
     const MD: &str = "---\nname: team-diagram\ndescription: 다이어그램을 그려요\nmetadata:\n  version: \"2.6\"\n---\n# 본문";
 
     #[test]
     fn bare_skill_in_wrapper_folder() {
-        let p = inspect(&zip_of(&[("team-diagram/SKILL.md", MD), ("team-diagram/refs/a.md", "x"), ("__MACOSX/._x", "")])).unwrap();
+        let p = inspect(&zip_of(&[("team-diagram/SKILL.md", MD), ("team-diagram/refs/a.md", "x"), ("__MACOSX/._x", "")]), &test_limits()).unwrap();
         assert_eq!((p.name.as_str(), p.version.as_deref()), ("team-diagram", Some("2.6.0")));
         assert_eq!(p.files.keys().collect::<Vec<_>>(), ["SKILL.md", "refs/a.md"]);
         assert!(p.manifest.is_none());
@@ -673,7 +707,7 @@ mod tests {
             ("skills/a/SKILL.md", MD),
             ("commands/run.md", "x"),
             (".mcp.json", "{}"),
-        ]))
+        ]), &test_limits())
         .unwrap();
         assert_eq!((p.name.as_str(), p.version.as_deref()), ("kit", Some("1.2.0")));
         assert_eq!(p.components, Components { skills: 1, commands: 1, agents: 0, hooks: true, mcp: true });
@@ -681,28 +715,28 @@ mod tests {
 
     #[test]
     fn single_nested_skill_gets_manifest() {
-        let p = inspect(&zip_of(&[("skills/team-diagram/SKILL.md", MD)])).unwrap();
+        let p = inspect(&zip_of(&[("skills/team-diagram/SKILL.md", MD)]), &test_limits()).unwrap();
         assert_eq!(p.manifest.unwrap()["name"], "team-diagram");
     }
 
     #[test]
     fn rejects_bad_packages() {
-        assert!(inspect(b"not a zip").is_err());
-        assert!(inspect(&zip_of(&[("readme.md", "x")])).is_err());
-        assert!(inspect(&zip_of(&[("SKILL.md", "---\nname: Bad Name\ndescription: x\n---\n")])).is_err());
-        assert!(inspect(&zip_of(&[("SKILL.md", "---\nname: ok-name\n---\n")])).is_err());
+        assert!(inspect(b"not a zip", &test_limits()).is_err());
+        assert!(inspect(&zip_of(&[("readme.md", "x")]), &test_limits()).is_err());
+        assert!(inspect(&zip_of(&[("SKILL.md", "---\nname: Bad Name\ndescription: x\n---\n")]), &test_limits()).is_err());
+        assert!(inspect(&zip_of(&[("SKILL.md", "---\nname: ok-name\n---\n")]), &test_limits()).is_err());
     }
 
     #[test]
     fn flags_secrets() {
-        let p = inspect(&zip_of(&[("SKILL.md", MD), ("cfg.yml", "api_key: abcd1234efgh"), (".env", "X=1")])).unwrap();
+        let p = inspect(&zip_of(&[("SKILL.md", MD), ("cfg.yml", "api_key: abcd1234efgh"), (".env", "X=1")]), &test_limits()).unwrap();
         let kinds: Vec<_> = p.findings.iter().map(|f| f.kind).collect();
         assert!(kinds.contains(&"비밀 파일") && kinds.contains(&"비밀번호·키 값"));
     }
 
     #[test]
     fn repack_is_deterministic() {
-        let p = inspect(&zip_of(&[("SKILL.md", MD)])).unwrap();
+        let p = inspect(&zip_of(&[("SKILL.md", MD)]), &test_limits()).unwrap();
         assert_eq!(repack(&p.files, None).unwrap(), repack(&p.files, None).unwrap());
     }
 

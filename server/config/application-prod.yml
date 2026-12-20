@@ -5,6 +5,12 @@ server:
   cookie_secure: true
   public_url:                 # 예: https://codetteul.example.com (스킬 설치 명령에 들어감)
 
+# 운영 DB. 서버형 DB 로 옮길 때 provider 와 url, username 을 채우고 .env 에 DATABASE_PASSWORD 를 넣는다.
+# database:
+#   provider: postgres
+#   url: postgres://db.example.com:5432/codetteul?sslmode=require
+#   username: codetteul_app
+
 mail:
   mode: smtp                  # 같은 서버의 Postfix 를 쓰면 postfix
   from:                       # 예: 코드뜰 <noreply@example.com>

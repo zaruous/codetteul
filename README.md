@@ -22,23 +22,39 @@ Spring Boot의 `application.yml`과 같은 방식입니다. 서버는 시작할 
 
 1. `server/config/application.yml`: 공통 기본값 (필수)
 2. `server/config/application-<프로필>.yml`: 프로필별 값. 프로필은 `CODETTEUL_PROFILE`로 정하며 기본값은 `dev`입니다. 운영은 `prod`입니다.
-3. 비밀값 환경변수: `JWT_SECRET`, `INITIAL_ADMIN_PASSWORD`, `SMTP_USERNAME`, `SMTP_PASSWORD`. `.env`에 둡니다. YAML에는 쓰지 않습니다.
+3. 비밀값 환경변수: `JWT_SECRET`, `INITIAL_ADMIN_PASSWORD`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `DATABASE_PASSWORD`. `.env`에 둡니다. YAML에는 쓰지 않습니다.
 4. `CODETTEUL_<섹션>__<키>` 환경변수: 어떤 항목이든 덮어씁니다. 예: `CODETTEUL_SERVER__BIND_ADDR=0.0.0.0:8080`, `CODETTEUL_MAIL__SMTP__PORT=465`
 
 | 항목 | 기본값 | 설명 |
 |---|---|---|
 | `server.bind_addr` | `127.0.0.1:8080` | 서버 주소 |
 | `server.cookie_secure` | `false` (prod는 `true`) | HTTPS로 서비스할 때 `true` |
-| `database.duckdb_path` | `data/codetteul.duckdb` | DB 파일. 상대 경로는 실행 폴더(저장소 루트) 기준 |
+| `server.public_url` | `http://127.0.0.1:5180` (prod는 필수 입력) | 사용자가 접속하는 주소(끝에 `/` 없이). 스킬 설치 목록의 ZIP 주소에 들어갑니다. Claude Code는 https이고 127.0.0.1이 아닌 주소에서만 ZIP을 설치합니다 |
+| `server.max_json_kb` | `8` | JSON 요청 본문 최대 크기(KB) |
+| `database.provider` | `duckdb` | DB 종류: `duckdb`, `postgres`, `mysql`, `mssql`, `oracle`. 지금 연결 코드가 있는 것은 `duckdb`뿐이며, 다른 값을 고르면 서버가 시작하지 않고 알려 줍니다 |
+| `database.duckdb_path` | `data/codetteul.duckdb` | `duckdb`의 DB 파일. 상대 경로는 실행 폴더(저장소 루트) 기준 |
+| `database.url`, `database.username` | 없음 | 서버형 DB 접속 주소와 계정. provider별 주소 예는 `application.yml` 주석에 있습니다. 비밀번호는 `.env`의 `DATABASE_PASSWORD` |
+| `database.max_connections`, `database.connect_timeout_seconds` | `10`, `5` | 서버형 DB 연결 풀 크기와 연결 대기 시간(초) |
 | `auth.session_hours` | `8` | 로그인 유지 시간 |
 | `mail.mode` | `local` (prod는 `smtp`) | `local`, `postfix`, `smtp` |
 | `mail.from` | 없음 | 보내는 주소. `postfix`, `smtp`에서 필수 |
 | `mail.outbox` | `data/mail` | `local` 모드에서 `.eml`을 저장할 폴더 |
+| `mail.timeout_seconds` | `15` | `postfix`, `smtp` 응답 대기 시간(초) |
+| `mail.code.expire_minutes` | `10` | 인증번호 유효 시간(분) |
+| `mail.code.max_attempts` | `5` | 인증번호를 틀릴 수 있는 횟수 |
+| `mail.code.resend_seconds` | `60` | 같은 주소로 다시 받을 수 있는 간격(초) |
+| `mail.code.burst_limit` | `30` | `resend_seconds` 동안 서버 전체가 보낼 수 있는 메일 수 |
 | `mail.smtp.host`, `mail.smtp.port` | 없음, `587` | 외부 SMTP 서버. 465는 TLS, 그 밖은 STARTTLS |
+| `plugins.dir` | `data/plugins` | 스킬 패키지(ZIP) 보관 폴더 |
+| `plugins.marketplace_name` | `codetteul` | Claude Code 설치 목록 이름(`<스킬>@codetteul`). 영문 소문자·숫자·하이픈 |
+| `plugins.max_zip_mb` | `50` | 올릴 수 있는 스킬 ZIP 크기(MB) |
+| `plugins.max_unpacked_mb` | `200` | 압축을 푼 전체 크기(MB). 압축 폭탄 방지 |
+| `plugins.max_entries` | `3000` | ZIP 안 파일 수 |
 
 - YAML에 없는 항목 이름을 쓰거나 값 형식이 틀리면 서버가 시작하지 않습니다. 오타를 바로 찾을 수 있습니다.
 - 설정 폴더를 옮겼다면 `CODETTEUL_CONFIG_DIR`로 지정합니다.
 - 설정을 바꾼 뒤에는 Rust 서버를 다시 시작합니다.
+- 화면 안내 문구(인증번호 유효 시간, 재발송 대기, 스킬 ZIP 크기)는 `GET /api/settings`로 서버 설정을 읽어 맞춥니다.
 
 ## 계정 관리
 
@@ -65,7 +81,7 @@ Spring Boot의 `application.yml`과 같은 방식입니다. 서버는 시작할 
 ## 이메일 인증
 
 - 회원가입은 이메일 인증이 필수입니다. 기존 계정과 관리자가 만든 계정은 로그인 후 **내 정보 설정**에서 등록할 수 있습니다. 새 주소를 인증하기 전까지 기존 주소를 유지합니다.
-- 인증번호는 6자리이며 10분 동안 유효합니다. 재발송 간격은 1분이고 입력은 5회까지 가능합니다. 서버를 재시작하면 다시 받아야 합니다.
+- 인증번호는 6자리이며 10분 동안 유효합니다. 재발송 간격은 1분이고 입력은 5회까지 가능합니다(`mail.code.*`로 변경). 서버를 재시작하면 다시 받아야 합니다.
 - 개발(`dev` 프로필)은 `mail.mode: local`입니다. 실제로 발송하지 않고 `data/mail`에 저장된 최신 `.eml`을 열어 확인합니다. 파일 접근자가 인증번호를 읽을 수 있으므로 운영 환경에서는 사용하지 마세요.
 - 같은 서버의 발송 전용 Postfix를 쓰려면 `mail.mode: postfix`와 `mail.from`을 설정합니다. 프로그램이 127.0.0.1의 25번 포트로 전달합니다. 별도 메일 서버 설치와 발신 도메인 설정이 필요합니다.
 - 외부 SMTP를 쓰려면 `server/config/application-prod.yml`에 `mail.mode: smtp`, `mail.from`, `mail.smtp.host`, `mail.smtp.port`를 채웁니다. 인증이 필요하면 `.env`에 `SMTP_USERNAME`, `SMTP_PASSWORD`를 넣습니다. 465는 TLS, 587은 STARTTLS를 사용합니다.

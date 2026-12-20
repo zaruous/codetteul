@@ -7,17 +7,50 @@ use lettre::{
 use rand::{Rng, rngs::OsRng};
 use serde::{Deserialize, Serialize};
 use crate::config::{Mail, MailMode};
-use std::time::Duration;
+use std::{sync::OnceLock, time::Duration};
 
 const INVALID: crate::Error = (Code::BAD_REQUEST, "올바른 이메일 주소를 입력해 주세요.");
 const FAILED: crate::Error = (
     Code::BAD_GATEWAY,
     "메일 발송에 실패했어요. 잠시 후 다시 시도해 주세요.",
 );
-const BAD_CODE: crate::Error = (
-    Code::BAD_REQUEST,
-    "인증번호가 다르거나 만료됐어요. 5회 오류 시 다시 받아 주세요.",
-);
+
+/// 설정(mail.code)에 따라 달라지는 안내 문구. 시작할 때 init 으로 한 번 만든다.
+struct Messages {
+    max_attempts: u32,
+    expire_minutes: u32,
+    bad_code: crate::Error,
+    too_soon: crate::Error,
+}
+static MESSAGES: OnceLock<Messages> = OnceLock::new();
+
+pub fn init(mail: &Mail) {
+    let c = &mail.code;
+    let leak = |s: String| -> &'static str { Box::leak(s.into_boxed_str()) };
+    MESSAGES.get_or_init(|| Messages {
+        max_attempts: c.max_attempts,
+        expire_minutes: c.expire_minutes,
+        bad_code: (
+            Code::BAD_REQUEST,
+            leak(format!("인증번호가 다르거나 만료됐어요. {}회 오류 시 다시 받아 주세요.", c.max_attempts)),
+        ),
+        too_soon: (
+            Code::TOO_MANY_REQUESTS,
+            leak(format!("잠시 후 다시 시도해 주세요. 인증번호는 {}마다 받을 수 있어요.", duration_text(c.resend_seconds))),
+        ),
+    });
+}
+fn messages() -> &'static Messages {
+    MESSAGES.get().expect("mail::init 을 먼저 불러야 해요")
+}
+/// 90 → "1분 30초", 60 → "1분", 45 → "45초"
+fn duration_text(seconds: u32) -> String {
+    match (seconds / 60, seconds % 60) {
+        (0, s) => format!("{s}초"),
+        (m, 0) => format!("{m}분"),
+        (m, s) => format!("{m}분 {s}초"),
+    }
+}
 
 pub fn normalize(raw: &str) -> Result<String> {
     let email = raw.trim().to_ascii_lowercase();
@@ -44,19 +77,21 @@ fn available(db: &Connection, email: &str) -> Result<()> {
 
 pub fn check(db: &Connection, email: &str, purpose: &str, code: &str) -> Result<()> {
     available(db, email)?;
+    let policy = messages();
+    let bad_code = policy.bad_code;
     let expected: String = db
         .query_row(
             "UPDATE email_codes SET attempts=attempts+1 WHERE email=? AND purpose=?
-         AND attempts<5 AND sent_at > now() - INTERVAL '10 minutes' RETURNING code",
-            params![email, purpose],
+         AND attempts<? AND sent_at > now() - to_minutes(CAST(? AS BIGINT)) RETURNING code",
+            params![email, purpose, policy.max_attempts, policy.expire_minutes],
             |r| r.get(0),
         )
         .map_err(|err| match err {
-            duckdb::Error::QueryReturnedNoRows => BAD_CODE,
+            duckdb::Error::QueryReturnedNoRows => bad_code,
             _ => db_error(err),
         })?;
     if expected != code.trim() {
-        return Err(BAD_CODE);
+        return Err(bad_code);
     }
     Ok(())
 }
@@ -92,18 +127,20 @@ pub async fn send(
     let code = format!("{:06}", OsRng.gen_range(0..1_000_000));
     let target = email.clone();
     let value = code.clone();
+    let policy = (app.config.mail.code.expire_minutes, app.config.mail.code.resend_seconds, app.config.mail.code.burst_limit);
     app.run(move |db| {
+        let (expire_minutes, resend_seconds, burst_limit) = policy;
         let purpose = match sid {
             Some(sid) => current(db,&sid,false)?.id,
             None => "signup".to_owned(),
         };
         available(db, &target)?;
-        db.execute("DELETE FROM email_codes WHERE sent_at <= now() - INTERVAL '10 minutes'", []).map_err(db_error)?;
+        db.execute("DELETE FROM email_codes WHERE sent_at <= now() - to_minutes(CAST(? AS BIGINT))", [expire_minutes]).map_err(db_error)?;
         let limited: bool = db.query_row(
-            "SELECT count(*)>=30 OR count(*) FILTER (WHERE email=?)>0 FROM email_codes
-             WHERE sent_at > now() - INTERVAL '60 seconds'", [&target], |r|r.get(0)
+            "SELECT count(*)>=? OR count(*) FILTER (WHERE email=?)>0 FROM email_codes
+             WHERE sent_at > now() - to_seconds(CAST(? AS BIGINT))", params![burst_limit, target, resend_seconds], |r|r.get(0)
         ).map_err(db_error)?;
-        if limited { return Err((Code::TOO_MANY_REQUESTS,"잠시 후 다시 시도해 주세요. 인증번호는 1분마다 받을 수 있어요.")); }
+        if limited { return Err(messages().too_soon); }
         db.execute("INSERT OR REPLACE INTO email_codes(email,purpose,code,attempts,sent_at) VALUES (?,?,?,0,current_timestamp)",
             params![target,purpose,value]).map_err(db_error)?;
         Ok(())
@@ -145,7 +182,10 @@ fn deliver(mail: &Mail, email: &str, code: &str) -> Result<Delivery> {
         .from(from.parse().map_err(|_| missing)?)
         .to(email.parse().map_err(|_| INVALID)?)
         .subject("코드뜰 이메일 인증번호")
-        .body(format!("인증번호는 {code} 입니다.\n10분 안에 입력해 주세요.\n직접 요청하지 않았다면 이 메일을 무시하세요."))
+        .body(format!(
+            "인증번호는 {code} 입니다.\n{}분 안에 입력해 주세요.\n직접 요청하지 않았다면 이 메일을 무시하세요.",
+            mail.code.expire_minutes
+        ))
         .map_err(|_| FAILED)?;
     match mail.mode {
         MailMode::Local => {
@@ -157,7 +197,7 @@ fn deliver(mail: &Mail, email: &str, code: &str) -> Result<Delivery> {
             // Only a local submission service may receive mail without transport TLS.
             SmtpTransport::builder_dangerous("127.0.0.1")
                 .port(25)
-                .timeout(Some(Duration::from_secs(10)))
+                .timeout(Some(Duration::from_secs(mail.timeout_seconds)))
                 .build()
                 .send(&msg)
                 .map_err(|_| FAILED)?;
@@ -172,7 +212,7 @@ fn deliver(mail: &Mail, email: &str, code: &str) -> Result<Delivery> {
             }
             .map_err(|_| missing)?
             .port(smtp.port)
-            .timeout(Some(Duration::from_secs(15)));
+            .timeout(Some(Duration::from_secs(mail.timeout_seconds)));
             if let Some(username) = &smtp.username {
                 let password = smtp.password.clone().ok_or(missing)?;
                 builder = builder.credentials(Credentials::new(username.clone(), password));
@@ -181,4 +221,26 @@ fn deliver(mail: &Mail, email: &str, code: &str) -> Result<Delivery> {
         }
     }
     Ok(Delivery { local })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn interval_params() {
+        let db = Connection::open_in_memory().unwrap();
+        let (fresh, stale): (bool, bool) = db
+            .query_row(
+                "SELECT now() - INTERVAL 30 SECOND > now() - to_seconds(CAST(? AS BIGINT)),
+                        now() - INTERVAL 11 MINUTE > now() - to_minutes(CAST(? AS BIGINT))",
+                params![60u32, 10u32],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .unwrap();
+        assert!(fresh && !stale);
+        assert_eq!(duration_text(60), "1분");
+        assert_eq!(duration_text(90), "1분 30초");
+        assert_eq!(duration_text(45), "45초");
+    }
 }

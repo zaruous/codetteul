@@ -3,7 +3,8 @@
 //! 우선순위(아래가 위를 덮어씀):
 //!   1. <설정 폴더>/application.yml            공통 기본값 (필수)
 //!   2. <설정 폴더>/application-<프로필>.yml   환경별 값 (있으면)
-//!   3. 비밀값 환경변수(.env 포함)              JWT_SECRET, INITIAL_ADMIN_PASSWORD, SMTP_USERNAME, SMTP_PASSWORD
+//!   3. 비밀값 환경변수(.env 포함)              JWT_SECRET, INITIAL_ADMIN_PASSWORD, SMTP_USERNAME, SMTP_PASSWORD,
+//!                                              DATABASE_PASSWORD
 //!   4. CODETTEUL_<섹션>__<키> 환경변수         예: CODETTEUL_SERVER__BIND_ADDR=0.0.0.0:8080
 //!
 //! 프로필은 CODETTEUL_PROFILE(기본 dev), 설정 폴더는 CODETTEUL_CONFIG_DIR(기본 server/config).
@@ -35,6 +36,8 @@ pub struct Server {
     /// ZIP 주소를 만들 때 쓴다. Claude Code 는 https 이고 루프백(127.0.0.1)이 아닌 주소만 받는다.
     #[serde(default, deserialize_with = "text_or_empty")]
     pub public_url: String,
+    /// JSON 요청 본문 최대 크기(KB). 스킬 ZIP 올리기는 plugins.max_zip_mb 를 따른다.
+    pub max_json_kb: usize,
 }
 
 #[derive(Deserialize)]
@@ -44,12 +47,62 @@ pub struct Plugins {
     pub dir: PathBuf,
     /// Claude Code 에서 보이는 설치 목록 이름: <플러그인>@<이 이름>
     pub marketplace_name: String,
+    /// 올릴 수 있는 ZIP 크기(MB)
+    pub max_zip_mb: usize,
+    /// 압축을 푼 전체 크기(MB). 압축 폭탄을 막는다.
+    pub max_unpacked_mb: u64,
+    /// ZIP 안 파일 수
+    pub max_entries: usize,
+}
+
+/// 데이터베이스 종류. 지금 연결 코드가 있는 것은 duckdb 뿐이고,
+/// 나머지는 설정 형식만 먼저 정해 둔다(고르면 서버가 시작하지 않고 알려 준다).
+#[derive(Deserialize, Clone, Copy, PartialEq, Eq, Debug)]
+#[serde(rename_all = "lowercase")]
+pub enum Provider {
+    /// 파일 하나로 동작하는 내장 DB (개발·소규모 운영)
+    Duckdb,
+    #[serde(alias = "postgresql")]
+    Postgres,
+    #[serde(alias = "mariadb")]
+    Mysql,
+    #[serde(alias = "sqlserver")]
+    Mssql,
+    Oracle,
+}
+impl Provider {
+    pub fn name(self) -> &'static str {
+        match self {
+            Provider::Duckdb => "duckdb",
+            Provider::Postgres => "postgres",
+            Provider::Mysql => "mysql",
+            Provider::Mssql => "mssql",
+            Provider::Oracle => "oracle",
+        }
+    }
 }
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Database {
+    pub provider: Provider,
+    /// provider: duckdb 일 때 DB 파일 경로
     pub duckdb_path: PathBuf,
+    /// 서버형 DB 접속 주소 (provider 가 duckdb 가 아닐 때)
+    #[serde(default, deserialize_with = "optional_text")]
+    pub url: Option<String>,
+    /// username, password 는 서버형 DB 연결 코드가 생기면 쓴다.
+    #[allow(dead_code)]
+    #[serde(default, deserialize_with = "optional_text")]
+    pub username: Option<String>,
+    /// .env 의 DATABASE_PASSWORD 로만 넣는다.
+    #[allow(dead_code)]
+    #[serde(default, deserialize_with = "optional_text")]
+    pub password: Option<String>,
+    /// 연결 풀 크기 (서버형 DB)
+    pub max_connections: u32,
+    /// 연결을 기다리는 시간(초) (서버형 DB)
+    pub connect_timeout_seconds: u64,
 }
 
 #[derive(Deserialize)]
@@ -82,7 +135,24 @@ pub struct Mail {
     #[serde(default, deserialize_with = "optional_text")]
     pub from: Option<String>,
     pub outbox: PathBuf,
+    /// postfix, smtp 로 보낼 때 응답을 기다리는 시간(초)
+    pub timeout_seconds: u64,
+    pub code: MailCode,
     pub smtp: Smtp,
+}
+
+/// 이메일 인증번호 정책
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MailCode {
+    /// 인증번호 유효 시간(분)
+    pub expire_minutes: u32,
+    /// 틀릴 수 있는 횟수. 넘으면 다시 받아야 한다.
+    pub max_attempts: u32,
+    /// 같은 주소로 다시 받을 수 있는 간격(초)
+    pub resend_seconds: u32,
+    /// resend_seconds 동안 서버 전체가 보낼 수 있는 메일 수
+    pub burst_limit: u32,
 }
 
 #[derive(Deserialize)]
@@ -134,7 +204,8 @@ fn text_or_empty<'de, D: Deserializer<'de>>(d: D) -> Result<String, D::Error> {
 }
 
 /// 비밀값 환경변수 → 설정 키
-const SECRETS: [(&str, &str); 4] = [
+const SECRETS: [(&str, &str); 5] = [
+    ("DATABASE_PASSWORD", "database.password"),
     ("JWT_SECRET", "auth.jwt_secret"),
     ("INITIAL_ADMIN_PASSWORD", "auth.initial_admin_password"),
     ("SMTP_USERNAME", "mail.smtp.username"),
@@ -185,6 +256,36 @@ impl Config {
         }
         if self.auth.session_hours == 0 {
             return Err("auth.session_hours 는 1 이상이어야 해요.".into());
+        }
+        let db = &self.database;
+        if db.max_connections == 0 || db.connect_timeout_seconds == 0 {
+            return Err("database.max_connections 와 connect_timeout_seconds 는 1 이상이어야 해요.".into());
+        }
+        if db.provider != Provider::Duckdb {
+            if db.url.is_none() {
+                return Err(format!(
+                    "database.provider 가 {} 이면 database.url 이 필요해요 (application.yml 의 예 참고).",
+                    db.provider.name()
+                ));
+            }
+            return Err(format!(
+                "database.provider: {} 는 설정만 준비돼 있고 아직 연결 코드가 없어요. 지금은 duckdb 만 쓸 수 있어요.",
+                db.provider.name()
+            ));
+        }
+        if !(1..=1024).contains(&self.server.max_json_kb) {
+            return Err("server.max_json_kb 는 1~1024 사이여야 해요.".into());
+        }
+        let p = &self.plugins;
+        if !(1..=1024).contains(&p.max_zip_mb) || p.max_unpacked_mb < p.max_zip_mb as u64 || p.max_entries == 0 {
+            return Err("plugins.max_zip_mb 는 1~1024, max_unpacked_mb 는 max_zip_mb 이상, max_entries 는 1 이상이어야 해요.".into());
+        }
+        let c = &self.mail.code;
+        if c.expire_minutes == 0 || c.max_attempts == 0 || c.resend_seconds == 0 || c.burst_limit == 0 {
+            return Err("mail.code 의 값은 모두 1 이상이어야 해요.".into());
+        }
+        if self.mail.timeout_seconds == 0 {
+            return Err("mail.timeout_seconds 는 1 이상이어야 해요.".into());
         }
         let url = &self.server.public_url;
         if url.is_empty() {
