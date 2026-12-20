@@ -11,8 +11,8 @@
 | DuckDB | `duckdb` | `server/db/duckdb/` | 있음 (기본값) | 개발 서버에서 매일 사용 |
 | PostgreSQL 14+ | `postgres` (별칭 `postgresql`) | `server/db/postgres/` | [예정] | PostgreSQL 16 컨테이너에 적용·재실행·랭킹 함수 확인 |
 | SQL Server 2019+ | `mssql` (별칭 `sqlserver`) | `server/db/mssql/` | [예정] | SQL Server 2022 컨테이너에 적용·재실행·랭킹 함수·CHECK 확인 |
-| Oracle 12.2+ (19c 권장) | `oracle` | `server/db/oracle/` | [예정] | 아직 실제 DB 에 적용해 보지 않음(9절) |
-| MySQL 8.0.19+ | `mysql` (별칭 `mariadb`) | `server/db/mysql/` | [예정] | 아직 실제 DB 에 적용해 보지 않음(9절) |
+| Oracle 12.1.0.2+ (19c 권장) | `oracle` | `server/db/oracle/` | [예정] | Oracle 12c(12.1.0.2) 컨테이너에 적용·재실행·랭킹 함수·CHECK 확인(9절) |
+| MySQL 8.0.19+ | `mysql` (별칭 `mariadb`) | `server/db/mysql/` | [예정] | 아직 실제 DB 에 적용해 보지 않음. 확인 보류(9절) |
 
 - 연결 코드가 없는 provider 를 고르면 서버는 시작하지 않고 "설정만 준비돼 있고 아직 연결 코드가 없어요" 라고 알려 줍니다(`server/src/config.rs`).
 - 접속 설정(`database.url`, `username`, `max_connections`, `connect_timeout_seconds`)과 provider 별 주소 예는 `application.yml` 주석에 있습니다. 비밀번호는 `.env` 의 `DATABASE_PASSWORD` 로만 넣습니다.
@@ -87,6 +87,7 @@ server/db/
 ### Oracle
 - **빈 문자열('')은 NULL 입니다.** 다른 DB 에서 `NOT NULL DEFAULT ''` 인 칸(`users.team`, `works.prompts`, `drafts.title`)은 Oracle 에서 NULL 을 허용합니다. 서버는 NULL 을 '' 로 읽어야 합니다.
 - **`SIZE` 는 예약어**라 `skill_versions."SIZE"` 로 만들었습니다. 서버 SQL 에서도 `"SIZE"` 로 써야 합니다.
+- **`VIEWS` 는 PL/SQL 예약어**라 랭킹 형식(`rank_row`, `ranking_row`)과 함수 안에서는 `"VIEWS"` 로 씁니다. 대문자 따옴표 이름이라 결과를 읽을 때는 다른 DB 처럼 `views` 로 읽힙니다. 일반 SQL(뷰 `work_totals`)에서는 따옴표가 필요 없습니다.
 - 랭킹 결과의 순위 칸은 `RANK` 함수와 겹치지 않게 `rank_no` 입니다(다른 DB 는 `rank`). `SELECT * FROM TABLE(ranking('week', DATE '2026-12-19', 'all')) ORDER BY rank_no`
 - 12c 에는 `IF NOT EXISTS` 가 없어, 0002 이후는 이미 있으면(ORA-01430, ORA-00955) 건너뛰는 PL/SQL 블록으로 씁니다. 23ai 부터는 `IF NOT EXISTS` 를 쓸 수 있습니다.
 - 12.1 은 이름 길이가 30바이트까지입니다. 새 표·인덱스 이름은 30자 이내로 짓습니다.
@@ -130,6 +131,8 @@ docker exec ct-mssql bash -c '/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U s
 for f in server/db/mssql/0*.sql; do docker exec -i ct-mssql bash -c '/opt/mssql-tools18/bin/sqlcmd -C -I -b -f 65001 -S localhost -U sa -P "$MSSQL_SA_PASSWORD" -d codetteul' < "$f"; done
 
 # Oracle: 앱 계정을 만든 뒤 sqlplus 로 실행 (NLS_LANG=AMERICAN_AMERICA.AL32UTF8)
+#   파일 앞에 'whenever sqlerror exit failure' 를 붙이고, 끝난 뒤 user_errors 가 비었는지 본다.
+#   PL/SQL 컴파일 오류는 실패가 아니라 "Warning: … created with compilation errors" 로만 나온다.
 # MySQL : mysql --default-character-set=utf8mb4 codetteul < 파일
 ```
 
@@ -142,8 +145,10 @@ for f in server/db/mssql/0*.sql; do docker exec -i ct-mssql bash -c '/opt/mssql-
 |---|---|---|
 | 2026-12-20 | PostgreSQL 16 | 8개 파일 적용, 0002~0008 재실행 통과. 주간·일간·유형 범위 랭킹, 급상승, `work_totals`, 기본 분류 13개, 세션 UUID 확인 |
 | 2026-12-20 | SQL Server 2022 | 8개 파일 적용, 재실행 통과. 랭킹·급상승 결과가 PostgreSQL 과 같음. 아이디 대문자·짧은 길이, 버전 `1.2`, 이름 `bad--name` 을 CHECK 가 거부. 이메일 NULL 여러 개 허용. 일요일이 그 주 월요일로 묶임. 한글 시드 정상 |
-| 2026-12-20 | Oracle | 로컬 `truevoly/oracle-12c` 이미지가 DB 생성 45% 에서 멈춰 확인하지 못함. `gvenzl/oracle-free` 등 다른 이미지로 확인 필요 |
-| - | MySQL | 아직 실제 DB 에 적용해 보지 않음. MySQL 이미지를 받아 확인 필요 |
+| 2026-12-20 | Oracle | 로컬 `truevoly/oracle-12c` 이미지로 새 컨테이너를 만들면 DB 생성 45% 에서 멈춰 확인하지 못함 |
+| 2026-12-20 | Oracle 12c (12.1.0.2, AL32UTF8) | 이미 DB 가 만들어진 기존 `oracle-12c` 컨테이너에 확인용 계정을 만들어 확인. 처음에 0001 의 랭킹 형식·함수가 `VIEWS` 예약어 때문에 컴파일 오류(오류 없이 "Warning" 만 나옴) → `"VIEWS"` 로 고침. 그 뒤 8개 파일 적용, 0002~0008 재실행 통과. 주간 랭킹(점수 = 조회 + 별점 합×2, 지난주 대비 변동), 일간·구분·`type:` 범위, 일요일이 그 주 월요일로 묶임, `work_totals`, 기본 분류 13개(한글 정상) 확인. 아이디 대문자, 10자 미만 제목, JSON 아닌 `ai_tools`, 링크·ZIP 둘 다 없음을 CHECK 가 거부. 확인 뒤 계정 삭제 |
+| 2026-12-20 | Oracle 12c | `0009_user_identities_ddl.sql`(회사 계정 연결) 적용, 재실행 통과. 대소문자만 다른 subject 는 다른 행, 같은 (issuer, subject) 와 빈 subject 거부, `user_id` 색인 생성 확인 |
+| - | MySQL, SQL Server(재확인) | 보류(2026-12-20 결정). MySQL 은 아직 실제 DB 에 적용해 보지 않음 |
 
 ## 10. 연결 코드를 만들 때 할 일 [예정]
 

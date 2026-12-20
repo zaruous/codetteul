@@ -1,5 +1,5 @@
 -- =====================================================================
--- 코드뜰(codetteul) 스키마 — Oracle Database 12.2+ (19c 권장)
+-- 코드뜰(codetteul) 스키마 — Oracle Database 12.1.0.2+ (19c 권장)
 -- db/duckdb/0001_init.sql 과 같은 표·뷰·함수를 Oracle 문법으로 옮긴 것.
 -- 표를 바꿀 때는 모든 provider 폴더를 함께 바꾼다(docs/04.운영/01_DB_provider.md).
 --
@@ -185,7 +185,7 @@ BEGIN
 END;
 /
 CREATE OR REPLACE TYPE rank_row AS OBJECT (
-    work_id NUMBER, views NUMBER, rating_count NUMBER, rating_sum NUMBER, score NUMBER, rank_no NUMBER
+    work_id NUMBER, "VIEWS" NUMBER, rating_count NUMBER, rating_sum NUMBER, score NUMBER, rank_no NUMBER
 );
 /
 CREATE OR REPLACE TYPE rank_rows AS TABLE OF rank_row;
@@ -194,17 +194,17 @@ CREATE OR REPLACE FUNCTION period_rank(s DATE, e DATE, scope_s VARCHAR2) RETURN 
 BEGIN
     FOR x IN (
         WITH v AS (
-            SELECT work_id, COUNT(*) AS views
+            SELECT work_id, COUNT(*) AS "VIEWS"
               FROM work_views WHERE view_date >= s AND view_date < e GROUP BY work_id
         ), r AS (
             SELECT work_id, COUNT(*) AS rating_count, SUM(score) AS rating_sum
               FROM ratings WHERE rated_date >= s AND rated_date < e GROUP BY work_id
         ), a AS (
             SELECT w.id AS work_id, w.created_at,
-                   NVL(v.views, 0)        AS views,
+                   NVL(v."VIEWS", 0)        AS "VIEWS",
                    NVL(r.rating_count, 0) AS rating_count,
                    NVL(r.rating_sum, 0)   AS rating_sum,
-                   NVL(v.views, 0) * 1 + NVL(r.rating_sum, 0) * 2 AS score
+                   NVL(v."VIEWS", 0) * 1 + NVL(r.rating_sum, 0) * 2 AS score
               FROM works w
               LEFT JOIN v ON v.work_id = w.id
               LEFT JOIN r ON r.work_id = w.id
@@ -212,17 +212,17 @@ BEGIN
                AND (v.work_id IS NOT NULL OR r.work_id IS NOT NULL)
                AND (scope_s = 'all' OR w.division = scope_s OR 'type:' || w.primary_type = scope_s)
         )
-        SELECT work_id, views, rating_count, rating_sum, score,
-               ROW_NUMBER() OVER (ORDER BY score DESC, views DESC, created_at, work_id) AS rank_no
+        SELECT work_id, "VIEWS", rating_count, rating_sum, score,
+               ROW_NUMBER() OVER (ORDER BY score DESC, "VIEWS" DESC, created_at, work_id) AS rank_no
           FROM a
     ) LOOP
-        PIPE ROW (rank_row(x.work_id, x.views, x.rating_count, x.rating_sum, x.score, x.rank_no));
+        PIPE ROW (rank_row(x.work_id, x."VIEWS", x.rating_count, x.rating_sum, x.score, x.rank_no));
     END LOOP;
     RETURN;
 END;
 /
 CREATE OR REPLACE TYPE ranking_row AS OBJECT (
-    period VARCHAR2(5), period_start DATE, rank_no NUMBER, work_id NUMBER, views NUMBER,
+    period VARCHAR2(5), period_start DATE, rank_no NUMBER, work_id NUMBER, "VIEWS" NUMBER,
     rating_count NUMBER, rating_sum NUMBER, score NUMBER, prev_rank NUMBER, delta NUMBER
 );
 /
@@ -234,12 +234,12 @@ CREATE OR REPLACE FUNCTION ranking(kind VARCHAR2, d DATE, scope_s VARCHAR2) RETU
     ps DATE := prev_period_start(kind, d);
 BEGIN
     FOR x IN (
-        SELECT cur.rank_no, cur.work_id, cur.views, cur.rating_count, cur.rating_sum, cur.score,
+        SELECT cur.rank_no, cur.work_id, cur."VIEWS", cur.rating_count, cur.rating_sum, cur.score,
                prev.rank_no AS prev_rank
           FROM TABLE(period_rank(s, e, scope_s)) cur
           LEFT JOIN TABLE(period_rank(ps, s, scope_s)) prev ON prev.work_id = cur.work_id
     ) LOOP
-        PIPE ROW (ranking_row(kind, s, x.rank_no, x.work_id, x.views, x.rating_count, x.rating_sum,
+        PIPE ROW (ranking_row(kind, s, x.rank_no, x.work_id, x."VIEWS", x.rating_count, x.rating_sum,
                               x.score, x.prev_rank, x.prev_rank - x.rank_no));   -- 양수 = 상승
     END LOOP;
     RETURN;

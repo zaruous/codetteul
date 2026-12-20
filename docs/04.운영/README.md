@@ -7,3 +7,4 @@
 | 문서 | 한 줄 요약 |
 |---|---|
 | [01_DB_provider.md](01_DB_provider.md) | DB 종류(duckdb, postgres, mysql, mssql, oracle)별 스키마 파일 구조, 표를 바꿀 때 함께 바꿀 것, 타입 대응, 확인 방법 |
+| [02_회사계정_로그인.md](02_회사계정_로그인.md) | 회사 인증 서버(Spring Authorization Server 등 OIDC) 연결 설정, 인증 서버에 등록할 값, 계정 연결 규칙, 문제 해결 |

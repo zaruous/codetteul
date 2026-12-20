@@ -9,6 +9,7 @@
 #   SMTP_USERNAME           → mail.smtp.username            mail.mode: smtp 이고 인증이 필요할 때
 #   SMTP_PASSWORD           → mail.smtp.password
 #   DATABASE_PASSWORD       → database.password             서버형 DB(postgres 등)에 접속할 때
+#   OAUTH_CLIENT_SECRET     → auth.oauth.client_secret      회사 계정(OIDC) 로그인 클라이언트 비밀값
 
 server:
   bind_addr: 127.0.0.1:8080
@@ -40,6 +41,23 @@ database:
 
 auth:
   session_hours: 8            # 로그인 유지 시간
+  # 회사 계정 로그인 (OIDC: Spring Authorization Server, Keycloak, Entra ID 등)
+  # 인증 서버에 등록할 값
+  #   redirect URI         : <server.public_url>/api/oauth/callback
+  #   grant type           : authorization_code (PKCE S256 를 항상 보냄)
+  #   client 인증 방식     : client_secret_basic (OAUTH_CLIENT_SECRET 을 비우면 none, PKCE 만)
+  #   id_token 서명        : RS256 등 비대칭 키 (HS256 은 받지 않음)
+  oauth:
+    enabled: false
+    issuer:                   # 예: https://auth.example.com (끝에 / 없이, /.well-known/openid-configuration 을 읽음)
+    client_id:                # 예: codetteul
+    scopes: openid profile email
+    button_label: 회사 계정으로 로그인
+    login_claim: sub          # 코드뜰 아이디로 쓸 값. Spring AS 기본 id_token 은 sub 가 사용자 이름
+    name_claim: name          # 없으면 아이디를 이름으로 씀 (userinfo 로 채우기도 함)
+    email_claim: email
+    link_by: login            # 처음 들어온 사람의 기존 계정 연결: login | email | none (관리자 계정은 자동 연결 안 함)
+    auto_create: true         # 연결할 계정이 없으면 새로 만듦. false 면 관리자가 만든 계정에 연결될 때만 들어옴
 
 mail:
   mode: local                 # local: 파일로 저장 / postfix: 127.0.0.1:25 / smtp: 외부 메일 서버

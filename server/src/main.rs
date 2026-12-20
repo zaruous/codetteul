@@ -1,6 +1,7 @@
 mod categories;
 mod config;
 mod mail;
+mod oauth;
 mod sensitive;
 mod skills;
 use argon2::{
@@ -91,7 +92,11 @@ struct Account {
     admin: bool,
     active: bool,
     email: Option<String>,
+    /// 비밀번호 로그인을 쓸 수 있는 계정인지 (회사 계정으로만 만든 계정은 false)
+    password: bool,
 }
+/// account() 가 읽는 칸. SELECT 마다 같은 순서로 쓴다.
+const ACCOUNT_COLUMNS: &str = "u.id, login_id, display_name, team, is_admin, active, email, password_hash LIKE '$%'";
 fn account(r: &duckdb::Row) -> duckdb::Result<Account> {
     Ok(Account {
         id: r.get::<_, i64>(0)?.to_string(),
@@ -101,14 +106,17 @@ fn account(r: &duckdb::Row) -> duckdb::Result<Account> {
         admin: r.get(4)?,
         active: r.get(5)?,
         email: r.get(6)?,
+        password: r.get(7)?,
     })
 }
 fn current(db: &Connection, sid: &str, admin: bool) -> Result<Account> {
     let me = db
         .query_row(
-            "SELECT u.id, login_id, display_name, team, is_admin, active, email
-         FROM users u JOIN sessions s ON u.id = s.user_id
-         WHERE s.id = ? AND s.expires > epoch(now()) AND active",
+            &format!(
+                "SELECT {ACCOUNT_COLUMNS}
+                 FROM users u JOIN sessions s ON u.id = s.user_id
+                 WHERE s.id = ? AND s.expires > epoch(now()) AND active"
+            ),
             [sid],
             account,
         )
@@ -162,26 +170,33 @@ async fn login(
             Argon2::default()
                 .verify_password(input.password.as_bytes(), &parsed)
                 .map_err(|_| INVALID)?;
-            db.execute("DELETE FROM sessions WHERE expires<=epoch(now())", [])
-                .map_err(db_error)?;
-            let sid: String = db
-                .query_row(
-                    "INSERT INTO sessions(user_id,expires) VALUES (?,?) RETURNING id",
-                    params![id, exp as i64],
-                    |r| r.get(0),
-                )
-                .map_err(db_error)?;
+            let sid = open_session(db, id, exp)?;
             let me = current(db, &sid, false)?;
             Ok((sid, me))
         })
         .await?;
-    let token = encode(
+    let token = session_token(&app, sid, exp)?;
+    Ok((app.cookie(&token, ttl), Json(me)))
+}
+
+/// 로그인 세션 하나를 만든다(비밀번호·회사 계정 로그인 공통). 만료된 세션은 이때 지운다.
+fn open_session(db: &Connection, user_id: i64, exp: u64) -> Result<String> {
+    db.execute("DELETE FROM sessions WHERE expires<=epoch(now())", [])
+        .map_err(db_error)?;
+    db.query_row(
+        "INSERT INTO sessions(user_id,expires) VALUES (?,?) RETURNING id",
+        params![user_id, exp as i64],
+        |r| r.get(0),
+    )
+    .map_err(db_error)
+}
+fn session_token(app: &App, sid: String, exp: u64) -> Result<String> {
+    encode(
         &Header::default(),
         &Claims { sid, exp },
         &EncodingKey::from_secret(app.config.auth.jwt_secret.as_bytes()),
     )
-    .map_err(|_| INTERNAL)?;
-    Ok((app.cookie(&token, ttl), Json(me)))
+    .map_err(|_| INTERNAL)
 }
 async fn logout(
     State(app): State<App>,
@@ -207,7 +222,7 @@ async fn users(State(app): State<App>, h: HeaderMap) -> Result<Json<Vec<Account>
         current(db, &sid, true)?;
         let mut stmt = db
             .prepare(
-                "SELECT id,login_id,display_name,team,is_admin,active,email FROM users ORDER BY id DESC",
+                &format!("SELECT {ACCOUNT_COLUMNS} FROM users u ORDER BY id DESC"),
             )
             .map_err(db_error)?;
         let rows = stmt.query_map([], account).map_err(db_error)?;
@@ -255,7 +270,9 @@ async fn update_me(
                 "SELECT password_hash FROM users WHERE login_id = ?",
                 [&user.login], |row| row.get(0),
             ).map_err(db_error)?;
-            let parsed = PasswordHash::new(&stored).map_err(|_| INTERNAL)?;
+            let parsed = PasswordHash::new(&stored).map_err(|_| {
+                (Code::BAD_REQUEST, "회사 계정으로 만든 계정이라 비밀번호가 없어요. 관리자에게 비밀번호 설정을 요청해 주세요.")
+            })?;
             let old = input.current_password.unwrap_or_default();
             Argon2::default().verify_password(old.as_bytes(), &parsed)
                 .map_err(|_| (Code::BAD_REQUEST, "현재 비밀번호가 일치하지 않아요."))?;
@@ -449,6 +466,8 @@ struct Settings {
     skill_zip_mb: usize,
     email_code_minutes: u32,
     email_resend_seconds: u32,
+    /// 회사 계정(OIDC) 로그인 버튼 글자. 꺼져 있으면 없음.
+    oauth_label: Option<String>,
 }
 
 async fn settings(State(app): State<App>) -> Json<Settings> {
@@ -457,6 +476,7 @@ async fn settings(State(app): State<App>) -> Json<Settings> {
         skill_zip_mb: c.plugins.max_zip_mb,
         email_code_minutes: c.mail.code.expire_minutes,
         email_resend_seconds: c.mail.code.resend_seconds,
+        oauth_label: c.auth.oauth.enabled.then(|| c.auth.oauth.button_label.clone()),
     })
 }
 
@@ -490,6 +510,7 @@ async fn main() -> std::result::Result<(), Box<dyn std::error::Error>> {
     tx.execute_batch(include_str!("../db/duckdb/0006_skill_categories_dml.sql"))?;
     tx.execute_batch(include_str!("../db/duckdb/0007_idea_kind_ddl.sql"))?;
     tx.execute_batch(include_str!("../db/duckdb/0008_skill_packages_ddl.sql"))?;
+    tx.execute_batch(include_str!("../db/duckdb/0009_user_identities_ddl.sql"))?;
     if tx.query_row("SELECT count(*) FROM users", [], |r| r.get::<_, i64>(0))? == 0 {
         let hashed = hash(config.auth.initial_admin_password.as_deref().unwrap_or_default())
             .map_err(|_| "Set INITIAL_ADMIN_PASSWORD (8-128 characters)")?;
@@ -510,6 +531,8 @@ async fn main() -> std::result::Result<(), Box<dyn std::error::Error>> {
         .route("/api/email-code", post(mail::send))
         .route("/api/signup", post(signup))
         .route("/api/logout", post(logout))
+        .route("/api/oauth/start", get(oauth::start))
+        .route("/api/oauth/callback", get(oauth::callback))
         .route("/api/me", get(me).put(update_me))
         .route("/api/admin/users", get(users).post(create))
         .route("/api/admin/users/{id}", put(edit))

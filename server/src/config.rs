@@ -3,7 +3,7 @@
 //! 우선순위(아래가 위를 덮어씀):
 //!   1. <설정 폴더>/application.yml            공통 기본값 (필수)
 //!   2. <설정 폴더>/application-<프로필>.yml   환경별 값 (있으면)
-//!   3. 비밀값 환경변수(.env 포함)              JWT_SECRET, INITIAL_ADMIN_PASSWORD, SMTP_USERNAME, SMTP_PASSWORD,
+//!   3. 비밀값 환경변수(.env 포함)              JWT_SECRET, INITIAL_ADMIN_PASSWORD, SMTP_USERNAME, SMTP_PASSWORD, OAUTH_CLIENT_SECRET,
 //!                                              DATABASE_PASSWORD
 //!   4. CODETTEUL_<섹션>__<키> 환경변수         예: CODETTEUL_SERVER__BIND_ADDR=0.0.0.0:8080
 //!
@@ -115,6 +115,69 @@ pub struct Auth {
     /// 사용자가 0명일 때만 admin 계정을 만들며 쓴다.
     #[serde(default, deserialize_with = "optional_text")]
     pub initial_admin_password: Option<String>,
+    /// 사내 인증 서버(Spring Authorization Server 등 OIDC) 로그인
+    #[serde(default)]
+    pub oauth: OAuth,
+}
+
+/// OIDC 로그인 설정. 인증 서버에 등록할 redirect URI 는 <server.public_url>/api/oauth/callback 이다.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields, default)]
+pub struct OAuth {
+    pub enabled: bool,
+    /// 인증 서버 주소(issuer). <issuer>/.well-known/openid-configuration 을 읽는다.
+    #[serde(deserialize_with = "text_or_empty")]
+    pub issuer: String,
+    #[serde(deserialize_with = "text_or_empty")]
+    pub client_id: String,
+    /// .env 의 OAUTH_CLIENT_SECRET 로만 넣는다. 비우면 공개 클라이언트(PKCE 만)로 요청한다.
+    #[serde(deserialize_with = "optional_text")]
+    pub client_secret: Option<String>,
+    /// 요청할 scope (공백으로 구분, openid 필수)
+    #[serde(deserialize_with = "text_or_empty")]
+    pub scopes: String,
+    /// 로그인 화면 버튼 글자
+    #[serde(deserialize_with = "text_or_empty")]
+    pub button_label: String,
+    /// 코드뜰 아이디로 쓸 claim. Spring Authorization Server 기본 id_token 에는 sub(사용자 이름)만 있다.
+    #[serde(deserialize_with = "text_or_empty")]
+    pub login_claim: String,
+    #[serde(deserialize_with = "text_or_empty")]
+    pub name_claim: String,
+    #[serde(deserialize_with = "text_or_empty")]
+    pub email_claim: String,
+    /// 처음 들어온 사람의 기존 계정 연결 방법
+    pub link_by: LinkBy,
+    /// 연결할 계정이 없으면 새로 만든다. false 면 관리자가 먼저 만든 계정만 들어올 수 있다.
+    pub auto_create: bool,
+}
+impl Default for OAuth {
+    fn default() -> Self {
+        OAuth {
+            enabled: false,
+            issuer: String::new(),
+            client_id: String::new(),
+            client_secret: None,
+            scopes: "openid profile email".into(),
+            button_label: "회사 계정으로 로그인".into(),
+            login_claim: "sub".into(),
+            name_claim: "name".into(),
+            email_claim: "email".into(),
+            link_by: LinkBy::Login,
+            auto_create: true,
+        }
+    }
+}
+
+#[derive(Deserialize, Clone, Copy, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum LinkBy {
+    /// 연결하지 않음 (항상 새 계정 또는 거절)
+    None,
+    /// login_claim 값과 같은 코드뜰 아이디
+    Login,
+    /// email_claim 값과 같은 인증된 이메일
+    Email,
 }
 
 #[derive(Deserialize, Clone, Copy, PartialEq, Eq)]
@@ -204,12 +267,13 @@ fn text_or_empty<'de, D: Deserializer<'de>>(d: D) -> Result<String, D::Error> {
 }
 
 /// 비밀값 환경변수 → 설정 키
-const SECRETS: [(&str, &str); 5] = [
+const SECRETS: [(&str, &str); 6] = [
     ("DATABASE_PASSWORD", "database.password"),
     ("JWT_SECRET", "auth.jwt_secret"),
     ("INITIAL_ADMIN_PASSWORD", "auth.initial_admin_password"),
     ("SMTP_USERNAME", "mail.smtp.username"),
     ("SMTP_PASSWORD", "mail.smtp.password"),
+    ("OAUTH_CLIENT_SECRET", "auth.oauth.client_secret"),
 ];
 
 impl Config {
@@ -253,6 +317,19 @@ impl Config {
     fn validate(&self) -> Result<(), String> {
         if self.auth.jwt_secret.trim().len() < 32 {
             return Err("JWT_SECRET 을 32바이트 이상으로 설정해 주세요 (.env 또는 환경변수).".into());
+        }
+        let o = &self.auth.oauth;
+        if o.enabled {
+            let issuer_ok = (o.issuer.starts_with("https://") || o.issuer.starts_with("http://")) && !o.issuer.ends_with('/');
+            if !issuer_ok || o.client_id.trim().is_empty() {
+                return Err("auth.oauth.enabled 가 true 이면 issuer(https://…, 끝에 / 없이)와 client_id 가 필요해요.".into());
+            }
+            if !o.scopes.split_whitespace().any(|s| s == "openid") {
+                return Err("auth.oauth.scopes 에 openid 가 있어야 해요.".into());
+            }
+            if o.login_claim.is_empty() || o.button_label.trim().is_empty() {
+                return Err("auth.oauth.login_claim 과 button_label 은 비울 수 없어요.".into());
+            }
         }
         if self.auth.session_hours == 0 {
             return Err("auth.session_hours 는 1 이상이어야 해요.".into());
