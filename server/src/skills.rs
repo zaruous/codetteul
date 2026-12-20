@@ -1,5 +1,5 @@
 //! 스킬 패키지 배포: 코드뜰이 사내 Claude Code 설치 목록(marketplace)이 된다.
-//! 규칙은 duckdb/0008_skill_packages_ddl.sql 머리말 참고.
+//! 규칙은 db/duckdb/0008_skill_packages_ddl.sql 머리말 참고.
 //!
 //! 받는 ZIP
 //!   - 스킬 폴더: 맨 위에 SKILL.md

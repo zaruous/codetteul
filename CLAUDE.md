@@ -1,0 +1,1 @@
+- 표(테이블) 구조나 기본 데이터를 바꿀 때는 `server/db/` 아래 모든 provider 폴더(duckdb, postgres, mysql, mssql, oracle)에 같은 번호의 SQL 파일을 함께 추가·수정한다. 자세한 규칙: `docs/04.운영/01_DB_provider.md`

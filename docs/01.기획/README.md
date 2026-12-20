@@ -26,9 +26,10 @@
 | [05_랭킹.md](05_랭킹.md) | 일간·주간·월간·연간 랭킹 계산 규칙과 예시, 급상승·신규 |
 | [06_디자인_원칙.md](06_디자인_원칙.md) | 색, 글꼴, 간격, 반응형 기준, 접근성 |
 | [07_변경_이력.md](07_변경_이력.md) | 처음 요구사항 이후 결정·변경된 내용 |
+| [08_벤치마킹.md](08_벤치마킹.md) | 비슷한 서비스·오픈소스 비교와 코드뜰에 도입할 후보 기능 |
 
 ## 참고한 코드
 
 - `README.md`
 - `web/src/` — 화면 시안 (`data/categories.ts`, `data/types.ts`, `data/store.ts`, `lib/ranking.ts`, `lib/sensitive.ts`, `pages/*.tsx`, `components/*.tsx`, `styles.css`)
-- `server/migrations/0001_init.sql`, `server/sql/rank_compute.sql` — PostgreSQL용 초안. 테이블 구성 참고용이며, DB와 랭킹 계산 방식은 이 문서의 내용이 우선합니다.
+- `server/db/drafts/` — 초기 PostgreSQL 초안(`postgres_init_draft.sql`, `rank_compute_draft.sql`). 참고용이며, 실제 스키마는 `server/db/<provider>/` 에 있습니다([../04.운영/01_DB_provider.md](../04.운영/01_DB_provider.md)).

@@ -481,15 +481,15 @@ async fn main() -> std::result::Result<(), Box<dyn std::error::Error>> {
         |r| r.get(0),
     )?;
     if !initialized {
-        tx.execute_batch(include_str!("../duckdb/0001_init.sql"))?;
+        tx.execute_batch(include_str!("../db/duckdb/0001_init.sql"))?;
     }
-    tx.execute_batch(include_str!("../duckdb/0002_accounts.sql"))?;
-    tx.execute_batch(include_str!("../duckdb/0003_email.sql"))?;
-    tx.execute_batch(include_str!("../duckdb/0004_categories_ddl.sql"))?;
-    tx.execute_batch(include_str!("../duckdb/0005_categories_dml.sql"))?;
-    tx.execute_batch(include_str!("../duckdb/0006_skill_categories_dml.sql"))?;
-    tx.execute_batch(include_str!("../duckdb/0007_idea_kind_ddl.sql"))?;
-    tx.execute_batch(include_str!("../duckdb/0008_skill_packages_ddl.sql"))?;
+    tx.execute_batch(include_str!("../db/duckdb/0002_accounts.sql"))?;
+    tx.execute_batch(include_str!("../db/duckdb/0003_email.sql"))?;
+    tx.execute_batch(include_str!("../db/duckdb/0004_categories_ddl.sql"))?;
+    tx.execute_batch(include_str!("../db/duckdb/0005_categories_dml.sql"))?;
+    tx.execute_batch(include_str!("../db/duckdb/0006_skill_categories_dml.sql"))?;
+    tx.execute_batch(include_str!("../db/duckdb/0007_idea_kind_ddl.sql"))?;
+    tx.execute_batch(include_str!("../db/duckdb/0008_skill_packages_ddl.sql"))?;
     if tx.query_row("SELECT count(*) FROM users", [], |r| r.get::<_, i64>(0))? == 0 {
         let hashed = hash(config.auth.initial_admin_password.as_deref().unwrap_or_default())
             .map_err(|_| "Set INITIAL_ADMIN_PASSWORD (8-128 characters)")?;
@@ -543,4 +543,39 @@ async fn main() -> std::result::Result<(), Box<dyn std::error::Error>> {
     println!("Listening on {}", listener.local_addr()?);
     axum::serve(listener, router).await?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use std::{collections::BTreeSet, path::Path};
+
+    /// DB 스키마 파일은 provider 마다 같은 이름으로 있어야 한다(docs/04.운영/01_DB_provider.md).
+    /// 한 provider 에만 표를 바꾸면 여기서 걸린다.
+    #[test]
+    fn every_provider_has_same_migrations() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("db");
+        let list = |provider: &str| -> BTreeSet<String> {
+            std::fs::read_dir(root.join(provider))
+                .unwrap_or_else(|e| panic!("db/{provider} 폴더가 없어요: {e}"))
+                .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
+                .filter(|n| n.ends_with(".sql"))
+                .collect()
+        };
+        let duckdb = list("duckdb");
+        assert!(!duckdb.is_empty());
+        for provider in ["postgres", "mysql", "mssql", "oracle"] {
+            let other = list(provider);
+            let missing: Vec<_> = duckdb.difference(&other).collect();
+            let extra: Vec<_> = other.difference(&duckdb).collect();
+            assert!(
+                missing.is_empty() && extra.is_empty(),
+                "db/{provider}: 빠진 파일 {missing:?}, duckdb 에 없는 파일 {extra:?}"
+            );
+        }
+        // 서버가 실제로 실행하는 duckdb 파일이 main.rs 에 모두 들어 있는지
+        let main = include_str!("main.rs");
+        for file in &duckdb {
+            assert!(main.contains(&format!("../db/duckdb/{file}")), "main.rs 가 db/duckdb/{file} 을 실행하지 않아요");
+        }
+    }
 }

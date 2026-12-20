@@ -8,7 +8,7 @@ export const DIVISIONS: Record<Division, string> = {
 };
 
 /*
- * 분류(유형)는 서버의 types 표에서 받는다. 기본 분류는 server/duckdb/0005_categories_dml.sql.
+ * 분류(유형)는 서버의 types 표에서 받는다. 기본 분류는 server/db/duckdb/0005_categories_dml.sql.
  * 관리자가 바꾸면 setTypes 로 바로 반영되고, useTypes 를 쓰는 화면이 다시 그려진다.
  */
 let types: TypeDef[] = [];

@@ -1,5 +1,5 @@
 /**
- * 트렌딩 계산. DuckDB 의 ranking()/rising() 매크로(server/duckdb/0001_init.sql)와 같은 규칙.
+ * 트렌딩 계산. DuckDB 의 ranking()/rising() 매크로(server/db/duckdb/0001_init.sql)와 같은 규칙.
  *   점수 = 기간 조회수 x 1 + 기간에 받은 별점 합 x 2
  *   동점 = 조회수 많은 순 -> 먼저 등록된 순 -> id 순
  *   범위 = 'all' | 'work' | 'nonwork' | 'type:<대표 유형>'

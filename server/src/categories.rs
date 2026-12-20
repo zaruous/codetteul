@@ -1,4 +1,4 @@
-//! 분류(카테고리) 관리. 규칙은 duckdb/0004_categories_ddl.sql 머리말 참고.
+//! 분류(카테고리) 관리. 규칙은 db/duckdb/0004_categories_ddl.sql 머리말 참고.
 use crate::{App, Code, Connection, Json, Result, State, current, db_error};
 use axum::{extract::Path, http::HeaderMap};
 use duckdb::{OptionalExt, params};

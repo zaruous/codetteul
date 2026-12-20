@@ -12,7 +12,7 @@ unzip tools/duckdb/duckdb-cli-windows-amd64.zip -d tools/duckdb
 
 # 개발 DB 만들기(처음 한 번)
 mkdir -p data
-tools/duckdb/duckdb.exe data/codetteul.duckdb < server/duckdb/0001_init.sql
+tools/duckdb/duckdb.exe data/codetteul.duckdb < server/db/duckdb/0001_init.sql
 
 # 랭킹 보기
 tools/duckdb/duckdb.exe data/codetteul.duckdb -c "SELECT * FROM ranking('week', current_date, 'all') ORDER BY rank LIMIT 10"
