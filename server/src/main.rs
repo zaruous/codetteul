@@ -482,8 +482,6 @@ async fn settings(State(app): State<App>) -> Json<Settings> {
 
 #[tokio::main]
 async fn main() -> std::result::Result<(), Box<dyn std::error::Error>> {
-    // .env 는 있으면 읽는다(서버 배포용). 이 PC 의 비밀값은 server/config/application-local.yml 에 둬도 된다.
-    dotenvy::dotenv().ok();
     let config = config::Config::load().unwrap_or_else(|e| {
         eprintln!("설정 오류: {e}");
         std::process::exit(1);

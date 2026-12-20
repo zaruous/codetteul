@@ -4,13 +4,13 @@
 //!   1. <설정 폴더>/application.yml            공통 기본값 (필수)
 //!   2. <설정 폴더>/application-<프로필>.yml   환경별 값 (있으면)
 //!   3. <설정 폴더>/application-local.yml      이 PC 에서만 쓰는 값·비밀값 (있으면, git 에 안 올림)
-//!   4. 비밀값 환경변수(.env 포함)              JWT_SECRET, INITIAL_ADMIN_PASSWORD, SMTP_USERNAME, SMTP_PASSWORD, OAUTH_CLIENT_SECRET,
+//!   4. 비밀값 환경변수                         JWT_SECRET, INITIAL_ADMIN_PASSWORD, SMTP_USERNAME, SMTP_PASSWORD, OAUTH_CLIENT_SECRET,
 //!                                              DATABASE_PASSWORD
 //!   5. CODETTEUL_<섹션>__<키> 환경변수         예: CODETTEUL_SERVER__BIND_ADDR=0.0.0.0:8080
 //!
 //! 프로필은 CODETTEUL_PROFILE(기본 dev), 설정 폴더는 CODETTEUL_CONFIG_DIR(기본 server/config).
 //! 비밀값은 git 에 올라가는 application.yml·application-<프로필>.yml 에 쓰지 않는다.
-//! application-local.yml(.gitignore 됨)이나 .env·환경변수로만 넣는다.
+//! 개발 PC 는 application-local.yml(.gitignore 됨), 서버 배포는 환경변수로만 넣는다.
 use figment::{
     Figment,
     providers::{Env, Format, Serialized, Yaml},
@@ -97,7 +97,7 @@ pub struct Database {
     #[allow(dead_code)]
     #[serde(default, deserialize_with = "optional_text")]
     pub username: Option<String>,
-    /// .env 의 DATABASE_PASSWORD 로만 넣는다.
+    /// application-local.yml 이나 DATABASE_PASSWORD 환경변수로만 넣는다.
     #[allow(dead_code)]
     #[serde(default, deserialize_with = "optional_text")]
     pub password: Option<String>,
@@ -132,7 +132,7 @@ pub struct OAuth {
     pub issuer: String,
     #[serde(deserialize_with = "text_or_empty")]
     pub client_id: String,
-    /// .env 의 OAUTH_CLIENT_SECRET 로만 넣는다. 비우면 공개 클라이언트(PKCE 만)로 요청한다.
+    /// application-local.yml 이나 OAUTH_CLIENT_SECRET 환경변수로만 넣는다. 비우면 공개 클라이언트(PKCE 만)로 요청한다.
     #[serde(deserialize_with = "optional_text")]
     pub client_secret: Option<String>,
     /// 요청할 scope (공백으로 구분, openid 필수)
