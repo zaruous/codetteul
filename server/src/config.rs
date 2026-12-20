@@ -10,7 +10,7 @@
 //!
 //! 프로필은 CODETTEUL_PROFILE(기본 dev), 설정 폴더는 CODETTEUL_CONFIG_DIR(기본 server/config).
 //! 비밀값은 git 에 올라가는 application.yml·application-<프로필>.yml 에 쓰지 않는다.
-//! 개발 PC 는 application-local.yml(.gitignore 됨), 서버 배포는 환경변수로만 넣는다.
+//! application-local.yml(.gitignore 됨)이나 OS 환경변수(.bat 의 set 포함)로만 넣는다.
 use figment::{
     Figment,
     providers::{Env, Format, Serialized, Yaml},
