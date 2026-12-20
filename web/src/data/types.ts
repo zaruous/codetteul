@@ -73,6 +73,15 @@ export interface Work {
   viewsTotal: number;
   ratingSum: number;
   ratingCount: number;
+  /** 점수별 평가 수 [1점, 2점, 3점, 4점, 5점]. 합은 ratingCount, 가중합은 ratingSum 과 같다. 없으면 평가 없음으로 본다 */
+  ratingDist?: RatingDist;
+  /**
+   * 스킬 설치 수(설치 명령을 복사한 사람 수). 같은 사람이 같은 작업물을 하루에 여러 번 복사해도 1번,
+   * 작성자 본인 복사는 세지 않는다. 스킬(skill 이 있는) 작업물만 쓴다.
+   */
+  installsTotal?: number;
+  /** 날짜별 설치 수 'YYYY-MM-DD' -> 사람 수 */
+  installsByDay?: Record<string, number>;
   ideaId?: number;
   /** 없으면 mine */
   origin?: Origin;
@@ -105,6 +114,29 @@ export interface Idea {
   mod?: Moderation;
   modLog?: ModEvent[];
   updatedAt?: string;
+  /** 찾아요: 작성자(또는 관리자)가 "이걸로 해결됐어요"로 고른 댓글. 상태(ideaStatus)와는 따로 본다 */
+  answer?: AcceptedAnswer;
+  /** 관리자가 다른 아이디어로 합친 기록. 있으면 목록·보드·검색에서 빠지고 주소로만 열린다 */
+  merge?: IdeaMerge;
+}
+
+export interface AcceptedAnswer {
+  commentId: number;
+  at: string;
+  /** 고른 사람(작성자 또는 관리자) */
+  by: string;
+}
+
+export interface IdeaMerge {
+  /** 남는 아이디어 */
+  into: number;
+  at: string;
+  /** 합친 관리자 */
+  by: string;
+  /** 합칠 때 남는 아이디어에 새로 더한 공감한 사람(이미 공감한 사람은 빼서 두 번 세지 않는다). 되돌릴 때 이만큼 뺀다 */
+  addedEmpathizers: string[];
+  /** 합칠 때 남는 아이디어에 더한 시드 공감 수 */
+  addedSeed: number;
 }
 
 export interface Comment {
@@ -130,8 +162,10 @@ export interface Draft {
  * - idea_build: 내가 올렸거나 공감한 아이디어에 누가 "만들어볼게요"를 누름
  * - idea_done: 내가 올렸거나 공감했거나 만들기로 한 아이디어에 완성 작업물이 연결됨
  * - mod_hidden / mod_restored / mod_kept: 내 글을 관리자가 비공개로 바꿈 / 다시 공개함 / 재검토 뒤 비공개 유지
+ * - answer_accepted: 찾아요 글에 남긴 내 댓글이 해결 답변으로 채택됨
+ * - idea_merged: 내 아이디어가 관리자에 의해 다른 아이디어로 합쳐짐(ideaId = 남는 아이디어)
  */
-export type NoticeKind = 'comment' | 'idea_build' | 'idea_done' | 'mod_hidden' | 'mod_restored' | 'mod_kept';
+export type NoticeKind = 'comment' | 'idea_build' | 'idea_done' | 'mod_hidden' | 'mod_restored' | 'mod_kept' | 'answer_accepted' | 'idea_merged';
 
 export interface Notice {
   id: string;
@@ -144,6 +178,8 @@ export interface Notice {
   targetId: number;
   /** idea_done 일 때 연결된 작업물 */
   workId?: number;
+  /** idea_merged 일 때 남는 아이디어 */
+  ideaId?: number;
   createdAt: string;
   read: boolean;
 }
@@ -183,5 +219,22 @@ export interface ModEvent {
   by: string;
   action: ModAction;
   reason?: ModReason;
+  note?: string;
+}
+
+/** 점수별 평가 수 [1점, 2점, 3점, 4점, 5점] */
+export type RatingDist = [number, number, number, number, number];
+
+/**
+ * 이주의 작업물(관리자 추천). week 는 그 주 월요일 'YYYY-MM-DD'(랭킹 주간과 같은 ISO 주).
+ * 한 주에 최대 3개.
+ */
+export interface FeaturedPick {
+  workId: number;
+  week: string;
+  /** 고른 관리자 */
+  by: string;
+  at: string;
+  /** 고른 이유 한 줄(선택) */
   note?: string;
 }

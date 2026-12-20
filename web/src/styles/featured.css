@@ -1,0 +1,61 @@
+/* 이주의 작업물: 트렌딩 칸(FeaturedSection)과 관리자 카드(AdminFeatureCard) */
+.featured {
+  margin-top: 24px;
+}
+.featured-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));
+  gap: 18px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.featured-item {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.featured-item .work-card {
+  flex: 1;
+}
+.featured-note {
+  margin: 0;
+  padding: 8px 12px;
+  border-left: 3px solid var(--accent);
+  background: var(--accent-soft);
+  border-radius: 0 8px 8px 0;
+  font-size: 14px;
+  color: var(--sub);
+}
+
+.feature-admin-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.feature-admin-card p {
+  margin: 0;
+}
+.feature-admin-state {
+  font-weight: var(--fw-medium);
+  color: var(--accent-strong);
+}
+.feature-admin-note {
+  display: block;
+  margin-top: 4px;
+  font-weight: var(--fw-regular);
+  color: var(--sub);
+}
+.feature-admin-field {
+  font-size: 14px;
+  font-weight: var(--fw-medium);
+}
+.feature-admin-list {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 14px;
+}
+.feature-admin-list li + li {
+  margin-top: 4px;
+}

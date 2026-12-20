@@ -17,7 +17,7 @@
   background: transparent;
   font: inherit;
   font-size: 14px;
-  font-weight: 600;
+  font-weight: var(--fw-medium);
   color: var(--sub);
   cursor: pointer;
 }
@@ -25,9 +25,9 @@
   color: var(--text);
 }
 .view-switch button[aria-pressed='true'] {
-  background: #fff;
+  background: var(--surface);
   color: var(--accent-strong);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+  box-shadow: 0 1px 3px var(--shadow-hard-md);
 }
 .view-switch button:focus-visible {
   outline: 2px solid var(--accent);
@@ -63,7 +63,7 @@
   margin: 0;
   padding: 4px 4px 2px;
   font-size: 15px;
-  font-weight: 800;
+  font-weight: var(--fw-heavy);
   color: var(--text);
 }
 .board-col-dot {
@@ -74,7 +74,7 @@
   flex: none;
 }
 .board-col-in_progress .board-col-dot {
-  background: #b55400;
+  background: var(--progress);
 }
 .board-col-done .board-col-dot {
   background: var(--accent);
@@ -84,10 +84,10 @@
   min-width: 28px;
   padding: 2px 8px;
   border-radius: 11px;
-  background: #fff;
+  background: var(--surface);
   border: 1px solid var(--line);
   font-size: 13px;
-  font-weight: 700;
+  font-weight: var(--fw-bold);
   color: var(--sub);
   text-align: center;
 }
@@ -110,12 +110,12 @@
   padding: 12px 14px;
   border: 1px solid var(--line);
   border-radius: 12px;
-  background: #fff;
+  background: var(--surface);
   transition: border-color 0.15s, box-shadow 0.15s;
 }
 .board-card:hover {
   border-color: var(--line-strong);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+  box-shadow: 0 2px 8px var(--shadow-hard-xs);
 }
 .board-card:has(.board-card-title:focus-visible) {
   outline: 2px solid var(--accent);
@@ -123,7 +123,7 @@
 }
 .board-card-title {
   font-size: 15px;
-  font-weight: 700;
+  font-weight: var(--fw-bold);
   line-height: 1.45;
   color: var(--text);
   overflow-wrap: anywhere;
@@ -148,7 +148,7 @@
   position: relative;
   z-index: 1;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: var(--fw-medium);
   color: var(--accent-strong);
 }
 .board-card-work a {
@@ -163,7 +163,7 @@
 }
 .board-empty a {
   color: var(--accent-strong);
-  font-weight: 600;
+  font-weight: var(--fw-medium);
   text-decoration: underline;
 }
 

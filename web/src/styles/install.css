@@ -34,7 +34,7 @@
 }
 .install-card-meta code {
   font-family: var(--mono);
-  font-weight: 700;
+  font-weight: var(--fw-bold);
   color: var(--text);
   word-break: break-all;
 }
@@ -69,7 +69,7 @@
   border-radius: 8px;
   background: none;
   font-size: 14px;
-  font-weight: 700;
+  font-weight: var(--fw-bold);
   color: var(--sub);
   cursor: pointer;
   white-space: nowrap;
@@ -78,9 +78,9 @@
   color: var(--text);
 }
 .install-tab.active {
-  background: #fff;
+  background: var(--surface);
   color: var(--text);
-  box-shadow: 0 1px 3px rgba(25, 31, 40, 0.12);
+  box-shadow: 0 1px 3px var(--shadow-md);
 }
 
 .install-panel {
@@ -115,7 +115,7 @@
 }
 .install-step-label {
   font-size: 13.5px;
-  font-weight: 700;
+  font-weight: var(--fw-bold);
   color: var(--sub);
 }
 .install-step-label::before {

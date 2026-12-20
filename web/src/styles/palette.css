@@ -1,0 +1,227 @@
+/* ---------- 검색 미리보기 · 명령 팔레트 · 단축키 도움말 ---------- */
+
+/* 목록 한 줄(미리보기·팔레트 공통) */
+.palette-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--tap);
+  padding: 8px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+  color: var(--text);
+}
+.palette-option[aria-selected='true'] {
+  background: var(--accent-soft);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+.palette-icon {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--bg-soft);
+  color: var(--sub);
+}
+.palette-option[aria-selected='true'] .palette-icon {
+  background: var(--surface);
+  color: var(--accent-strong);
+}
+.palette-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.palette-text strong {
+  font-size: 15px;
+  font-weight: var(--fw-medium);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.palette-text small {
+  font-size: 13px;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.palette-all strong {
+  color: var(--accent-strong);
+}
+
+/* 상단 검색창 미리보기: 입력 칸 바로 아래, 같은 너비 */
+.suggest-list {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% + 6px);
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: 0 12px 32px var(--shadow-md);
+  z-index: 70;
+}
+.suggest-list[hidden] {
+  display: none;
+}
+
+/* 대화상자(팔레트·도움말) */
+.palette-dialog {
+  width: min(calc(100% - 24px), 560px);
+  max-height: min(calc(100% - 24px), 560px);
+  margin: 12vh auto auto;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 20px 48px var(--shadow-lg);
+  overflow: hidden;
+}
+.palette-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+.palette-dialog::backdrop {
+  background: var(--backdrop);
+}
+.palette-body {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+}
+.palette-search {
+  position: relative;
+  padding: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.palette-search .search-icon {
+  left: 25px;
+}
+.palette-search .input {
+  width: 100%;
+  padding-left: 40px;
+  padding-right: 52px;
+  font-size: 16px;
+}
+.palette-esc {
+  position: absolute;
+  right: 22px;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.palette-list {
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  flex: 1;
+  min-height: 0;
+}
+.palette-list ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.palette-group-title {
+  padding: 10px 12px 4px;
+  font-size: 12px;
+  font-weight: var(--fw-bold);
+  color: var(--muted);
+}
+.palette-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin: 0;
+  padding: 10px 14px;
+  border-top: 1px solid var(--line);
+  background: var(--bg-soft);
+  font-size: 13px;
+  color: var(--sub);
+}
+.palette-foot span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.palette-dialog kbd,
+.shortcut-table kbd {
+  display: inline-block;
+  min-width: 22px;
+  padding: 0 6px;
+  border: 1px solid var(--line-strong);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  background: var(--surface);
+  font: 12px/20px var(--mono);
+  color: var(--sub);
+  text-align: center;
+}
+
+/* 단축키 도움말 */
+.shortcut-body {
+  padding: clamp(20px, 4vw, 28px);
+  overflow-y: auto;
+}
+.shortcut-body h2 {
+  margin: 0 0 4px;
+  font-size: 20px;
+}
+.shortcut-note {
+  margin: 0 0 16px;
+  font-size: 14px;
+  color: var(--sub);
+}
+.shortcut-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.shortcut-table th,
+.shortcut-table td {
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+  text-align: left;
+  vertical-align: middle;
+  font-size: 15px;
+}
+.shortcut-table th {
+  width: 40%;
+  padding-right: 12px;
+  font-weight: var(--fw-regular);
+  white-space: nowrap;
+}
+.shortcut-combo {
+  display: inline-flex;
+  gap: 4px;
+  margin-right: 6px;
+}
+.shortcut-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 20px;
+}
+
+@media (max-width: 760px) {
+  .palette-dialog {
+    margin-top: 12px;
+    max-height: calc(100% - 24px);
+  }
+  .palette-foot {
+    display: none;
+  }
+  .shortcut-table th {
+    width: auto;
+  }
+}

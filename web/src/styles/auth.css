@@ -57,7 +57,7 @@
 }
 .relogin-blocked a {
   color: var(--accent-strong);
-  font-weight: 700;
+  font-weight: var(--fw-bold);
   text-decoration: underline;
 }
 .relogin-leave {
@@ -72,7 +72,7 @@
   color: var(--accent-strong);
   font: inherit;
   font-size: 14px;
-  font-weight: 700;
+  font-weight: var(--fw-bold);
   cursor: pointer;
 }
 .btn-link:hover {

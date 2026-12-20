@@ -1,8 +1,11 @@
-import { useId, useRef, useState, type KeyboardEvent } from 'react';
+import { useId, useState } from 'react';
+import { recordInstall } from '../data/installs';
 import type { Work } from '../data/types';
 import { selectAll, useCopy } from '../lib/clipboard';
+import { fmtNum } from '../lib/format';
 import { slashCommands, terminalCommand, useMarketplaceName } from '../lib/install';
 import { componentsText } from '../lib/skill';
+import { useTabs } from '../lib/useTabs';
 import { IconAlert, IconCheck, IconCopy, IconExternal } from './Icons';
 import '../styles/install.css';
 
@@ -11,6 +14,7 @@ const TABS: { key: TabKey; label: string }[] = [
   { key: 'terminal', label: '터미널' },
   { key: 'claude', label: 'Claude Code 안에서' },
 ];
+const TAB_KEYS = TABS.map((t) => t.key);
 
 /**
  * 스킬 설치 칸: 설치 명령(터미널 / Claude Code 안에서) + 복사 + 버전 + 구성 요소.
@@ -23,25 +27,15 @@ export function InstallCard({ work }: { work: Work }) {
   const terminal = terminalCommand(skill);
   const slash = slashCommands(skill, name);
   const uid = useId();
+  // 설치하는 명령(터미널, 2단계)을 복사하면 설치 1번으로 센다. 규칙은 data/installs.ts
+  const countInstall = () => recordInstall(work.id);
   const [tab, setTab] = useState<TabKey>('terminal');
-  const tabRefs = useRef<Record<TabKey, HTMLButtonElement | null>>({ terminal: null, claude: null });
-
-  const onTabKey = (e: KeyboardEvent<HTMLButtonElement>) => {
-    const i = TABS.findIndex((t) => t.key === tab);
-    let next = i;
-    if (e.key === 'ArrowRight') next = (i + 1) % TABS.length;
-    else if (e.key === 'ArrowLeft') next = (i - 1 + TABS.length) % TABS.length;
-    else if (e.key === 'Home') next = 0;
-    else if (e.key === 'End') next = TABS.length - 1;
-    else return;
-    e.preventDefault();
-    const k = TABS[next].key;
-    setTab(k);
-    tabRefs.current[k]?.focus();
-  };
-
-  const tabId = (k: TabKey) => `${uid}-tab-${k}`;
-  const panelId = (k: TabKey) => `${uid}-panel-${k}`;
+  const { tabProps, panelProps } = useTabs({
+    keys: TAB_KEYS,
+    selected: tab,
+    onSelect: setTab,
+    idBase: `${uid}-install`,
+  });
 
   return (
     <section className="side-card install-card" aria-labelledby={`${uid}-h`}>
@@ -52,6 +46,7 @@ export function InstallCard({ work }: { work: Work }) {
         <code>{skill.plugin}</code>
         {skill.version && <span>v{skill.version}</span>}
         {skill.components && <span>{componentsText(skill.components)}</span>}
+        <span className="install-count">설치 {fmtNum(work.installsTotal ?? 0)}</span>
       </div>
       {external && (
         <p className="install-card-origin">
@@ -80,18 +75,10 @@ export function InstallCard({ work }: { work: Work }) {
             {TABS.map((t) => (
               <button
                 key={t.key}
-                ref={(el) => {
-                  tabRefs.current[t.key] = el;
-                }}
                 type="button"
-                role="tab"
-                id={tabId(t.key)}
-                aria-controls={panelId(t.key)}
-                aria-selected={tab === t.key}
-                tabIndex={tab === t.key ? 0 : -1}
+                {...tabProps(t.key)}
                 className={'install-tab' + (tab === t.key ? ' active' : '')}
                 onClick={() => setTab(t.key)}
-                onKeyDown={onTabKey}
               >
                 {t.label}
               </button>
@@ -99,21 +86,17 @@ export function InstallCard({ work }: { work: Work }) {
           </div>
 
           <div
-            role="tabpanel"
-            id={panelId('terminal')}
-            aria-labelledby={tabId('terminal')}
+            {...panelProps('terminal')}
             hidden={tab !== 'terminal'}
             className="install-panel"
           >
             <CommandLine text={terminal} label="터미널 설치 명령" />
-            <CopyButton text={terminal} label="명령 복사" primary />
+            <CopyButton text={terminal} label="명령 복사" primary onCopied={countInstall} />
             <p className="hint">터미널에 붙여 넣어 실행하세요. 설치한 스킬은 Claude Code를 다시 시작하면 적용돼요.</p>
           </div>
 
           <div
-            role="tabpanel"
-            id={panelId('claude')}
-            aria-labelledby={tabId('claude')}
+            {...panelProps('claude')}
             hidden={tab !== 'claude'}
             className="install-panel"
           >
@@ -126,7 +109,7 @@ export function InstallCard({ work }: { work: Work }) {
               <li>
                 <span className="install-step-label">스킬 설치</span>
                 <CommandLine text={slash[1]} label="2단계 명령" />
-                <CopyButton text={slash[1]} label="2단계 명령 복사" primary />
+                <CopyButton text={slash[1]} label="2단계 명령 복사" primary onCopied={countInstall} />
               </li>
             </ol>
             <p className="hint">
@@ -157,13 +140,13 @@ function CommandLine({ text, label }: { text: string; label: string }) {
   );
 }
 
-function CopyButton({ text, label, primary }: { text: string; label: string; primary?: boolean }) {
+function CopyButton({ text, label, primary, onCopied }: { text: string; label: string; primary?: boolean; onCopied?: () => void }) {
   const [copied, copy] = useCopy('복사하지 못했어요. 명령을 직접 선택해 복사해 주세요.');
   return (
     <button
       type="button"
       className={'btn btn-block install-copy' + (primary ? ' btn-primary' : '')}
-      onClick={() => void copy(text)}
+      onClick={() => void copy(text).then((ok) => ok && onCopied?.())}
     >
       {copied ? <IconCheck size={18} /> : <IconCopy size={18} />}
       {copied ? '복사했어요' : label}

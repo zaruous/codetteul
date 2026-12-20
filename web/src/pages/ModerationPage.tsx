@@ -8,9 +8,11 @@ import { useAppState, userById, type PostKind } from '../data/store';
 import type { Idea, ModEvent, Work } from '../data/types';
 import { fmtDate, timeAgo } from '../lib/format';
 import { MOD_ACTIONS, MOD_REASONS } from '../lib/moderation';
+import { useTabs } from '../lib/useTabs';
 import '../styles/moderation.css';
 
 type Tab = 'review' | 'hidden' | 'log';
+const TAB_KEYS: Tab[] = ['review', 'hidden', 'log'];
 interface Item {
   kind: PostKind;
   post: Work | Idea;
@@ -37,6 +39,13 @@ export default function ModerationPage() {
     { key: 'log', label: '처리 기록', count: log.length },
   ];
   const tab = (tabs.find((t) => t.key === sp.get('tab'))?.key ?? 'review') as Tab;
+  const { tabProps, panelProps } = useTabs({
+    keys: TAB_KEYS,
+    selected: tab,
+    onSelect: (k) => setSp(k === 'review' ? {} : { tab: k }, { replace: true }),
+    panel: 'single',
+    idBase: 'mod',
+  });
 
   return (
     <section className="users-page">
@@ -56,10 +65,8 @@ export default function ModerationPage() {
         {tabs.map((t) => (
           <button
             key={t.key}
-            role="tab"
-            id={`mtab-${t.key}`}
-            aria-selected={tab === t.key}
-            aria-controls="mod-panel"
+            type="button"
+            {...tabProps(t.key)}
             className={'tab' + (tab === t.key ? ' active' : '')}
             onClick={() => setSp(t.key === 'review' ? {} : { tab: t.key }, { replace: true })}
           >
@@ -69,7 +76,7 @@ export default function ModerationPage() {
         ))}
       </div>
 
-      <div role="tabpanel" id="mod-panel" aria-labelledby={`mtab-${tab}`}>
+      <div {...panelProps()}>
         {tab === 'review' &&
           (review.length ? (
             <ul className="mod-list">

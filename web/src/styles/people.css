@@ -28,7 +28,7 @@
   border: 1px solid var(--line-strong);
   background: var(--bg-soft);
   font-size: 26px;
-  font-weight: 800;
+  font-weight: var(--fw-heavy);
 }
 .person-id {
   flex: 1 1 200px;
@@ -39,7 +39,7 @@
   align-items: center;
   gap: 8px;
   font-size: 26px;
-  font-weight: 800;
+  font-weight: var(--fw-heavy);
 }
 .person-id p {
   margin: 2px 0 0;
@@ -66,11 +66,11 @@
 .person-stats dd {
   margin: 2px 0 0;
   font-size: 18px;
-  font-weight: 800;
+  font-weight: var(--fw-heavy);
 }
 .person-stats dd .muted {
   font-size: 13px;
-  font-weight: 500;
+  font-weight: var(--fw-regular);
 }
 
 .person-pin {
@@ -89,7 +89,7 @@
   align-items: center;
   gap: 6px;
   font-size: 18px;
-  font-weight: 800;
+  font-weight: var(--fw-heavy);
 }
 .person-pin-head select {
   max-width: min(360px, 100%);

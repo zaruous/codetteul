@@ -10,6 +10,8 @@ import { excerpt, fmtNum, timeAgo } from '../lib/format';
 import '../styles/ideas-board.css';
 import { PersonLink } from '../components/PersonLink';
 import { HiddenTag } from '../components/Moderation';
+import { MergedTag, SolvedTag } from '../components/IdeaExtras';
+import '../styles/cards-extra.css';
 
 export default function IdeaListPage() {
   const s = useAppState();
@@ -88,7 +90,14 @@ export default function IdeaListPage() {
       {view === 'board' ? (
         <IdeaBoard ideas={boardIdeas} statusFilter={status} clearStatusTo={clearStatusTo} />
       ) : list.length === 0 ? (
-        <Empty>{requestOnly ? `아직 ${IDEA_KINDS.request.label} 글이 없어요.` : '조건에 맞는 아이디어가 없어요.'}</Empty>
+        <Empty>
+          {requestOnly ? `아직 ${IDEA_KINDS.request.label} 글이 없어요.` : '조건에 맞는 아이디어가 없어요.'}
+          <div className="empty-actions">
+            <Link to="/new?tab=idea" className="btn btn-primary">
+              아이디어 올리기
+            </Link>
+          </div>
+        </Empty>
       ) : (
         <ul className="idea-list">
           {list.map((i) => (
@@ -114,7 +123,7 @@ export function EmpathyButton({ idea }: { idea: Idea }) {
 
 export function BuildButton({ idea }: { idea: Idea }) {
   const s = useAppState();
-  if (idea.workId) return null;
+  if (idea.workId || idea.merge) return null;
   const mine = idea.builders.includes(s.me);
   return (
     <button className={'btn' + (mine ? '' : ' btn-outline-accent')} aria-pressed={mine} onClick={() => toggleBuild(idea.id)}>
@@ -134,8 +143,10 @@ export function IdeaItem({ idea }: { idea: Idea }) {
       <div className="idea-body">
         <div className="tags">
           <HiddenTag post={idea} />
+          <MergedTag idea={idea} />
           <KindTag kind={idea.kind} />
           <StatusTag status={st} />
+          <SolvedTag idea={idea} />
           {idea.division && <span className="type-tag">{DIVISIONS[idea.division]}</span>}
         </div>
         <Link to={`/ideas/${idea.id}`} className="idea-title">

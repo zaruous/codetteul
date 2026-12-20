@@ -5,7 +5,7 @@
 import { useSyncExternalStore } from 'react';
 import { dayKey, todayDate } from '../lib/period';
 import { seedData } from './mock';
-import type { AiBadge, Comment, Division, Draft, Idea, IdeaKind, IdeaStatus, ModEvent, ModReason, Moderation, Notice, NoticeKind, Origin, SkillInfo, User, Work, ZipInfo } from './types';
+import type { AiBadge, Comment, Division, Draft, Idea, IdeaKind, IdeaStatus, ModEvent, ModReason, Moderation, Notice, NoticeKind, Origin, RatingDist, SkillInfo, User, Work, ZipInfo } from './types';
 
 export interface State {
   users: User[];
@@ -141,6 +141,10 @@ function update(fn: (s: State) => State) {
   listeners.forEach((l) => l());
 }
 
+/** 다른 data 모듈(ideaExtras 등)이 상태를 바꿀 때 쓴다 */
+export const patchState = (fn: (s: State) => State) => update(fn);
+export const currentState = () => state;
+
 export function useAppState() {
   return useSyncExternalStore(subscribe, getState);
 }
@@ -177,14 +181,15 @@ type Post = { authorId: string; mod?: Moderation };
 export const canSee = (s: State, p: Post) => !p.mod || p.authorId === s.me || s.admin;
 /** 목록·랭킹·검색에 쓰는 공개 글 */
 export const publicWorks = (s: State) => s.works.filter((w) => !w.mod);
-export const publicIdeas = (s: State) => s.ideas.filter((i) => !i.mod);
+/** 다른 아이디어로 합쳐진 글(merge)도 목록·보드·검색에서 뺀다. 주소로는 열린다 */
+export const publicIdeas = (s: State) => s.ideas.filter((i) => !i.mod && !i.merge);
 /** 관리자가 볼 재검토 요청 수 */
 export const reviewCount = (s: State) => [...s.works, ...s.ideas].filter((p) => p.mod?.status === 'review').length;
 /** 작성자가 결정 뒤에 고쳤는지(재검토 요청 조건) */
 export const editedSinceDecision = (m: Moderation) => !!m.editedAt && m.editedAt > m.decidedAt;
 
 /** 행동한 사람(actor)을 빼고, 같은 사람에게 두 번 보내지 않는다 */
-function makeNotices(recipients: string[], n: { kind: NoticeKind; actorId: string; target: 'work' | 'idea'; targetId: number; workId?: number }): Notice[] {
+export function makeNotices(recipients: string[], n: { kind: NoticeKind; actorId: string; target: 'work' | 'idea'; targetId: number; workId?: number; ideaId?: number }): Notice[] {
   const at = new Date().toISOString();
   return [...new Set(recipients)]
     .filter((u) => u && u !== n.actorId)
@@ -305,7 +310,7 @@ export function rateWork(workId: number, score: number): string | null {
   if (!work) return '작업물을 찾을 수 없어요.';
   if (work.authorId === s.me) return '본인 작업물은 평가할 수 없어요.';
   if (myRating(s, workId)) return '이미 평가했어요. 평가는 한 번만 할 수 있어요.';
-  if (score < 1 || score > 5) return '별점은 1~5점이에요.';
+  if (!Number.isInteger(score) || score < 1 || score > 5) return '별점은 1~5점이에요.';
   update((st) => ({
     ...st,
     myRatings: { ...st.myRatings, [`${workId}|${st.me}`]: score },
@@ -313,10 +318,13 @@ export function rateWork(workId: number, score: number): string | null {
       if (w.id !== workId) return w;
       const day = dayKey(todayDate());
       const [c, sum] = w.ratingsByDay[day] ?? [0, 0];
+      const dist = [...(w.ratingDist ?? [0, 0, 0, 0, 0])] as RatingDist;
+      dist[score - 1] += 1;
       return {
         ...w,
         ratingSum: w.ratingSum + score,
         ratingCount: w.ratingCount + 1,
+        ratingDist: dist,
         ratingsByDay: { ...w.ratingsByDay, [day]: [c + 1, sum + score] as [number, number] },
       };
     }),
@@ -340,7 +348,7 @@ export function toggleEmpathy(ideaId: number) {
   update((s) => ({
     ...s,
     ideas: s.ideas.map((i) =>
-      i.id !== ideaId
+      i.id !== ideaId || i.merge // 합쳐진 글은 남는 글에서 공감한다
         ? i
         : {
             ...i,
@@ -353,13 +361,13 @@ export function toggleEmpathy(ideaId: number) {
 export function toggleBuild(ideaId: number) {
   const idea = state.ideas.find((i) => i.id === ideaId);
   // 새로 "만들어볼게요"를 누를 때만 알린다(취소는 알리지 않는다)
-  const starting = idea && !idea.workId && !idea.builders.includes(state.me);
+  const starting = idea && !idea.workId && !idea.merge && !idea.builders.includes(state.me);
   const notices = starting ? makeNotices([idea.authorId, ...idea.empathizers], { kind: 'idea_build', actorId: state.me, target: 'idea', targetId: ideaId }) : [];
   update((s) => ({
     ...s,
     notices: [...s.notices, ...notices],
     ideas: s.ideas.map((i) =>
-      i.id !== ideaId || i.workId
+      i.id !== ideaId || i.workId || i.merge
         ? i
         : stampStatus(i, { ...i, builders: i.builders.includes(s.me) ? i.builders.filter((u) => u !== s.me) : [...i.builders, s.me] }),
     ),

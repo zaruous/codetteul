@@ -1,0 +1,191 @@
+/* 아이디어: 채택된 답변(해결됨), 합쳐진 아이디어 */
+
+/* ---- 해결됨 표시 ---- */
+.solved-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 6px;
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--surface));
+  background: var(--surface);
+  color: var(--accent-strong);
+  font-size: 12px;
+  font-weight: var(--fw-bold);
+}
+
+/* ---- 본문 아래 채택된 답변 상자 ---- */
+.answer-box {
+  margin: 0 0 28px;
+  padding: 16px 18px;
+  border: 2px solid var(--accent);
+  border-radius: 14px;
+  background: var(--accent-soft);
+}
+.answer-box-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  color: var(--accent-strong);
+}
+.answer-box-head h2 {
+  font-size: 16px;
+  font-weight: var(--fw-heavy);
+}
+.answer-box-head .muted {
+  font-size: 13px;
+}
+.answer-box-body {
+  margin-top: 10px;
+  color: var(--text);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.answer-box-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin-top: 10px;
+  font-size: 14px;
+}
+.answer-box-foot .btn {
+  margin-left: auto;
+}
+.answer-box-jump {
+  color: var(--sub);
+}
+.answer-box-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--tap);
+  margin-top: 6px;
+  padding: 0 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--accent-strong);
+  font-weight: var(--fw-bold);
+  overflow-wrap: anywhere;
+}
+.answer-box-link:hover {
+  border-color: var(--accent);
+}
+
+/* ---- 댓글 목록 안 채택된 댓글 ---- */
+.comment-list li.comment-accepted {
+  margin: 6px 0;
+  padding: 12px 14px;
+  border: 1px solid var(--accent);
+  border-radius: 12px;
+  background: var(--accent-soft);
+}
+.comment-accepted-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 6px;
+  color: var(--accent-strong);
+  font-size: 12px;
+  font-weight: var(--fw-bold);
+}
+.comment-head .comment-accept + .btn {
+  margin-left: 0;
+}
+
+/* ---- 합쳐진 글 안내 띠 ---- */
+.merged-banner {
+  margin: 0 0 24px;
+  padding: 18px 20px;
+  border: 2px solid var(--info-line);
+  border-radius: 14px;
+  background: var(--info-bg);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.merged-banner-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  color: var(--info-text);
+}
+.merged-banner-head svg {
+  flex: none;
+  margin-top: 2px;
+}
+.merged-banner-head h2 {
+  font-size: 16px;
+  font-weight: var(--fw-heavy);
+}
+.merged-banner-head a {
+  color: inherit;
+  text-decoration: underline;
+}
+.merged-banner-sub {
+  color: var(--sub);
+}
+.merged-banner-meta {
+  font-size: 13px;
+}
+.merged-tag {
+  color: var(--info-text);
+  background: var(--info-bg);
+}
+
+/* ---- 남는 글: 합쳐진 아이디어 목록 ---- */
+.merged-from {
+  margin-top: 20px;
+  padding-top: 14px;
+  border-top: 1px dashed var(--line-strong);
+  font-size: 14px;
+}
+.merged-from-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--sub);
+  font-weight: var(--fw-bold);
+}
+.merged-from ul {
+  margin: 6px 0 0;
+  padding-left: 22px;
+}
+.merged-from li {
+  padding: 2px 0;
+}
+
+/* ---- 관리자 합치기 칸 ---- */
+.merge-options {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.merge-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-height: var(--tap);
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font-size: 14px;
+  cursor: pointer;
+}
+.merge-option.on {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.merge-option input {
+  margin-top: 3px;
+}
+.merge-card .field-error {
+  color: var(--danger);
+  font-size: 14px;
+}

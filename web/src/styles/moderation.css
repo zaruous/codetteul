@@ -3,19 +3,19 @@
 .btn-danger {
   border-color: var(--danger);
   background: var(--danger);
-  color: #fff;
+  color: var(--on-accent);
 }
 .btn-danger:hover {
-  background: #a9262b;
-  border-color: #a9262b;
+  background: var(--danger-strong);
+  border-color: var(--danger-strong);
 }
 .btn-danger-ghost {
-  border-color: color-mix(in srgb, var(--danger) 45%, white);
+  border-color: color-mix(in srgb, var(--danger) 45%, var(--surface));
   color: var(--danger);
-  background: #fff;
+  background: var(--surface);
 }
 .btn-danger-ghost:hover {
-  background: #fff4f4;
+  background: var(--danger-soft);
 }
 
 .mod-banner {
@@ -26,8 +26,8 @@
   background: var(--warn-bg);
 }
 .mod-banner.review {
-  border-color: #b9cdf2;
-  background: #f3f7ff;
+  border-color: var(--info-line);
+  background: var(--info-bg);
 }
 .mod-banner-head {
   display: flex;
@@ -36,11 +36,11 @@
   color: var(--warn-text);
 }
 .mod-banner.review .mod-banner-head {
-  color: #1d4fa8;
+  color: var(--info-text);
 }
 .mod-banner-head h2 {
   font-size: 18px;
-  font-weight: 800;
+  font-weight: var(--fw-heavy);
   color: var(--text);
 }
 .mod-banner-sub {
@@ -61,7 +61,7 @@
 }
 .mod-facts dt {
   color: var(--sub);
-  font-weight: 700;
+  font-weight: var(--fw-bold);
 }
 .mod-facts dd {
   margin: 0;
@@ -83,7 +83,7 @@
 }
 .mod-history summary {
   cursor: pointer;
-  font-weight: 700;
+  font-weight: var(--fw-bold);
   color: var(--sub);
 }
 .mod-history ol {
@@ -111,9 +111,9 @@
 }
 
 .type-tag.mod-tag {
-  background: #fff2e2;
+  background: var(--progress-bg);
   color: var(--warn-text);
-  font-weight: 700;
+  font-weight: var(--fw-bold);
 }
 
 .mod-admin-card .btn {
@@ -140,7 +140,7 @@
 }
 .mod-dialog-title {
   font-size: 19px;
-  font-weight: 800;
+  font-weight: var(--fw-heavy);
 }
 .mod-dialog-desc {
   margin: 6px 0 16px;
@@ -192,7 +192,7 @@
   padding: 0;
   border: 1px solid var(--line);
   border-radius: 16px;
-  background: #fff;
+  background: var(--surface);
 }
 .mod-list > li {
   padding: 16px 18px;
@@ -209,7 +209,7 @@
 }
 .mod-item-title {
   font-size: 16px;
-  font-weight: 700;
+  font-weight: var(--fw-bold);
   color: var(--text);
 }
 .mod-item-title:hover {

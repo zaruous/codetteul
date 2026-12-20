@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ClipboardEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Breadcrumb, Empty } from '../components/Bits';
+import { CardPreviewFold, CardPreviewSide, type CardPreviewInput } from '../components/CardPreview';
 import { describedBy, errId, ErrorSummary, FieldError, type FieldErr } from '../components/ErrorSummary';
 import { useLeaveGuard } from '../components/LeaveGuard';
 import { IconAlert, IconFile, IconImage, IconX } from '../components/Icons';
@@ -14,6 +15,7 @@ import { fmtSize, timeAgo } from '../lib/format';
 import { scanSensitive, summarizeKinds, type Finding } from '../lib/sensitive';
 import { SkillFields } from '../components/SkillFields';
 import { isSkillType, publishSkill, type GithubSkill, type SkillUpload } from '../lib/skill';
+import { useTabs } from '../lib/useTabs';
 import { autosaveKey, clearAutosave, readAutosave, useAutosave, type AutosaveRecord } from '../lib/useAutosave';
 import '../styles/compose.css';
 
@@ -23,6 +25,7 @@ const TABS: { key: Tab; label: string }[] = [
   { key: 'idea', label: '아이디어' },
   { key: 'drafts', label: '임시 저장' },
 ];
+const TAB_KEYS = TABS.map((t) => t.key);
 
 export default function ComposePage() {
   const s = useAppState();
@@ -32,6 +35,15 @@ export default function ComposePage() {
   const ideaParam = sp.get('idea');
   const [dirty, setDirty] = useState(false);
   const { guard, dialog } = useLeaveGuard(dirty);
+  // 탭을 바꾸면 떠나기 확인 창이 뜰 수 있어 수동 선택: 화살표는 포커스만, Enter/Space 로 고른다
+  const { tabProps, panelProps } = useTabs({
+    keys: TAB_KEYS,
+    selected: tab,
+    onSelect: (k) => guard(() => setSp({ tab: k })),
+    activation: 'manual',
+    panel: 'single',
+    idBase: 'compose',
+  });
 
   return (
     <div className="compose">
@@ -41,17 +53,19 @@ export default function ComposePage() {
       </div>
       <div className="tabs" role="tablist" aria-label="올릴 종류">
         {TABS.map((t) => (
-          <button key={t.key} role="tab" aria-selected={tab === t.key} className={'tab' + (tab === t.key ? ' active' : '')} onClick={() => tab !== t.key && guard(() => setSp({ tab: t.key }))}>
+          <button key={t.key} type="button" {...tabProps(t.key)} className={'tab' + (tab === t.key ? ' active' : '')} onClick={() => tab !== t.key && guard(() => setSp({ tab: t.key }))}>
             {t.label}
             {t.key === 'drafts' && s.drafts.length > 0 && <span className="count">{s.drafts.length}</span>}
           </button>
         ))}
       </div>
-      {tab === 'work' && (
-        <WorkForm key={`w-${draftId ?? ''}-${ideaParam ?? ''}`} draftId={draftId} ideaId={ideaParam ? Number(ideaParam) : undefined} onDirty={setDirty} />
-      )}
-      {tab === 'idea' && <IdeaForm key={`i-${draftId ?? ''}`} draftId={draftId} onDirty={setDirty} />}
-      {tab === 'drafts' && <DraftList onOpen={(kind, id) => setSp({ tab: kind, draft: id })} />}
+      <div {...panelProps()}>
+        {tab === 'work' && (
+          <WorkForm key={`w-${draftId ?? ''}-${ideaParam ?? ''}`} draftId={draftId} ideaId={ideaParam ? Number(ideaParam) : undefined} onDirty={setDirty} />
+        )}
+        {tab === 'idea' && <IdeaForm key={`i-${draftId ?? ''}`} draftId={draftId} onDirty={setDirty} />}
+        {tab === 'drafts' && <DraftList onOpen={(kind, id) => setSp({ tab: kind, draft: id })} />}
+      </div>
       {dialog}
     </div>
   );
@@ -361,6 +375,8 @@ function WorkForm({ draftId, ideaId, onDirty }: { draftId?: string; ideaId?: num
     publish();
   };
 
+  const preview: CardPreviewInput = { title: f.title, division: f.division, types: f.types, primaryType: f.primaryType, aiBadge: f.aiBadge, images: f.images, external };
+
   const onSaveDraft = () => {
     const id = saveDraft({ id: curDraft, kind: 'work', title: f.title.trim() || '제목 없는 작업물', payload: f });
     setCurDraft(id);
@@ -369,6 +385,7 @@ function WorkForm({ draftId, ideaId, onDirty }: { draftId?: string; ideaId?: num
   };
 
   return (
+    <div className="compose-layout">
     <form className="compose-form" onSubmit={(e) => e.preventDefault()} noValidate>
       <RestoreBanner offer={g.offer} onRestore={g.restore} onDiscard={g.discard} />
       <ErrorSummary errors={errors} focusKey={focusKey} />
@@ -569,6 +586,8 @@ function WorkForm({ draftId, ideaId, onDirty }: { draftId?: string; ideaId?: num
 
       <LiveWarning findings={live} />
 
+      <CardPreviewFold f={preview} />
+
       <div className="form-actions sticky-actions">
         <button type="button" className="btn" onClick={onSaveDraft}>
           임시 저장
@@ -589,6 +608,8 @@ function WorkForm({ draftId, ideaId, onDirty }: { draftId?: string; ideaId?: num
         />
       )}
     </form>
+    <CardPreviewSide f={preview} />
+    </div>
   );
 }
 

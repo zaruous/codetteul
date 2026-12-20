@@ -24,7 +24,7 @@
   outline: none;
 }
 .filter-result:focus-visible {
-  outline: 3px solid color-mix(in srgb, var(--accent) 55%, white);
+  outline: 3px solid var(--focus-ring);
 }
 /* 넓은 화면에서는 칩이 늘 보이므로 접기 버튼은 숨긴다. */
 .filter-toggle {
@@ -43,7 +43,7 @@
 .filter-label {
   padding-top: 12px;
   font-size: 13px;
-  font-weight: 700;
+  font-weight: var(--fw-bold);
   color: var(--sub);
 }
 .filter-chips {
@@ -53,7 +53,7 @@
 }
 .filter-chip .chip-count {
   font-size: 12px;
-  font-weight: 700;
+  font-weight: var(--fw-bold);
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }

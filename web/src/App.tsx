@@ -24,6 +24,7 @@ import ModerationPage from './pages/ModerationPage';
 import EditPostPage from './pages/EditPostPage';
 import WorkDetailPage from './pages/WorkDetailPage';
 import WorkListPage from './pages/WorkListPage';
+import { SkeletonPage } from './components/Skeleton';
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -168,9 +169,9 @@ function Session() {
     return <Navigate replace to={typeof from === 'string' && /^\/(?![\/\\])/.test(from) ? from : '/'} />;
   }
 
-  if (!types.length) return <main className="login-shell">{typesFailed ?
+  if (!types.length) return typesFailed ? <main className="login-shell">
     <div>분류를 불러오지 못했어요. <button className="btn" onClick={() => { setTypesFailed(false); loadTypes().catch(() => setTypesFailed(true)); }}>다시 시도</button></div>
-    : '불러오는 중…'}</main>;
+  </main> : <SkeletonPage />;
 
   return (
     <div key={me.id}>

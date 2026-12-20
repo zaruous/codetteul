@@ -10,12 +10,12 @@
   min-width: 18px;
   height: 18px;
   padding: 0 5px;
-  border: 2px solid #fff;
+  border: 2px solid var(--surface);
   border-radius: 9px;
   background: var(--danger);
-  color: #fff;
+  color: var(--on-accent);
   font-size: 11px;
-  font-weight: 800;
+  font-weight: var(--fw-heavy);
   line-height: 14px;
   text-align: center;
 }
@@ -79,7 +79,7 @@
 }
 .notice-list .notice-title {
   font-size: 14px;
-  font-weight: 700;
+  font-weight: var(--fw-bold);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -98,7 +98,7 @@
   border-top: 1px solid var(--line);
   border-radius: 0 0 var(--radius) var(--radius);
   text-align: center;
-  font-weight: 700;
+  font-weight: var(--fw-bold);
   color: var(--accent);
 }
 

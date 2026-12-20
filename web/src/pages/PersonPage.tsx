@@ -4,6 +4,7 @@ import { IconPin } from '../components/Icons';
 import { WorkCard } from '../components/WorkCard';
 import { canSee, pinWork, useAppState } from '../data/store';
 import { fmtNum } from '../lib/format';
+import { useTabs } from '../lib/useTabs';
 import { IdeaItem } from './IdeaListPage';
 import NotFoundPage from './NotFoundPage';
 import '../styles/people.css';
@@ -17,6 +18,15 @@ export default function PersonPage() {
   const [sp, setSp] = useSearchParams();
   const user = s.users.find((u) => u.id === id);
   const mine = id === s.me;
+  const tabKeys: Tab[] = mine ? ['works', 'ideas', 'liked', 'building'] : ['works', 'ideas'];
+  const tab = (tabKeys.find((k) => k === sp.get('tab')) ?? 'works') as Tab;
+  const { tabProps, panelProps } = useTabs({
+    keys: tabKeys,
+    selected: tab,
+    onSelect: (k) => setSp(k === 'works' ? {} : { tab: k }, { replace: true }),
+    panel: 'single',
+    idBase: 'person',
+  });
 
   const works = s.works.filter((w) => w.authorId === id && canSee(s, w)).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   const ideas = s.ideas.filter((i) => i.authorId === id && canSee(s, i)).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
@@ -40,7 +50,6 @@ export default function PersonPage() {
         ]
       : []),
   ];
-  const tab = (tabs.find((t) => t.key === sp.get('tab'))?.key ?? 'works') as Tab;
   const name = user?.name ?? '알 수 없음';
 
   return (
@@ -110,10 +119,8 @@ export default function PersonPage() {
         {tabs.map((t) => (
           <button
             key={t.key}
-            role="tab"
-            id={`ptab-${t.key}`}
-            aria-selected={tab === t.key}
-            aria-controls="person-panel"
+            type="button"
+            {...tabProps(t.key)}
             className={'tab' + (tab === t.key ? ' active' : '')}
             onClick={() => setSp(t.key === 'works' ? {} : { tab: t.key }, { replace: true })}
           >
@@ -123,7 +130,7 @@ export default function PersonPage() {
         ))}
       </div>
 
-      <div role="tabpanel" id="person-panel" aria-labelledby={`ptab-${tab}`}>
+      <div {...panelProps()}>
         {tab === 'works' &&
           (works.length ? (
             <div className="work-grid">

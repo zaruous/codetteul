@@ -2,30 +2,107 @@
    원칙: 흰 바탕 / 이모지 없음 / 누르는 요소 44px 이상 / 모바일 가로 스크롤 없음 */
 
 :root {
-  --bg: #ffffff;
-  --bg-soft: #f7f8fa;
+  /* 색은 모두 역할 이름으로 쓴다. 다크 모드는 이 블록의 값만 바꿔 덮으면 되게 한다(아직 없음). */
+
+  /* ---- 바탕(면) ---- */
+  --surface: #ffffff;                        /* 카드, 입력 칸, 버튼, 대화상자 */
+  --bg: var(--surface);                      /* 예전 이름(호환) */
+  --bg-soft: #f7f8fa;                        /* 옅은 회색 면: hover, 보조 칸 */
   --bg-softer: #fbfcfd;
-  --line: #e5e8eb;
-  --line-strong: #d1d6db;
-  --text: #191f28;
-  --sub: #4e5968;
-  /* 흐린 글자: 흰 바탕 5.25:1, 가장 어두운 옅은 바탕(#eef1f4)에서도 4.6:1 (WCAG AA 4.5:1) */
-  --muted: #636d7a;
-  --accent: #157a55;
-  --accent-strong: #0f6345;
-  --accent-soft: #eaf6f0;
-  --up: #cf3238;
-  --down: #3567cf;
-  --star: #f5a524;
-  --warn-bg: #fff6e8;
-  --warn-line: #ffd59e;
-  --warn-text: #8a4b00;
-  --danger: #c92f35;
+  --surface-sunken: #eef1f4;                 /* 한 단계 눌린 면: 주 유형 태그 */
+  --surface-glass: rgba(255, 255, 255, 0.95); /* 이미지 위 둥근 버튼 */
+  --surface-clear: rgba(255, 255, 255, 0);   /* 면 색으로 사라지는 그러데이션 시작점 */
+  /* 고정 헤더: 메뉴 줄(민트)보다 한 단계 옅은 민트빛. 반투명이라 스크롤한 본문이 살짝 비친다 */
+  --header-bg: linear-gradient(90deg, rgba(240, 247, 243, 0.97) 0%, rgba(247, 251, 249, 0.97) 55%, rgba(239, 245, 247, 0.97) 100%);
+  --code-bg: #f4f6f8;                        /* 본문 코드 블록 */
+  --terminal-bg: #14231c;                    /* 설치 명령 칸 */
+  --terminal-text: #e3f3ea;
+  --skeleton: #eceff2;                       /* 불러오는 중 자리 */
+  --skeleton-shine: rgba(255, 255, 255, 0.7);
   /* 뜰 바탕: 아주 옅은 초록빛 회색 + 점 격자 + 새싹과 </> 무늬 */
   --page: #f5f8f6;
   --garden-dots: radial-gradient(circle, rgba(21, 122, 85, 0.11) 1.2px, transparent 1.7px);
   --garden-marks: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cg fill='none' stroke='%23157a55' stroke-opacity='.1' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M40 129V115M40 120c-5 0-8-3-8-8 5 0 8 3 8 8zM40 116c0-5 3-8 8-8 0 5-3 8-8 8z'/%3E%3Cpath d='M113 34l-6 6 6 6M127 34l6 6-6 6M122 32l-4 16'/%3E%3C/g%3E%3C/svg%3E");
   --garden-glow: radial-gradient(ellipse 90% 420px at 50% 0, rgba(21, 122, 85, 0.07), transparent 75%);
+
+  /* ---- 선 ---- */
+  --line: #e5e8eb;
+  --line-strong: #d1d6db;
+  --edge-inset: rgba(25, 31, 40, 0.08);      /* 썸네일 안쪽 테두리 */
+
+  /* ---- 글자 ---- */
+  --text: #191f28;
+  --sub: #4e5968;
+  /* 흐린 글자: 흰 바탕 5.25:1, 가장 어두운 옅은 바탕(#eef1f4)에서도 4.6:1 (WCAG AA 4.5:1) */
+  --muted: #636d7a;
+  --rank-text: #333d4b;                      /* 트렌딩 큰 순위 숫자 */
+  --on-accent: #ffffff;                      /* 강조·위험 등 색 면 위 글자 */
+
+  /* ---- 반전(어두운 면) ---- */
+  --inverse-bg: #191f28;                     /* 알림 토스트 */
+  --on-inverse: #ffffff;                     /* 토스트, 건너뛰기 링크, 이미지 위 개수 */
+  --media-chip-bg: rgba(25, 31, 40, 0.72);   /* 이미지 위 개수 표시 */
+  --scrim: rgba(25, 31, 40, 0.45);           /* 모달 뒤 */
+  --backdrop: #191f2866;                     /* <dialog> ::backdrop */
+
+  /* ---- 강조(브랜드) ---- */
+  --accent: #157a55;
+  --accent-strong: #0f6345;
+  --accent-soft: #eaf6f0;
+  --focus-ring: color-mix(in srgb, var(--accent) 55%, var(--surface));
+
+  /* ---- 상태 ---- */
+  --up: #cf3238;
+  --up-soft: #fff1f1;                        /* 공감 누름 */
+  --down: #3567cf;
+  --star: #f5a524;
+  --danger: #c92f35;
+  --danger-strong: #a9262b;                  /* 위험 버튼 hover */
+  --danger-soft: #fff4f4;                    /* 오류 요약, 위험 버튼 hover 바탕 */
+  --warn-bg: #fff6e8;
+  --warn-line: #ffd59e;
+  --warn-text: #8a4b00;
+  --caution-bg: #fffaf0;                     /* 압축 파일 검사 결과 */
+  --caution-line: #f0d08a;
+  --progress: #b55400;                       /* 만드는 중 */
+  --progress-bg: #fff2e2;
+  --info-text: #1d4fa8;                      /* 재검토 요청 안내 */
+  --info-bg: #f3f7ff;
+  --info-line: #b9cdf2;
+
+  /* ---- 태그(배지) ---- */
+  --tag-ai-generated-text: #5b45c2;
+  --tag-ai-generated-bg: #f4f1ff;
+  --tag-ai-generated-line: #dad1fb;
+  --tag-ai-assisted-text: #1d5bc9;
+  --tag-ai-assisted-bg: #eef4ff;
+  --tag-ai-assisted-line: #c9dbfb;
+  --tag-handmade-text: #7a5400;
+  --tag-handmade-bg: #fff8e6;
+  --tag-handmade-line: #f0dca3;
+  --tag-external-text: #0f5e6e;
+  --tag-external-bg: #eaf7f9;
+  --tag-external-line: #bfe3ea;
+  --tag-request-text: #a3266b;               /* 아이디어 종류: 요청 */
+  --tag-request-bg: #fdeef6;
+
+  /* ---- 그림자 색 (xs~lg: 글자색 기반, hard-*: 검정 기반) ---- */
+  --shadow-xs: #191f280a;
+  --shadow-sm: rgba(25, 31, 40, 0.06);
+  --shadow-md: rgba(25, 31, 40, 0.12);
+  --shadow-lg: rgba(25, 31, 40, 0.18);
+  --shadow-hard-xs: rgba(0, 0, 0, 0.06);
+  --shadow-hard-sm: rgba(0, 0, 0, 0.1);
+  --shadow-hard-md: rgba(0, 0, 0, 0.12);
+  --shadow-hard-lg: rgba(0, 0, 0, 0.2);
+
+  /* ---- 글꼴 굵기: 네 단계만 쓴다 ---- */
+  --fw-regular: 400;  /* 본문, 보조 단위 */
+  --fw-medium: 600;   /* 버튼, 칩, 라벨 */
+  --fw-bold: 700;     /* 제목, 강조 */
+  --fw-heavy: 800;    /* 큰 제목, 숫자 */
+
+  /* ---- 크기·글꼴 ---- */
   --radius: 12px;
   --tap: 44px;
   /* 'Pretendard Variable' 은 main.tsx 에서 불러오는 동적 서브셋(빌드에 포함, font-display: swap) */
@@ -89,7 +166,7 @@ textarea {
 }
 
 :focus-visible {
-  outline: 3px solid color-mix(in srgb, var(--accent) 55%, white);
+  outline: 3px solid var(--focus-ring);
   outline-offset: 2px;
   border-radius: 6px;
 }
@@ -112,7 +189,7 @@ textarea {
   top: -60px;
   z-index: 300;
   background: var(--text);
-  color: #fff;
+  color: var(--on-inverse);
   padding: 10px 14px;
   border-radius: 8px;
 }
@@ -150,9 +227,9 @@ textarea {
   padding: 0 16px;
   border: 1px solid var(--line-strong);
   border-radius: 10px;
-  background: #fff;
+  background: var(--surface);
   font-size: 15px;
-  font-weight: 600;
+  font-weight: var(--fw-medium);
   cursor: pointer;
   white-space: nowrap;
   transition: background 0.15s, border-color 0.15s;
@@ -167,7 +244,7 @@ textarea {
 .btn-primary {
   background: var(--accent);
   border-color: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
 }
 .btn-primary:hover {
   background: var(--accent-strong);
@@ -213,7 +290,7 @@ textarea {
   position: sticky;
   top: 0;
   z-index: 50;
-  background: rgba(255, 255, 255, 0.96);
+  background: var(--header-bg);
   backdrop-filter: saturate(1.4) blur(6px);
   border-bottom: 1px solid var(--line);
 }
@@ -238,21 +315,22 @@ textarea {
   height: 36px;
   border-radius: 10px;
   background: var(--accent);
-  color: #fff;
-  font-weight: 800;
+  color: var(--on-accent);
+  font-weight: var(--fw-heavy);
   font-size: 18px;
 }
 .logo-text {
   display: flex;
   flex-direction: column;
-  font-weight: 800;
+  white-space: nowrap;
+  font-weight: var(--fw-heavy);
   font-size: 19px;
   line-height: 1.1;
   letter-spacing: -0.02em;
 }
 .logo-text small {
   font-size: 11px;
-  font-weight: 600;
+  font-weight: var(--fw-medium);
   color: var(--muted);
   letter-spacing: 0.04em;
 }
@@ -270,7 +348,7 @@ textarea {
   border-radius: 50%;
   border: 1px solid var(--line-strong);
   background: var(--bg-soft);
-  font-weight: 700;
+  font-weight: var(--fw-bold);
   cursor: pointer;
 }
 .dropdown {
@@ -279,10 +357,10 @@ textarea {
   top: calc(100% + 8px);
   width: 260px;
   max-width: calc(100vw - 24px);
-  background: #fff;
+  background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  box-shadow: 0 12px 32px rgba(25, 31, 40, 0.12);
+  box-shadow: 0 12px 32px var(--shadow-md);
   padding: 6px;
   z-index: 60;
 }
@@ -327,7 +405,7 @@ textarea {
   border-top: 1px solid var(--line);
   margin-top: 4px;
   padding-top: 10px;
-  font-weight: 700;
+  font-weight: var(--fw-bold);
 }
 
 /* ---------- 메뉴 ---------- */
@@ -351,7 +429,7 @@ textarea {
   min-height: 50px;
   padding: 0 14px;
   font-size: 16px;
-  font-weight: 700;
+  font-weight: var(--fw-bold);
   color: var(--sub);
   border-bottom: 3px solid transparent;
 }
@@ -392,9 +470,9 @@ textarea {
   padding: 0 14px;
   border: 1px solid var(--line-strong);
   border-radius: 22px;
-  background: #fff;
+  background: var(--surface);
   font-size: 14px;
-  font-weight: 600;
+  font-weight: var(--fw-medium);
   color: var(--sub);
   cursor: pointer;
   white-space: nowrap;
@@ -435,23 +513,23 @@ textarea {
   border-radius: 6px;
   border: 1px solid;
   font-size: 12px;
-  font-weight: 700;
+  font-weight: var(--fw-bold);
   white-space: nowrap;
 }
 .badge-ai_generated {
-  color: #5b45c2;
-  background: #f4f1ff;
-  border-color: #dad1fb;
+  color: var(--tag-ai-generated-text);
+  background: var(--tag-ai-generated-bg);
+  border-color: var(--tag-ai-generated-line);
 }
 .badge-ai_assisted {
-  color: #1d5bc9;
-  background: #eef4ff;
-  border-color: #c9dbfb;
+  color: var(--tag-ai-assisted-text);
+  background: var(--tag-ai-assisted-bg);
+  border-color: var(--tag-ai-assisted-line);
 }
 .badge-handmade {
-  color: #7a5400;
-  background: #fff8e6;
-  border-color: #f0dca3;
+  color: var(--tag-handmade-text);
+  background: var(--tag-handmade-bg);
+  border-color: var(--tag-handmade-line);
 }
 .type-tag {
   display: inline-flex;
@@ -462,17 +540,17 @@ textarea {
   background: var(--bg-soft);
   color: var(--sub);
   font-size: 12px;
-  font-weight: 600;
+  font-weight: var(--fw-medium);
   white-space: nowrap;
 }
 .type-tag.primary {
-  background: #eef1f4;
+  background: var(--surface-sunken);
   color: var(--text);
 }
 .type-tag.primary::before {
   content: '대표';
   font-size: 10px;
-  font-weight: 800;
+  font-weight: var(--fw-heavy);
   color: var(--accent);
   margin-right: 5px;
 }
@@ -484,7 +562,7 @@ textarea {
   border-radius: 14px;
   border: 1px solid var(--line);
   font-size: 13px;
-  font-weight: 600;
+  font-weight: var(--fw-medium);
 }
 .tool-list {
   display: flex;
@@ -499,7 +577,7 @@ textarea {
   padding: 0 8px;
   border-radius: 6px;
   font-size: 12px;
-  font-weight: 700;
+  font-weight: var(--fw-bold);
 }
 .kind {
   display: inline-flex;
@@ -508,23 +586,23 @@ textarea {
   padding: 0 8px;
   border-radius: 6px;
   font-size: 12px;
-  font-weight: 700;
+  font-weight: var(--fw-bold);
 }
 .kind-propose {
   background: var(--accent-soft);
   color: var(--accent-strong);
 }
 .kind-request {
-  background: #fdeef6;
-  color: #a3266b;
+  background: var(--tag-request-bg);
+  color: var(--tag-request-text);
 }
 .status-open {
   background: var(--bg-soft);
   color: var(--sub);
 }
 .status-in_progress {
-  background: #fff2e2;
-  color: #b55400;
+  background: var(--progress-bg);
+  color: var(--progress);
 }
 .status-done {
   background: var(--accent-soft);
@@ -535,7 +613,7 @@ textarea {
   display: inline-flex;
   align-items: center;
   font-size: 13px;
-  font-weight: 800;
+  font-weight: var(--fw-heavy);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
@@ -595,7 +673,7 @@ textarea {
   min-width: 40px;
   height: 8px;
   border-radius: 4px;
-  background: #eef1f4;
+  background: var(--surface-sunken);
   overflow: hidden;
 }
 .viewbar-fill {
@@ -649,7 +727,7 @@ textarea {
 }
 .page-head h1 {
   font-size: 28px;
-  font-weight: 800;
+  font-weight: var(--fw-heavy);
   letter-spacing: -0.02em;
 }
 .page-head p {
@@ -668,7 +746,7 @@ textarea {
   align-items: center;
   gap: 4px 8px;
   font-size: 14px;
-  font-weight: 600;
+  font-weight: var(--fw-medium);
   color: var(--sub);
 }
 
@@ -678,7 +756,7 @@ textarea {
   padding: 10px 12px;
   border: 1px solid var(--line-strong);
   border-radius: 10px;
-  background: #fff;
+  background: var(--surface);
   font-size: 15px;
 }
 select.input {
@@ -727,7 +805,7 @@ textarea.input {
   align-items: center;
   gap: 8px;
   font-size: 16px;
-  font-weight: 700;
+  font-weight: var(--fw-bold);
 }
 .period-now {
   display: inline-flex;
@@ -738,11 +816,11 @@ textarea.input {
   background: var(--accent-soft);
   color: var(--accent-strong);
   font-size: 12px;
-  font-weight: 800;
+  font-weight: var(--fw-heavy);
 }
 .icon-btn.bordered {
   border: 1px solid var(--line-strong);
-  background: #fff;
+  background: var(--surface);
 }
 .icon-btn:disabled {
   opacity: 0.35;
@@ -754,7 +832,7 @@ textarea.input {
   min-height: var(--tap);
   margin-left: auto;
   font-size: 14px;
-  font-weight: 700;
+  font-weight: var(--fw-bold);
   color: var(--accent-strong);
 }
 .panel-more:hover {
@@ -772,12 +850,12 @@ textarea.input {
 .top-card {
   border: 1px solid var(--line);
   border-radius: 16px;
-  background: #fff;
+  background: var(--surface);
   min-width: 0;
 }
 .top-card.top-1 {
   border: 2px solid var(--accent);
-  background: linear-gradient(180deg, var(--accent-soft) 0, #fff 120px);
+  background: linear-gradient(180deg, var(--accent-soft) 0, var(--surface) 120px);
 }
 .top-link {
   display: flex;
@@ -796,10 +874,10 @@ textarea.input {
 }
 .rank-num {
   font-size: 44px;
-  font-weight: 900;
+  font-weight: var(--fw-heavy);
   line-height: 1;
   letter-spacing: -0.04em;
-  color: #333d4b;
+  color: var(--rank-text);
   font-variant-numeric: tabular-nums;
 }
 .top-1 .rank-num {
@@ -807,7 +885,7 @@ textarea.input {
 }
 .top-title {
   font-size: 18px;
-  font-weight: 700;
+  font-weight: var(--fw-bold);
   flex: 1;
 }
 .top-card .viewbar {
@@ -820,7 +898,7 @@ textarea.input {
   margin: 0;
   border: 1px solid var(--line);
   border-radius: 16px;
-  background: #fff;
+  background: var(--surface);
   overflow: hidden;
 }
 .rank-item + .rank-item {
@@ -842,7 +920,7 @@ textarea.input {
 }
 .rank-num-sm {
   font-size: 20px;
-  font-weight: 800;
+  font-weight: var(--fw-heavy);
   text-align: center;
   color: var(--sub);
   font-variant-numeric: tabular-nums;
@@ -854,7 +932,7 @@ textarea.input {
   min-width: 0;
 }
 .rank-title {
-  font-weight: 700;
+  font-weight: var(--fw-bold);
 }
 
 .split {
@@ -868,7 +946,7 @@ textarea.input {
   border-radius: 16px;
   padding: 18px 20px;
   min-width: 0;
-  background: #fff;
+  background: var(--surface);
 }
 .panel-head {
   display: flex;
@@ -879,7 +957,7 @@ textarea.input {
 }
 .panel-head h2 {
   font-size: 18px;
-  font-weight: 800;
+  font-weight: var(--fw-heavy);
 }
 .panel-head span {
   font-size: 13px;
@@ -909,7 +987,7 @@ textarea.input {
   flex: none;
   width: 22px;
   margin-top: 9px;
-  font-weight: 800;
+  font-weight: var(--fw-heavy);
   color: var(--sub);
   text-align: center;
   font-variant-numeric: tabular-nums;
@@ -925,7 +1003,7 @@ textarea.input {
   display: flex;
   align-items: center;
   min-height: var(--tap);
-  font-weight: 700;
+  font-weight: var(--fw-bold);
   font-size: 15px;
 }
 .mini-title:hover {
@@ -933,7 +1011,7 @@ textarea.input {
 }
 .growth {
   color: var(--up);
-  font-weight: 700;
+  font-weight: var(--fw-bold);
 }
 .type-rank {
   margin-bottom: 20px;
@@ -965,12 +1043,12 @@ textarea.input {
   border: 1px solid var(--line);
   border-radius: 14px;
   overflow: hidden;
-  background: #fff;
+  background: var(--surface);
   transition: border-color 0.15s, box-shadow 0.15s;
 }
 .work-card:hover {
   border-color: var(--line-strong);
-  box-shadow: 0 6px 18px rgba(25, 31, 40, 0.06);
+  box-shadow: 0 6px 18px var(--shadow-sm);
 }
 .work-card:hover .work-card-title {
   text-decoration: underline;
@@ -993,7 +1071,7 @@ textarea.input {
 }
 .work-card-title {
   font-size: 16px;
-  font-weight: 700;
+  font-weight: var(--fw-bold);
   display: -webkit-box;
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
@@ -1012,7 +1090,7 @@ textarea.input {
 }
 .detail-head h1 {
   font-size: 28px;
-  font-weight: 800;
+  font-weight: var(--fw-heavy);
   letter-spacing: -0.02em;
 }
 .detail-grid {
@@ -1038,17 +1116,17 @@ textarea.input {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  background: #fff;
+  background: var(--surface);
 }
 .side-title {
   font-size: 15px;
-  font-weight: 800;
+  font-weight: var(--fw-heavy);
 }
 .side-link {
   display: flex;
   align-items: center;
   min-height: var(--tap);
-  font-weight: 700;
+  font-weight: var(--fw-bold);
   color: var(--accent-strong);
 }
 .side-link:hover {
@@ -1097,8 +1175,8 @@ textarea.input {
   height: var(--tap);
   border-radius: 50%;
   border: 1px solid var(--line);
-  background: rgba(255, 255, 255, 0.95);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  background: var(--surface-glass);
+  box-shadow: 0 2px 8px var(--shadow-hard-sm);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1116,8 +1194,8 @@ textarea.input {
   bottom: 12px;
   padding: 2px 10px;
   border-radius: 12px;
-  background: rgba(25, 31, 40, 0.72);
-  color: #fff;
+  background: var(--media-chip-bg);
+  color: var(--on-inverse);
   font-size: 12px;
 }
 .gallery-thumbs {
@@ -1136,7 +1214,7 @@ textarea.input {
   border: 2px solid var(--line);
   border-radius: 8px;
   overflow: hidden;
-  background: #fff;
+  background: var(--surface);
   cursor: pointer;
 }
 .gallery-thumbs button.active {
@@ -1153,7 +1231,7 @@ textarea.input {
 }
 .section > h2 {
   font-size: 20px;
-  font-weight: 800;
+  font-weight: var(--fw-heavy);
   margin-bottom: 14px;
 }
 .section .count {
@@ -1173,7 +1251,7 @@ textarea.input {
   margin: 0;
 }
 .howmade-grid dt {
-  font-weight: 700;
+  font-weight: var(--fw-bold);
   font-size: 14px;
   color: var(--sub);
   padding-top: 3px;
@@ -1187,13 +1265,13 @@ textarea.input {
 }
 .prompts h3 {
   font-size: 15px;
-  font-weight: 800;
+  font-weight: var(--fw-heavy);
   margin-bottom: 8px;
 }
 .prompt {
   border: 1px solid var(--line);
   border-radius: 10px;
-  background: #fff;
+  background: var(--surface);
   margin-bottom: 10px;
 }
 .prompt-head {
@@ -1203,7 +1281,7 @@ textarea.input {
   padding: 0 4px 0 14px;
   border-bottom: 1px solid var(--line);
   font-size: 13px;
-  font-weight: 700;
+  font-weight: var(--fw-bold);
   color: var(--sub);
 }
 .prompt pre {
@@ -1223,13 +1301,13 @@ textarea.input {
 }
 .rating-big strong {
   font-size: 28px;
-  font-weight: 800;
+  font-weight: var(--fw-heavy);
 }
 .rated {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-weight: 600;
+  font-weight: var(--fw-medium);
   color: var(--accent-strong);
 }
 .star-input {
@@ -1299,7 +1377,7 @@ textarea.input {
   background: var(--bg-soft);
   border: 1px solid var(--line);
   font-size: 13px;
-  font-weight: 700;
+  font-weight: var(--fw-bold);
   flex: none;
 }
 .comment-form {
@@ -1321,7 +1399,7 @@ textarea.input {
 .md h2,
 .md h3 {
   margin-top: 28px;
-  font-weight: 800;
+  font-weight: var(--fw-heavy);
 }
 .md h1 {
   font-size: 24px;
@@ -1348,7 +1426,7 @@ textarea.input {
   border-radius: 5px;
 }
 .md pre {
-  background: #f4f6f8;
+  background: var(--code-bg);
   border: 1px solid var(--line);
   border-radius: 10px;
   padding: 14px 16px;
@@ -1402,7 +1480,7 @@ textarea.input {
   padding: 18px;
   border: 1px solid var(--line);
   border-radius: 14px;
-  background: #fff;
+  background: var(--surface);
 }
 .empathy-btn {
   display: flex;
@@ -1414,13 +1492,13 @@ textarea.input {
   min-height: 76px;
   border: 1px solid var(--line-strong);
   border-radius: 12px;
-  background: #fff;
+  background: var(--surface);
   cursor: pointer;
   color: var(--sub);
 }
 .empathy-btn span {
   font-size: 17px;
-  font-weight: 800;
+  font-weight: var(--fw-heavy);
   color: var(--text);
 }
 .empathy-btn small {
@@ -1428,7 +1506,7 @@ textarea.input {
 }
 .empathy-btn.on {
   border-color: var(--up);
-  background: #fff1f1;
+  background: var(--up-soft);
   color: var(--up);
 }
 .idea-body {
@@ -1442,7 +1520,7 @@ textarea.input {
   align-items: center;
   min-height: var(--tap);
   font-size: 17px;
-  font-weight: 700;
+  font-weight: var(--fw-bold);
 }
 .idea-title:hover {
   text-decoration: underline;
@@ -1453,8 +1531,8 @@ textarea.input {
 }
 .progress-note {
   font-size: 14px;
-  font-weight: 600;
-  color: #b55400;
+  font-weight: var(--fw-medium);
+  color: var(--progress);
 }
 .progress-note.done {
   color: var(--accent-strong);
@@ -1481,7 +1559,7 @@ textarea.input {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-weight: 600;
+  font-weight: var(--fw-medium);
 }
 .link-existing {
   display: flex;
@@ -1510,7 +1588,7 @@ textarea.input {
   border-bottom: 3px solid transparent;
   background: none;
   font-size: 16px;
-  font-weight: 700;
+  font-weight: var(--fw-bold);
   color: var(--sub);
   cursor: pointer;
 }
@@ -1525,7 +1603,7 @@ textarea.input {
   padding: 0 6px;
   border-radius: 10px;
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1550,7 +1628,7 @@ textarea.input {
 .lbl {
   display: block;
   font-size: 15px;
-  font-weight: 800;
+  font-weight: var(--fw-heavy);
   margin-bottom: 8px;
   padding: 0;
 }
@@ -1559,7 +1637,7 @@ textarea.input {
 }
 .req {
   font-size: 11px;
-  font-weight: 700;
+  font-weight: var(--fw-bold);
   color: var(--accent);
   margin-left: 4px;
 }
@@ -1574,7 +1652,7 @@ textarea.input {
 }
 .group-title {
   font-size: 17px;
-  font-weight: 800;
+  font-weight: var(--fw-heavy);
   margin-bottom: 16px;
 }
 .primary-pick {
@@ -1589,7 +1667,7 @@ textarea.input {
 }
 .primary-pick .hint {
   margin: 0 4px 0 0;
-  font-weight: 700;
+  font-weight: var(--fw-bold);
 }
 .radio-cards {
   display: grid;
@@ -1608,7 +1686,7 @@ textarea.input {
   padding: 14px;
   border: 1px solid var(--line-strong);
   border-radius: 12px;
-  background: #fff;
+  background: var(--surface);
   text-align: left;
   cursor: pointer;
 }
@@ -1642,7 +1720,7 @@ textarea.input {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-weight: 600;
+  font-weight: var(--fw-medium);
 }
 .file-pill .icon-btn {
   margin-left: auto;
@@ -1690,13 +1768,13 @@ textarea.input {
   left: 6px;
   bottom: 6px;
   font-size: 12px;
-  font-weight: 700;
+  font-weight: var(--fw-bold);
   border-radius: 8px;
   padding: 0 10px;
 }
 .cap-first {
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
   height: 24px;
   display: inline-flex;
   align-items: center;
@@ -1704,14 +1782,14 @@ textarea.input {
 .cap-action {
   min-height: var(--tap);
   border: 1px solid var(--line);
-  background: rgba(255, 255, 255, 0.95);
+  background: var(--surface-glass);
   cursor: pointer;
 }
 .cap-remove {
   position: absolute;
   top: 4px;
   right: 4px;
-  background: rgba(255, 255, 255, 0.95);
+  background: var(--surface-glass);
   border: 1px solid var(--line);
 }
 
@@ -1719,7 +1797,7 @@ textarea.input {
   border: 1px solid var(--line-strong);
   border-radius: 12px;
   overflow: hidden;
-  background: #fff;
+  background: var(--surface);
 }
 .md-toolbar {
   display: flex;
@@ -1745,18 +1823,18 @@ textarea.input {
   border-radius: 8px;
   background: none;
   font-size: 14px;
-  font-weight: 600;
+  font-weight: var(--fw-medium);
   color: var(--sub);
   cursor: pointer;
 }
 .md-tools button:hover {
-  background: #fff;
+  background: var(--surface);
 }
 .view-tabs {
   display: none;
 }
 .view-tabs button.active {
-  background: #fff;
+  background: var(--surface);
   color: var(--text);
   box-shadow: 0 0 0 1px var(--line);
 }
@@ -1825,7 +1903,7 @@ textarea.input {
   position: sticky;
   bottom: 0;
   padding: 12px 0;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0), #fff 30%);
+  background: linear-gradient(180deg, var(--surface-clear), var(--surface) 30%);
 }
 
 .draft-list {
@@ -1868,7 +1946,7 @@ textarea.input {
   align-items: center;
   justify-content: center;
   padding: 16px;
-  background: rgba(25, 31, 40, 0.45);
+  background: var(--scrim);
 }
 .modal {
   width: 100%;
@@ -1877,8 +1955,8 @@ textarea.input {
   overflow: auto;
   padding: 24px;
   border-radius: 16px;
-  background: #fff;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+  background: var(--surface);
+  box-shadow: 0 20px 60px var(--shadow-hard-lg);
 }
 .modal-title {
   display: flex;
@@ -1888,7 +1966,7 @@ textarea.input {
 }
 .modal-title h2 {
   font-size: 19px;
-  font-weight: 800;
+  font-weight: var(--fw-heavy);
 }
 .modal-title.warn {
   color: var(--warn-text);
@@ -1938,11 +2016,11 @@ textarea.input {
   max-width: 100%;
   padding: 12px 18px;
   border-radius: 12px;
-  background: #191f28;
-  color: #fff;
+  background: var(--inverse-bg);
+  color: var(--on-inverse);
   font-size: 14px;
-  font-weight: 600;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+  font-weight: var(--fw-medium);
+  box-shadow: 0 8px 24px var(--shadow-hard-lg);
   animation: toast-in 0.2s ease-out;
 }
 @keyframes toast-in {
@@ -2164,22 +2242,22 @@ textarea.input {
   width: min(100%, 440px);
   border: 1px solid var(--line);
   border-radius: 20px;
-  background: white;
+  background: var(--surface);
   padding: clamp(22px, 5vw, 36px);
-  box-shadow: 0 12px 36px #191f280a;
+  box-shadow: 0 12px 36px var(--shadow-xs);
   color: var(--text);
 }
 .login-card h1 { margin: 30px 0 6px; font-size: 28px; }
 .login-card p, .users-page p, .user-list small, .account-form small {
   display: block;
-  font-weight: 400;
+  font-weight: var(--fw-regular);
   font-size: 14px;
   color: var(--sub);
 }
 .login-card .login-help { margin-top: 4px; font-size: 13px; text-align: center; }
 .account-form { display: grid; gap: 18px; margin-top: 24px; }
-.account-form label { display: grid; gap: 6px; font-size: 14px; font-weight: 600; min-width: 0; }
-.account-form .input { width: 100%; min-width: 0; font-size: 16px; font-weight: 400; }
+.account-form label { display: grid; gap: 6px; font-size: 14px; font-weight: var(--fw-medium); min-width: 0; }
+.account-form .input { width: 100%; min-width: 0; font-size: 16px; font-weight: var(--fw-regular); }
 .account-form .input:read-only:not(select), .account-form select:disabled { background: var(--bg-soft); color: var(--sub); }
 .account-form p[role=alert], .users-page p[role=alert] { color: var(--danger); }
 .password-wrap { position: relative; }
@@ -2193,14 +2271,14 @@ textarea.input {
   min-width: 58px;
   min-height: 44px;
 }
-.account-dialog::backdrop { background: #191f2866; }
+.account-dialog::backdrop { background: var(--backdrop); }
 .account-options, .user-filters { display: grid; gap: 12px; grid-template-columns: 1fr 1fr; }
 .users-page { max-width: 960px; margin: auto; }
 .users-heading { display: flex; align-items: center; justify-content: space-between; }
-.users-heading small { color: var(--accent-strong); font-weight: 700; }
+.users-heading small { color: var(--accent-strong); font-weight: var(--fw-bold); }
 .user-filters { margin: 28px 0 16px; grid-template-columns: minmax(0, 1fr) auto; }
 .user-filters input { min-width: 0; }
-.user-list { margin: 10px 0; padding: 0 16px; border: 1px solid var(--line); border-radius: 16px; background: #fff; }
+.user-list { margin: 10px 0; padding: 0 16px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); }
 .user-list li:last-child { border-bottom: 0; }
 .user-list li {
   display: grid;
@@ -2216,7 +2294,7 @@ textarea.input {
   border-radius: 20px;
   padding: 3px 10px;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: var(--fw-medium);
   background: var(--accent-soft);
   color: var(--accent-strong);
 }
@@ -2235,7 +2313,7 @@ textarea.input {
   min-height: var(--tap);
   padding: 0 6px;
   color: var(--accent-strong);
-  font-weight: 700;
+  font-weight: var(--fw-bold);
 }
 .account-link a:hover { text-decoration: underline; }
 .login-card .signup-success { color: var(--accent-strong); }
@@ -2258,8 +2336,8 @@ textarea.input {
 .category-group { margin-top: 28px; }
 .category-group-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
 .category-group-head h2 { font-size: 18px; }
-.category-group-head h2 .muted { font-size: 14px; font-weight: 600; }
-.category-list { list-style: none; margin: 0; padding: 0 16px; border: 1px solid var(--line); border-radius: 16px; background: #fff; }
+.category-group-head h2 .muted { font-size: 14px; font-weight: var(--fw-medium); }
+.category-list { list-style: none; margin: 0; padding: 0 16px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); }
 .category-list li {
   display: grid;
   grid-template-columns: 28px minmax(0, 1fr) auto auto;
@@ -2269,7 +2347,7 @@ textarea.input {
   border-bottom: 1px solid var(--line);
 }
 .category-list li:last-child { border-bottom: 0; }
-.category-order { color: var(--muted); font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; }
+.category-order { color: var(--muted); font-weight: var(--fw-bold); text-align: center; font-variant-numeric: tabular-nums; }
 .category-name { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; min-width: 0; }
 .category-name code { font-size: 13px; color: var(--muted); }
 .category-hidden .category-name strong { color: var(--muted); }
@@ -2295,7 +2373,7 @@ textarea.input {
 }
 .header-search .input { padding-right: 36px; }
 .header-search .input:focus,
-.search-form .input:focus { background: #fff; }
+.search-form .input:focus { background: var(--surface); }
 .search-icon {
   position: absolute;
   left: 13px;
@@ -2334,7 +2412,7 @@ textarea.input {
 .search-page .tabs { margin-bottom: 20px; }
 .tab-count {
   font-size: 13px;
-  font-weight: 700;
+  font-weight: var(--fw-bold);
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
@@ -2346,9 +2424,9 @@ textarea.input {
 
 /* ---------- 스킬: 올리기 · 설치 ---------- */
 .badge-external {
-  color: #0f5e6e;
-  background: #eaf7f9;
-  border-color: #bfe3ea;
+  color: var(--tag-external-text);
+  background: var(--tag-external-bg);
+  border-color: var(--tag-external-line);
 }
 .skill-pick {
   display: flex;
@@ -2368,7 +2446,7 @@ textarea.input {
   padding: 14px 16px;
   border: 1px solid var(--line);
   border-radius: 12px;
-  background: #fff;
+  background: var(--surface);
 }
 .skill-card-head {
   display: flex;
@@ -2393,7 +2471,7 @@ textarea.input {
   gap: 6px;
   align-items: flex-start;
   margin: 10px 0 0;
-  color: #8a4b00;
+  color: var(--warn-text);
   font-size: 13.5px;
   line-height: 1.55;
 }
@@ -2404,9 +2482,9 @@ textarea.input {
 .zip-findings {
   margin-top: 12px;
   padding: 12px 14px;
-  border: 1px solid #f0d08a;
+  border: 1px solid var(--caution-line);
   border-radius: 10px;
-  background: #fffaf0;
+  background: var(--caution-bg);
   font-size: 13.5px;
 }
 .finding-list {
@@ -2419,26 +2497,27 @@ textarea.input {
   display: inline-flex;
   gap: 8px;
   align-items: center;
-  font-weight: 600;
+  font-weight: var(--fw-medium);
   cursor: pointer;
 }
 .cmd {
   margin: 0;
   padding: 12px 14px;
   border-radius: 10px;
-  background: #14231c;
-  color: #e3f3ea;
+  background: var(--terminal-bg);
+  color: var(--terminal-text);
   font-family: var(--mono);
   font-size: 13.5px;
   line-height: 1.6;
   white-space: pre-wrap;
-  word-break: break-all;
+  /* 명령은 띄어쓰기에서 줄을 바꾸고, 한 낱말이 칸보다 길 때만 그 안에서 끊는다 */
+  overflow-wrap: anywhere;
 }
 .install-box {
   padding: 18px 20px;
   border: 1px solid var(--line);
   border-radius: 16px;
-  background: #fff;
+  background: var(--surface);
 }
 .install-box h2 {
   margin-top: 0;
@@ -2454,7 +2533,7 @@ textarea.input {
 }
 .install-meta code {
   font-family: var(--mono);
-  font-weight: 700;
+  font-weight: var(--fw-bold);
   color: var(--text);
 }
 .install-origin {
@@ -2504,10 +2583,10 @@ textarea.input {
 .version-now {
   padding: 0 8px;
   border-radius: 6px;
-  background: var(--accent-soft, #e6f4ee);
-  color: var(--accent, #157a55);
+  background: var(--accent-soft);
+  color: var(--accent);
   font-size: 12px;
-  font-weight: 700;
+  font-weight: var(--fw-bold);
 }
 .version-new {
   margin-top: 10px;
@@ -2518,5 +2597,17 @@ textarea.input {
   }
   .install-actions .btn {
     flex: 1 1 100%;
+  }
+}
+
+/* 움직임 줄이기 설정을 따른다: 애니메이션·전환·부드러운 스크롤을 끈다 */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

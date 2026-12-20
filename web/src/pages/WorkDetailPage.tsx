@@ -6,6 +6,7 @@ import { Gallery } from '../components/Gallery';
 import { IconCheck, IconCopy, IconDownload, IconExternal, IconEye, IconStar } from '../components/Icons';
 import { InstallBox } from '../components/InstallBox';
 import { InstallCard } from '../components/InstallCard';
+import { AdminFeatureCard } from '../components/Featured';
 import { MarkdownView } from '../components/Markdown';
 import { StarInput } from '../components/StarInput';
 import { DIVISIONS, typeName } from '../data/categories';
@@ -18,6 +19,10 @@ import { avgRating } from '../lib/ranking';
 import { AdminHideCard, HiddenPostNotice, ModBanner } from '../components/Moderation';
 import NotFoundPage from './NotFoundPage';
 import { PersonLink } from '../components/PersonLink';
+import { RatingBars } from '../components/RatingBars';
+import { RelatedWorks } from '../components/RelatedWorks';
+import { TocInline, TocSide, useHeadings } from '../components/Toc';
+import { WorkInfo } from '../components/WorkInfo';
 
 export default function WorkDetailPage() {
   const { id } = useParams();
@@ -30,6 +35,8 @@ export default function WorkDetailPage() {
   useEffect(() => {
     if (exists) recordView(wid);
   }, [wid, exists, s.me]);
+
+  const headings = useHeadings('work-body', work && canSee(s, work) ? work.bodyMd : '');
 
   if (!work) return <NotFoundPage />;
   if (!canSee(s, work)) return <HiddenPostNotice kind="work" />;
@@ -79,18 +86,21 @@ export default function WorkDetailPage() {
             </div>
           )}
 
-          <section className="detail-body">
-            <MarkdownView source={work.bodyMd} />
-          </section>
-
-          {work.skill && <InstallBox work={work} />}
-
+          {/* 첫 화면에서 결과물을 먼저 보도록 캡처를 본문보다 위에 둔다 */}
           {work.images.length > 0 && (
-            <section className="section" aria-labelledby="cap-h">
+            <section className="section detail-captures" aria-labelledby="cap-h">
               <h2 id="cap-h">캡처</h2>
               <Gallery images={work.images} title={work.title} />
             </section>
           )}
+
+          <TocInline items={headings} />
+
+          <section className="detail-body" id="work-body" aria-label="소개">
+            <MarkdownView source={work.bodyMd} headingIds />
+          </section>
+
+          {work.skill && <InstallBox work={work} />}
 
           <section className="section" aria-labelledby="files-h">
             <h2 id="files-h">코드와 파일</h2>
@@ -102,6 +112,8 @@ export default function WorkDetailPage() {
           <div className="actions-mobile">
             <RatingBox work={work} />
           </div>
+
+          <RelatedWorks work={work} />
 
           <Comments target="work" targetId={work.id} />
         </div>
@@ -115,6 +127,8 @@ export default function WorkDetailPage() {
           <div className="actions-desktop">
             <RatingBox work={work} />
           </div>
+          <WorkInfo work={work} />
+          <TocSide items={headings} />
           {idea && (
             <div className="side-card">
               <h2 className="side-title">시작된 아이디어</h2>
@@ -129,6 +143,7 @@ export default function WorkDetailPage() {
               </div>
             </div>
           )}
+          <AdminFeatureCard work={work} />
           <AdminHideCard kind="work" post={work} />
         </aside>
       </div>
@@ -184,6 +199,7 @@ function RatingBox({ work }: { work: Work }) {
         <strong>{fmtAvg(avgRating(work))}</strong>
         <span className="muted">평가 {fmtNum(work.ratingCount)}개</span>
       </div>
+      <RatingBars work={work} />
       {isAuthor ? (
         <p className="muted">본인 작업물은 평가할 수 없어요.</p>
       ) : mine ? (

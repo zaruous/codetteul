@@ -46,8 +46,8 @@ function author(s: State, id: string) {
   return `${u.name} ${u.team}`;
 }
 
-export function searchWorks(s: State, words: string[]): Work[] {
-  return rank(publicWorks(s), (w) => [
+function workFields(s: State, w: Work): Fields {
+  return [
     w.title,
     [
       ...w.types.map(typeName),
@@ -59,16 +59,66 @@ export function searchWorks(s: State, words: string[]): Work[] {
       w.skill?.author ?? '',
     ].join(' '),
     `${w.bodyMd} ${w.prompts} ${w.skill?.usage ?? ''}`,
-  ], words);
+  ];
 }
 
-export function searchIdeas(s: State, words: string[]): Idea[] {
-  return rank(publicIdeas(s), (i) => [
+function ideaFields(s: State, i: Idea): Fields {
+  return [
     i.title,
     [IDEA_KINDS[i.kind].label, i.division ? DIVISIONS[i.division] : '', author(s, i.authorId)].join(' '),
     i.bodyMd,
-  ], words);
+  ];
 }
+
+export function searchWorks(s: State, words: string[]): Work[] {
+  return rank(publicWorks(s), (w) => workFields(s, w), words);
+}
+
+export function searchIdeas(s: State, words: string[]): Idea[] {
+  return rank(publicIdeas(s), (i) => ideaFields(s, i), words);
+}
+
+/* ---------- 미리보기(상단 검색창·명령 팔레트) ----------
+ * 작업물과 아이디어를 한 줄로 섞어 점수 높은 순 → 최신순으로 몇 개만 보여 준다.
+ * 규칙(단어 AND, 점수)은 위 검색과 같고, 비공개 글은 빠진다.
+ */
+export interface QuickHit {
+  kind: 'work' | 'idea';
+  id: number;
+  title: string;
+  /** 한 줄 설명: "작업물 · 유형 · 업무용", "아이디어 · 제안해요" */
+  meta: string;
+  path: string;
+}
+
+export function quickSearch(s: State, q: string, limit = 5): QuickHit[] {
+  const words = terms(q);
+  if (!words.length) return [];
+  const hits: { h: QuickHit; score: number; at: string }[] = [];
+  for (const w of publicWorks(s)) {
+    const sc = score(workFields(s, w), words);
+    if (sc) hits.push({
+      h: { kind: 'work', id: w.id, title: w.title, meta: `작업물 · ${typeName(w.primaryType)} · ${DIVISIONS[w.division]}`, path: `/works/${w.id}` },
+      score: sc,
+      at: w.createdAt,
+    });
+  }
+  for (const i of publicIdeas(s)) {
+    const sc = score(ideaFields(s, i), words);
+    if (sc) hits.push({
+      h: { kind: 'idea', id: i.id, title: i.title, meta: `아이디어 · ${IDEA_KINDS[i.kind].label}`, path: `/ideas/${i.id}` },
+      score: sc,
+      at: i.createdAt,
+    });
+  }
+  return hits
+    .sort((a, b) => b.score - a.score || b.at.localeCompare(a.at))
+    .slice(0, limit)
+    .map((r) => r.h);
+}
+
+/** 검색 화면 주소 */
+export const searchPath = (q: string) => (q.trim() ? `/search?${new URLSearchParams({ q: q.trim().slice(0, MAX_QUERY) })}` : '/search');
 
 /* ---------- 검색 결과 필터(칩) ----------
  * 주소 쿼리에 담는다: div=work|nonwork, type=<대표 유형 코드>, ai=<AI 배지|external>, skill=1

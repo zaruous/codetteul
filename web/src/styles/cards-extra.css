@@ -1,0 +1,160 @@
+/* ---------- 작업물 카드 덧붙임: 스킬 표시·댓글 수 ---------- */
+.card-skill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 8px;
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  color: var(--accent-strong);
+  background: var(--accent-soft);
+  font-size: 12px;
+  font-weight: var(--fw-bold);
+  line-height: 20px;
+}
+
+/* ---------- 스켈레톤 ---------- */
+.skel {
+  background: var(--skeleton);
+  border-radius: 6px;
+  position: relative;
+  overflow: hidden;
+}
+.skel::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, var(--skeleton-shine), transparent);
+  animation: skel-shimmer 1.4s ease-in-out infinite;
+}
+@keyframes skel-shimmer {
+  to {
+    transform: translateX(100%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .skel::after {
+    animation: none;
+    display: none;
+  }
+}
+.skel-line {
+  height: 12px;
+}
+.skel-title {
+  height: 16px;
+}
+.skel-h1 {
+  height: 26px;
+  width: 30%;
+}
+.skel-card {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--surface);
+}
+.skel-thumb {
+  aspect-ratio: 16 / 10;
+  border-radius: 0;
+}
+.skel-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px 18px;
+}
+.skel-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.skel-rows li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.skel-square {
+  width: 48px;
+  height: 48px;
+  flex: none;
+  border-radius: 10px;
+}
+.skel-rows-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.skel-page {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 32px 16px;
+}
+.skel-page-head {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 24px;
+}
+
+/* ---------- 빈 상태 ---------- */
+.empty-title {
+  margin: 0 0 6px;
+  font-size: 16px;
+  font-weight: var(--fw-bold);
+  color: var(--text);
+}
+.empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+/* ---------- 트렌딩: 지난 기간 안내 ---------- */
+.period-past-note {
+  margin: -12px 0 16px;
+  font-size: 14px;
+  color: var(--sub);
+}
+
+/* ---------- 처음 로그인 안내 띠 ---------- */
+.welcome {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 20px;
+  padding: 14px 12px 14px 18px;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--accent);
+  border-radius: 12px;
+  background: var(--accent-soft);
+}
+.welcome-body {
+  flex: 1;
+  min-width: 0;
+}
+.welcome h2 {
+  margin: 0 0 4px;
+  font-size: 16px;
+  font-weight: var(--fw-bold);
+}
+.welcome p {
+  margin: 0;
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.6;
+}
+.welcome a {
+  color: var(--accent-strong);
+  font-weight: var(--fw-bold);
+  text-decoration: underline;
+}
+.welcome-close {
+  flex: none;
+}

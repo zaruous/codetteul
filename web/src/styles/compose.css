@@ -5,7 +5,7 @@
   padding: 14px 16px;
   border: 2px solid var(--danger);
   border-radius: 12px;
-  background: #fff4f4;
+  background: var(--danger-soft);
   font-size: 14px;
 }
 .error-summary:focus-visible {
@@ -27,7 +27,7 @@
 }
 .error-summary a {
   color: var(--danger);
-  font-weight: 600;
+  font-weight: var(--fw-medium);
   text-decoration: underline;
   text-underline-offset: 2px;
 }
@@ -39,7 +39,7 @@
   margin: 6px 0 0;
   color: var(--danger);
   font-size: 14px;
-  font-weight: 600;
+  font-weight: var(--fw-medium);
 }
 .field-error svg {
   flex: none;
@@ -71,7 +71,7 @@ textarea[aria-invalid='true']:focus {
 }
 /* 숨긴 파일 입력에 초점이 오면 감싼 버튼에 표시한다 */
 .file-btn:focus-within {
-  outline: 3px solid color-mix(in srgb, var(--accent) 55%, white);
+  outline: 3px solid var(--focus-ring);
   outline-offset: 2px;
 }
 
@@ -98,4 +98,68 @@ textarea[aria-invalid='true']:focus {
 
 .leave-actions {
   margin-top: 20px;
+}
+
+/* 카드 미리보기: 넓은 화면은 폼 옆에 따라오는 칸, 좁은 화면은 올리기 버튼 위에 접어 둔다 */
+.compose-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(260px, 24vw, 320px);
+  gap: 32px;
+  align-items: start;
+}
+.card-preview-side {
+  position: sticky;
+  top: 84px;
+}
+.card-preview-title {
+  margin: 0 0 6px;
+  font-size: 15px;
+  font-weight: var(--fw-heavy);
+}
+.card-preview .card-preview-hint {
+  margin: 0 0 12px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.card-preview-frame .work-card {
+  pointer-events: none;
+}
+.card-preview-fold {
+  display: none;
+  margin: 0 0 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.card-preview-fold > summary {
+  padding: 12px 16px;
+  font-size: 15px;
+  font-weight: var(--fw-bold);
+  cursor: pointer;
+}
+.card-preview-fold[open] > summary {
+  border-bottom: 1px solid var(--line);
+}
+.card-preview-fold > .card-preview-hint,
+.card-preview-fold > .card-preview-frame {
+  margin-left: 16px;
+  margin-right: 16px;
+}
+.card-preview-fold > .card-preview-hint {
+  margin-top: 12px;
+}
+.card-preview-fold > .card-preview-frame {
+  max-width: 320px;
+  margin-bottom: 16px;
+}
+@media (max-width: 959px) {
+  .compose-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .card-preview-side {
+    display: none;
+  }
+  .card-preview-fold {
+    display: block;
+  }
 }

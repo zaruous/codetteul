@@ -1,6 +1,10 @@
 import { useEffect, useRef } from 'react';
 import { IconAlert } from './Icons';
 
+/** 움직임 줄이기 설정이면 바로 이동한다 */
+const scrollMotion = (): ScrollBehavior =>
+  window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+
 /** 입력 오류 하나. field 는 그 입력칸(또는 칸을 감싼 영역)의 id. 칸이 없는 오류(서버 실패 등)는 비운다. */
 export interface FieldErr {
   field?: string;
@@ -14,7 +18,7 @@ export function focusField(id: string) {
   const el = document.getElementById(id);
   if (!el) return;
   const target = el.matches(FOCUSABLE) ? el : el.querySelector<HTMLElement>(FOCUSABLE);
-  el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  el.scrollIntoView({ behavior: scrollMotion(), block: 'center' });
   (target ?? el).focus({ preventScroll: true });
 }
 
@@ -32,7 +36,7 @@ export function ErrorSummary({ errors, focusKey }: { errors: FieldErr[]; focusKe
   useEffect(() => {
     if (!focusKey || !ref.current) return;
     ref.current.focus({ preventScroll: true });
-    ref.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    ref.current.scrollIntoView({ behavior: scrollMotion(), block: 'start' });
   }, [focusKey]);
 
   if (!errors.length) return null;

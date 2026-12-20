@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { KindTag } from './Bits';
+import { SolvedTag } from './IdeaExtras';
 import { IconComment, IconHeart } from './Icons';
 import { canSee, commentsFor, empathyCount, ideaStatus, ideaStatusChangedAt, useAppState } from '../data/store';
 import type { Idea, IdeaStatus } from '../data/types';
@@ -67,6 +68,7 @@ function BoardCard({ idea, commentCount, work }: { idea: Idea; commentCount: num
     <li className="board-card">
       <div className="tags">
         <KindTag kind={idea.kind} />
+        <SolvedTag idea={idea} />
       </div>
       <Link to={`/ideas/${idea.id}`} className="board-card-title">
         {idea.title}

@@ -1,0 +1,185 @@
+/* 작업물 상세 추가 칸: 정보, 목차, 별점 분포, 같은 유형 작업물 */
+
+/* 오른쪽 열 칸이 많아져 화면보다 길어지면 아래가 잘리지 않게 열 안에서 스크롤 */
+@media (min-width: 960px) {
+  .detail-side {
+    max-height: calc(100vh - 100px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    /* 포커스 테두리가 잘리지 않게 */
+    padding: 4px;
+    margin: -4px;
+  }
+}
+
+/* ---------- 정보 ---------- */
+.info-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+}
+.info-row {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  gap: 8px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.info-row dt {
+  color: var(--sub);
+}
+.info-row dd {
+  margin: 0;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.info-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--accent-strong);
+  font-weight: var(--fw-medium);
+}
+.info-link:hover {
+  text-decoration: underline;
+}
+.info-link svg {
+  flex: none;
+}
+
+/* ---------- 목차 ---------- */
+.md h2[id],
+.md h3[id] {
+  scroll-margin-top: 96px;
+}
+.toc-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.toc-list a {
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  color: var(--sub);
+  font-size: 14px;
+  line-height: 1.4;
+}
+.toc-list a:hover {
+  background: var(--bg-soft);
+  color: var(--text);
+  text-decoration: underline;
+}
+.toc-list .toc-sub a {
+  padding-left: 22px;
+  font-size: 13px;
+}
+.toc-inline {
+  display: none;
+  margin-bottom: 20px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.toc-inline summary {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: var(--tap);
+  padding: 0 16px;
+  font-weight: var(--fw-bold);
+  cursor: pointer;
+}
+.toc-inline .toc-list {
+  padding: 0 8px 10px;
+}
+@media (max-width: 959px) {
+  .toc-side {
+    display: none;
+  }
+  .toc-inline {
+    display: block;
+  }
+}
+
+/* ---------- 별점 분포 ---------- */
+.rating-bars {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.rating-bar-row {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) 36px;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--sub);
+}
+.rating-bar-track {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--bg-soft);
+  box-shadow: inset 0 0 0 1px var(--line);
+  overflow: hidden;
+}
+.rating-bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--accent);
+}
+.rating-bar-count {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- 같은 유형 작업물 ---------- */
+.related-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.related-head h2 {
+  font-size: 20px;
+  font-weight: var(--fw-heavy);
+}
+.related-more {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  color: var(--accent-strong);
+  font-weight: var(--fw-bold);
+  font-size: 14px;
+}
+.related-more:hover {
+  text-decoration: underline;
+}
+.related-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
+}
+
+/* install.css: 낮은 화면에서 설치 칸이 있는 오른쪽 열은 따라 내려오지 않으므로 스크롤도 풀어 준다 */
+@media (min-width: 960px) and (max-height: 860px) {
+  .detail-side.has-install {
+    max-height: none;
+    overflow: visible;
+  }
+}
+
+/* 캡처가 본문 위(목록 맨 앞)로 올라와 위쪽 여백은 빼고 아래에 둔다 */
+.detail-main > .detail-captures {
+  margin-top: 0;
+  margin-bottom: 28px;
+}

@@ -7,6 +7,7 @@ import { WorkCard } from '../components/WorkCard';
 import { useTypes } from '../data/categories';
 import { useAppState } from '../data/store';
 import { fmtNum } from '../lib/format';
+import { useTabs } from '../lib/useTabs';
 import {
   activeFilterCount, carryFilter, filterWorks, MAX_QUERY, readFilter, searchIdeas, searchWorks, terms, workFacets, writeFilter,
   type WorkFilter,
@@ -15,6 +16,7 @@ import { IdeaItem } from './IdeaListPage';
 import '../styles/search.css';
 
 type Tab = 'work' | 'idea';
+const TAB_KEYS: Tab[] = ['work', 'idea'];
 
 export default function SearchPage() {
   const s = useAppState();
@@ -54,6 +56,7 @@ export default function SearchPage() {
     next.set('tab', t);
     setSp(next, { replace: true });
   }
+  const { tabProps, panelProps } = useTabs({ keys: TAB_KEYS, selected: tab, onSelect: pick, panel: 'single', idBase: 'search' });
 
   return (
     <div className="search-page">
@@ -73,10 +76,10 @@ export default function SearchPage() {
       {words.length > 0 && (
         <>
           <div className="tabs" role="tablist" aria-label="검색 결과 종류">
-            <button role="tab" id="tab-work" aria-controls="panel-work" aria-selected={tab === 'work'} className={'tab' + (tab === 'work' ? ' active' : '')} onClick={() => pick('work')}>
+            <button type="button" {...tabProps('work')} className={'tab' + (tab === 'work' ? ' active' : '')} onClick={() => pick('work')}>
               작업물 <span className="tab-count">{fmtNum(works.length)}</span>
             </button>
-            <button role="tab" id="tab-idea" aria-controls="panel-idea" aria-selected={tab === 'idea'} className={'tab' + (tab === 'idea' ? ' active' : '')} onClick={() => pick('idea')}>
+            <button type="button" {...tabProps('idea')} className={'tab' + (tab === 'idea' ? ' active' : '')} onClick={() => pick('idea')}>
               아이디어 <span className="tab-count">{fmtNum(ideas.length)}</span>
             </button>
           </div>
@@ -84,7 +87,7 @@ export default function SearchPage() {
             작업물 {works.length}건{nFilters > 0 && ` (필터 ${nFilters}개 적용, 전체 ${allWorks.length}건)`}, 아이디어 {ideas.length}건을 찾았어요.
           </p>
 
-          <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
+          <div {...panelProps()}>
             {tab === 'work' && allWorks.length > 0 && (
               <WorkFilters filter={filter} facets={facets} shown={works.length} total={allWorks.length} onChange={applyFilter} />
             )}

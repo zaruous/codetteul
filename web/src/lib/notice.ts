@@ -33,6 +33,15 @@ export function noticeView(s: State, n: Notice): NoticeView {
           : `재검토 결과 ${w ? '내 작업물은' : '내 아이디어는'} 비공개로 남아요. 관리자 답변을 확인해 주세요`;
     return { lead, title: post?.title ?? (n.target === 'work' ? '삭제된 작업물' : '삭제된 아이디어'), to: `/${n.target === 'work' ? 'works' : 'ideas'}/${n.targetId}` };
   }
+  if (n.kind === 'answer_accepted') {
+    const i = s.ideas.find((x) => x.id === n.targetId);
+    return { lead: `${actor} 님이 내 댓글을 해결 답변으로 골랐어요`, title: i?.title ?? '삭제된 아이디어', to: `/ideas/${n.targetId}` };
+  }
+  if (n.kind === 'idea_merged') {
+    // 내 글로 보내면 맨 위 안내 띠에서 남는 아이디어로 이어 간다
+    const mine = s.ideas.find((x) => x.id === n.targetId);
+    return { lead: '관리자가 내 아이디어를 비슷한 아이디어와 합쳤어요. 공감은 남는 글로 옮겨졌어요', title: mine?.title ?? '삭제된 아이디어', to: `/ideas/${n.targetId}` };
+  }
   const idea = s.ideas.find((x) => x.id === n.targetId);
   const title = idea?.title ?? '삭제된 아이디어';
   const whose = idea?.authorId === n.userId ? '내 아이디어' : idea?.builders.includes(n.userId) ? '만들기로 한 아이디어' : '공감한 아이디어';

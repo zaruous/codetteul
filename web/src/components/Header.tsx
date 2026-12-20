@@ -1,10 +1,13 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { reviewCount, useAppState, userById } from '../data/store';
 import { IconChevronDown, IconPlus, IconSearch } from './Icons';
+import { CommandPalette } from './CommandPalette';
+import { SearchSuggest } from './SearchSuggest';
+import { ShortcutHelp } from './ShortcutHelp';
 import { NoticeBell } from './NoticeBell';
 import { personPath } from './PersonLink';
-import { MAX_QUERY } from '../lib/search';
+import { isPaletteKey, otherDialogOpen, plainKeyOk } from '../lib/hotkeys';
 
 function useClickOutside(onOutside: () => void) {
   const ref = useRef<HTMLDivElement>(null);
@@ -32,17 +35,32 @@ export function Header({ admin, logout, openSettings }: { admin: boolean; logout
   const userRef = useClickOutside(() => setUserOpen(false));
   const { pathname } = useLocation();
   const [sp] = useSearchParams();
-  const navigate = useNavigate();
   const urlQuery = pathname === '/search' ? (sp.get('q') ?? '') : '';
   const [query, setQuery] = useState(urlQuery);
   const searchRef = useRef<HTMLInputElement>(null);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
   useEffect(() => setQuery(urlQuery), [urlQuery]);
 
-  // '/' 키로 검색창으로 이동 (입력 중일 때는 제외)
+  // 단축키: '/' 검색창으로, '?' 도움말 (입력 중·한글 조합 중 제외), Ctrl+K(⌘K) 명령 팔레트(입력 중에도)
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
-      const el = e.target as HTMLElement;
-      if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey || el.closest('input, textarea, select, [contenteditable="true"]')) return;
+      if (e.defaultPrevented) return;
+      if (isPaletteKey(e)) {
+        if (otherDialogOpen()) return;
+        e.preventDefault();
+        setHelpOpen(false);
+        setPaletteOpen((o) => !o);
+        return;
+      }
+      if ((e.key !== '/' && e.key !== '?') || !plainKeyOk(e)) return;
+      if (e.key === '?') {
+        e.preventDefault();
+        setPaletteOpen(false);
+        setHelpOpen((o) => !o);
+        return;
+      }
+      if (document.querySelector('dialog[open]')) return;
       const box = searchRef.current;
       if (!box || box.offsetParent === null) return;
       e.preventDefault();
@@ -51,12 +69,6 @@ export function Header({ admin, logout, openSettings }: { admin: boolean; logout
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
-
-  function search(e: FormEvent) {
-    e.preventDefault();
-    const q = query.trim();
-    navigate(q ? `/search?${new URLSearchParams({ q })}` : '/search');
-  }
 
   return (
     <header className="site-header">
@@ -70,13 +82,7 @@ export function Header({ admin, logout, openSettings }: { admin: boolean; logout
           </span>
         </Link>
 
-        <form className="header-search" role="search" onSubmit={search}>
-          <label htmlFor="header-q" className="sr-only">작업물·아이디어 검색</label>
-          <span className="search-icon" aria-hidden="true"><IconSearch size={18} /></span>
-          <input id="header-q" ref={searchRef} type="search" className="input" maxLength={MAX_QUERY} value={query}
-            onChange={(e) => setQuery(e.target.value)} placeholder="작업물·아이디어 검색" aria-keyshortcuts="/" enterKeyHint="search" />
-          <kbd className="search-key" aria-hidden="true">/</kbd>
-        </form>
+        <SearchSuggest query={query} setQuery={setQuery} inputRef={searchRef} />
 
         <div className="header-actions">
           <Link to="/search" className="icon-btn search-mobile" aria-label="검색">
@@ -130,6 +136,10 @@ export function Header({ admin, logout, openSettings }: { admin: boolean; logout
                   <strong>내 정보 설정</strong>
                   <span>기본 정보 및 비밀번호 변경</span>
                 </button>
+                <button role="menuitem" aria-haspopup="dialog" aria-keyshortcuts="?" onClick={() => { setUserOpen(false); setHelpOpen(true); }}>
+                  <strong>키보드 단축키</strong>
+                  <span>/ 검색, ? 도움말, 명령 팔레트</span>
+                </button>
                 {admin && (
                   <>
                     <div className="dropdown-sub dropdown-section" role="presentation">관리자</div>
@@ -159,6 +169,8 @@ export function Header({ admin, logout, openSettings }: { admin: boolean; logout
           </div>
         </div>
       </div>
+      {paletteOpen && <CommandPalette admin={admin} close={() => setPaletteOpen(false)} />}
+      {helpOpen && <ShortcutHelp close={() => setHelpOpen(false)} />}
     </header>
   );
 }

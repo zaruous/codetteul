@@ -9,6 +9,7 @@ import { fmtNum } from '../lib/format';
 import { todayDate } from '../lib/period';
 import { avgRating, computeRanking } from '../lib/ranking';
 import NotFoundPage from './NotFoundPage';
+import '../styles/cards-extra.css';
 
 type Sort = 'latest' | 'rating' | 'views';
 const SORTS: { key: Sort; label: string }[] = [
@@ -27,13 +28,16 @@ export default function WorkListPage({ division }: { division: Division }) {
   const td = type ? typeDef(type) : undefined;
   const invalidType = !!type && (!td || td.division !== division);
 
+  /** 구분·유형까지만 거른 목록. 비어 있으면 "아직 없음", 아니면 필터 결과 없음으로 나눈다. */
+  const base = useMemo(() => publicWorks(s).filter((w) => w.division === division && (!type || w.types.includes(type))), [s.works, division, type]);
+
   const list = useMemo(() => {
-    const l = publicWorks(s).filter((w) => w.division === division && (!type || w.types.includes(type)) && (!badge || w.aiBadge === badge));
+    const l = base.filter((w) => !badge || w.aiBadge === badge);
     if (sort === 'rating') l.sort((a, b) => avgRating(b) - avgRating(a) || b.ratingCount - a.ratingCount);
     else if (sort === 'views') l.sort((a, b) => b.viewsTotal - a.viewsTotal);
     else l.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
     return l;
-  }, [s.works, division, type, badge, sort]);
+  }, [base, badge, sort]);
 
   const ranking = useMemo(() => (type ? computeRanking(publicWorks(s), 'week', todayDate(), `type:${type}`).slice(0, 5) : []), [s.works, type]);
 
@@ -106,13 +110,27 @@ export default function WorkListPage({ division }: { division: Division }) {
       </div>
 
       {list.length === 0 ? (
-        <Empty>
-          조건에 맞는 작업물이 없어요.
-          <br />
-          <Link to="/new?tab=work" className="btn btn-primary" style={{ marginTop: 16 }}>
-            첫 작업물 올리기
-          </Link>
-        </Empty>
+        base.length === 0 ? (
+          <Empty>
+            <p className="empty-title">{td ? `아직 ${td.name} 작업물이 없어요.` : `아직 ${DIVISIONS[division]} 작업물이 없어요.`}</p>
+            만든 것이 있다면 처음으로 올려 보세요.
+            <div className="empty-actions">
+              <Link to="/new?tab=work" className="btn btn-primary">
+                작업물 올리기
+              </Link>
+            </div>
+          </Empty>
+        ) : (
+          <Empty>
+            <p className="empty-title">필터에 맞는 작업물이 없어요.</p>
+            {badge ? `'${AI_BADGES[badge].label}' 배지가 붙은 작업물이 아직 없어요.` : '다른 조건으로 찾아보세요.'}
+            <div className="empty-actions">
+              <button type="button" className="btn" onClick={() => setParam('badge', '')}>
+                필터 지우기
+              </button>
+            </div>
+          </Empty>
+        )
       ) : (
         <div className="work-grid">
           {list.map((w) => (

@@ -1,0 +1,51 @@
+/* 트렌딩 순위 행의 조회 흐름 작은 선 그래프 (components/Sparkline.tsx) */
+.sparkline {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  line-height: 0;
+}
+.sparkline-line {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.sparkline-area {
+  fill: var(--accent-soft);
+  stroke: none;
+}
+.sparkline-dot {
+  fill: var(--accent);
+}
+
+/* 4~10위 행: 조회 막대 왼쪽에 둔다 */
+.rank-views.with-spark {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.rank-views.with-spark .viewbar {
+  flex: 1;
+  min-width: 0;
+}
+
+/* 1~3위 카드: 순위 줄 오른쪽, 썸네일 바로 왼쪽 */
+.top-rank-row .sparkline {
+  margin-left: auto;
+}
+.top-rank-row .sparkline + .wthumb {
+  margin-left: 0;
+}
+
+/* 좁은 화면에서는 막대만 남긴다 */
+@media (max-width: 640px) {
+  .rank-views.with-spark .sparkline,
+  .top-rank-row .sparkline {
+    display: none;
+  }
+  .top-rank-row .sparkline + .wthumb {
+    margin-left: auto;
+  }
+}

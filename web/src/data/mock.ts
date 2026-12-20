@@ -1,6 +1,6 @@
 /** 시안용 더미 데이터. 서버 연결 후에는 API 응답으로 대체된다. */
 import { capture, type CaptureKind } from './captures';
-import type { AiBadge, Comment, Division, Idea, User, Work } from './types';
+import type { AiBadge, Comment, Division, Idea, RatingDist, SkillInfo, User, Work } from './types';
 
 const DAY = 86_400_000;
 const now = Date.now();
@@ -40,6 +40,7 @@ function history(seed: number, age: number, base: number, trend: number, todayBo
     }
   }
   const ratingsByDay: Record<string, [number, number]> = {};
+  const ratingDist: RatingDist = [0, 0, 0, 0, 0];
   let ratingSum = 0;
   for (let i = 0; i < ratingCount; i++) {
     const d = Math.floor(Math.pow(r(), 1.4) * (age + 1)); // 최근 쪽에 조금 더 몰리게
@@ -47,9 +48,28 @@ function history(seed: number, age: number, base: number, trend: number, todayBo
     const k = dayKeyOf(now - d * DAY);
     const [c, sum] = ratingsByDay[k] ?? [0, 0];
     ratingsByDay[k] = [c + 1, sum + score];
+    ratingDist[score - 1] += 1; // 같은 점수로 세므로 개수·합이 ratingCount·ratingSum 과 정확히 맞는다
     ratingSum += score;
   }
-  return { viewsByDay, total, ratingsByDay, ratingSum };
+  return { viewsByDay, total, ratingsByDay, ratingSum, ratingDist };
+}
+
+/**
+ * 스킬 설치 수를 만든다: 최근 age 일 동안 하루 평균 perDay 명 안팎(사람당 하루 1회 기준 숫자).
+ * 설치는 등록일부터 생기고 최근 쪽이 조금 더 많다.
+ */
+function installHistory(seed: number, age: number, perDay: number) {
+  const r = rng(seed);
+  const installsByDay: Record<string, number> = {};
+  let total = 0;
+  for (let d = 0; d <= age; d++) {
+    const n = Math.max(0, Math.round(perDay * (d < 14 ? 1.2 : 0.7) * (0.3 + r() * 1.4)));
+    if (n > 0) {
+      installsByDay[dayKeyOf(now - d * DAY)] = n;
+      total += n;
+    }
+  }
+  return { installsByDay, total };
 }
 
 export const USERS: User[] = [
@@ -86,6 +106,10 @@ interface Def {
   caps: [string, CaptureKind][];
   body: string;
   ideaId?: number;
+  /** 스킬(Claude Code 플러그인)으로도 설치할 수 있는 작업물 */
+  skill?: SkillInfo;
+  /** 스킬 설치 하루 평균(시드용) */
+  installsPerDay?: number;
 }
 
 const DEFS: Def[] = [
@@ -221,7 +245,7 @@ const DEFS: Def[] = [
   {
     title: 'GitLab MR 리뷰 요약 봇으로 리뷰 대기 시간이 절반으로 줄었어요',
     division: 'work',
-    types: ['automation', 'data-ai'],
+    types: ['automation', 'data-ai', 'work-skill'],
     badge: 'ai_generated',
     tools: ['Claude'],
     prompts: 'MR diff를 받아서 변경 요약, 위험한 변경, 리뷰어가 먼저 볼 파일 3개를 뽑아 MR 댓글로 남기는 봇을 만들어 줘.',
@@ -242,6 +266,14 @@ const DEFS: Def[] = [
       'MR이 열리면 변경 요약과 먼저 볼 파일을 댓글로 남기는 봇을 만들었어요.',
       '리뷰 대기 시간이 평균 1.8일에서 0.9일로 줄었어요.',
     ),
+    skill: {
+      plugin: 'mr-summary',
+      marketplace: 'https://codetteul.example.com/plugins/marketplace.json',
+      version: '1.2.0',
+      components: { skills: 1, commands: 1, agents: 0, hooks: false, mcp: false },
+      usage: '/mr-summary 1234\n---\n이 MR에서 리뷰어가 먼저 볼 파일 3개를 골라 줘.',
+    },
+    installsPerDay: 4,
   },
   {
     title: '쿠버네티스 리소스 낭비를 찾는 대시보드로 월 비용을 18% 아꼈어요',
@@ -418,7 +450,7 @@ const DEFS: Def[] = [
   {
     title: '코드 리뷰 체크리스트 VS Code 확장으로 반복 지적이 줄었어요',
     division: 'nonwork',
-    types: ['productivity'],
+    types: ['productivity', 'nonwork-skill'],
     badge: 'handmade',
     tools: [],
     prompts: '',
@@ -436,6 +468,14 @@ const DEFS: Def[] = [
       'MR 올리기 전에 팀 체크리스트를 확인하는 VS Code 확장이에요.',
       '반복 지적 댓글이 40% 줄었어요.',
     ),
+    skill: {
+      plugin: 'review-checklist',
+      marketplace: 'https://codetteul.example.com/plugins/marketplace.json',
+      version: '0.4.1',
+      components: { skills: 2, commands: 0, agents: 0, hooks: false, mcp: false },
+      usage: '올리기 전에 팀 리뷰 체크리스트로 이 변경을 확인해 줘.',
+    },
+    installsPerDay: 1,
   },
   {
     title: '사내 API 응답 캐시 모듈로 평균 응답 시간을 320ms에서 90ms로 줄였어요',
@@ -488,9 +528,16 @@ function buildWorks(): Work[] {
       viewsTotal: h.total,
       ratingSum: h.ratingSum,
       ratingCount: d.count,
+      ratingDist: h.ratingDist,
       ideaId: d.ideaId,
+      ...(d.skill ? { skill: d.skill, ...installSeed(id, d) } : {}),
     };
   });
+}
+
+function installSeed(id: number, d: Def): Pick<Work, 'installsTotal' | 'installsByDay'> {
+  const h = installHistory(id * 104729, d.age, d.installsPerDay ?? 1);
+  return { installsTotal: h.total, installsByDay: h.installsByDay };
 }
 
 function buildIdeas(): Idea[] {
@@ -520,6 +567,8 @@ function buildIdeas(): Idea[] {
       seedEmpathy: 18,
       empathizers: [],
       builders: [],
+      // 시안용: 이미 있는 도구를 알려 준 댓글(id 901)을 해결 답변으로 골라 둠
+      answer: { commentId: 901, at: ago(1, 2), by: 'u6' },
     },
     {
       id: 3,
@@ -571,6 +620,20 @@ function buildIdeas(): Idea[] {
       empathizers: [],
       builders: [],
     },
+    {
+      // 시안용: 1번과 같은 내용이라 관리자가 1번으로 합친 글. 시드 공감 4개는 1번의 24개 안에 이미 더해져 있다(되돌리면 1번은 20개)
+      id: 7,
+      kind: 'propose',
+      title: '회의 끝나고 할 일 정리해 주는 봇',
+      bodyMd: '회의록에서 누가 뭘 하기로 했는지 뽑아서 메신저로 알려 주면 좋겠어요.',
+      division: 'work',
+      authorId: 'u6',
+      createdAt: ago(4),
+      seedEmpathy: 4,
+      empathizers: [],
+      builders: [],
+      merge: { into: 1, at: ago(2), by: 'u7', addedEmpathizers: [], addedSeed: 4 },
+    },
   ];
 }
 
@@ -594,6 +657,17 @@ function buildComments(): Comment[] {
     c('idea', 1, 'u2', '저도 매주 회의록 정리에 30분 넘게 써요. 꼭 있었으면 해요.', 5),
     c('idea', 1, 'u3', '프로토타입 만들어 보고 있어요. 다음 주에 공유할게요.', 2),
     c('idea', 5, 'u1', '스키마에서 컬럼 이름 보고 형식 추측해 주면 좋겠네요.', 4),
+    c('idea', 2, 'u3', '저희 팀은 위키에 표로 모아 두고 있어요. 검색은 안 돼서 불편하긴 해요.', 2, 6),
+    // 시안용: 2번 아이디어의 해결 답변(id 고정 — 아이디어 2번 answer.commentId 와 맞춘다)
+    {
+      id: 901,
+      target: 'idea',
+      targetId: 2,
+      authorId: 'u4',
+      body: '이미 있어요! 인프라팀이 운영하는 API 카탈로그에 Swagger 주소를 등록하면 팀 상관없이 검색돼요. https://api-catalog.example.com',
+      createdAt: ago(2, 3),
+    },
+    c('idea', 7, 'u3', '1번 아이디어랑 거의 같은 내용 같아요.', 3),
   ];
 }
 

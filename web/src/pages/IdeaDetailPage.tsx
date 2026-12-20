@@ -10,6 +10,7 @@ import { BuildButton, EmpathyButton } from './IdeaListPage';
 import { AdminHideCard, HiddenPostNotice, ModBanner } from '../components/Moderation';
 import NotFoundPage from './NotFoundPage';
 import { PersonLink } from '../components/PersonLink';
+import { AcceptedAnswerBox, AdminMergeCard, MergedBanner, MergedFromList, SolvedTag } from '../components/IdeaExtras';
 
 export default function IdeaDetailPage() {
   const { id } = useParams();
@@ -28,10 +29,12 @@ export default function IdeaDetailPage() {
     <article className="detail">
       <Breadcrumb items={[{ label: '홈', to: '/' }, { label: '아이디어', to: '/ideas' }, ...(idea.kind === 'request' ? [{ label: '찾아요', to: '/ideas?kind=request' }] : []), { label: '아이디어' }]} />
       <ModBanner kind="idea" post={idea} />
+      <MergedBanner idea={idea} />
       <header className="detail-head">
         <div className="tags">
           <KindTag kind={idea.kind} />
           <StatusTag status={st} />
+          <SolvedTag idea={idea} />
           {idea.division && <span className="type-tag">{DIVISIONS[idea.division]}</span>}
         </div>
         <h1>{idea.title}</h1>
@@ -47,15 +50,20 @@ export default function IdeaDetailPage() {
         <div className="detail-main">
           <section className="section">
             <MarkdownView source={idea.bodyMd} />
+            <MergedFromList idea={idea} />
           </section>
+          <AcceptedAnswerBox idea={idea} />
           <Comments target="idea" targetId={idea.id} />
         </div>
 
         <aside className="detail-side">
-          <div className="side-card idea-side">
-            <EmpathyButton idea={idea} />
-            <BuildButton idea={idea} />
-          </div>
+          {/* 합쳐진 글에서는 공감·만들기를 남는 글에서 하도록 막는다 */}
+          {!idea.merge && (
+            <div className="side-card idea-side">
+              <EmpathyButton idea={idea} />
+              <BuildButton idea={idea} />
+            </div>
+          )}
 
           <div className="side-card">
             <h2 className="side-title">진행 상황</h2>
@@ -82,7 +90,7 @@ export default function IdeaDetailPage() {
             )}
           </div>
 
-          {iAmBuilder && !work && (
+          {iAmBuilder && !work && !idea.merge && (
             <div className="side-card">
               <h2 className="side-title">완성했나요?</h2>
               <Link to={`/new?tab=work&idea=${idea.id}`} className="btn btn-primary btn-block">
@@ -115,6 +123,7 @@ export default function IdeaDetailPage() {
               )}
             </div>
           )}
+          <AdminMergeCard idea={idea} />
           <AdminHideCard kind="idea" post={idea} />
         </aside>
       </div>

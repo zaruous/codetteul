@@ -6,7 +6,13 @@ import { WorkThumb } from '../components/WorkThumb';
 import { DIVISIONS, typeName, typesOf } from '../data/categories';
 import { publicWorks, useAppState, userById } from '../data/store';
 import { fmtNum, timeAgo } from '../lib/format';
+import { useTabs } from '../lib/useTabs';
 import { PersonLink } from '../components/PersonLink';
+import { WelcomeBanner } from '../components/WelcomeBanner';
+import { FeaturedSection } from '../components/Featured';
+import { Sparkline } from '../components/Sparkline';
+import { sparkRanges, sparkValues } from '../lib/sparkline';
+import '../styles/cards-extra.css';
 import {
   addDays,
   dayKey,
@@ -52,6 +58,13 @@ export default function TrendingPage() {
     setSp(next, { replace: true });
   };
   const setKind = (k: PeriodKind) => update({ period: k === 'week' ? null : k, date: null });
+  const { tabProps, panelProps } = useTabs({
+    keys: PERIODS.map((p) => p.key),
+    selected: kind,
+    onSelect: setKind,
+    panel: 'single',
+    idBase: 'period',
+  });
   const goPrev = () => update({ date: dayKey(addDays(periodStart(kind, anchor), -1)) });
   const goNext = () => {
     const n = periodEnd(kind, anchor);
@@ -63,11 +76,14 @@ export default function TrendingPage() {
   const fresh = useMemo(() => (current ? computeNew(publicWorks(s), scope) : []), [s.works, scope, current]);
 
   const top = rows.slice(0, TOP_N);
+  // 조회 흐름 작은 선 그래프: 보고 있는 기간까지 같은 종류 기간 N칸(lib/sparkline)
+  const ranges = useMemo(() => sparkRanges(kind, anchor), [kind, anchor.getTime()]);
   const maxViews = Math.max(1, ...top.map((r) => r.views));
   const title = `${scopeTitle(scope) ? scopeTitle(scope) + ' ' : ''}${info.label} 트렌딩`;
 
   return (
     <div>
+      <WelcomeBanner />
       <div className="page-head page-head-row">
         <div>
           <h1>{title}</h1>
@@ -99,7 +115,7 @@ export default function TrendingPage() {
       <div className="period-bar">
         <div className="seg period-tabs" role="tablist" aria-label="랭킹 기간">
           {PERIODS.map((p) => (
-            <button key={p.key} role="tab" aria-selected={kind === p.key} className={'chip' + (kind === p.key ? ' active' : '')} onClick={() => setKind(p.key)}>
+            <button key={p.key} type="button" {...tabProps(p.key)} className={'chip' + (kind === p.key ? ' active' : '')} onClick={() => setKind(p.key)}>
               {p.label}
             </button>
           ))}
@@ -123,24 +139,30 @@ export default function TrendingPage() {
         </div>
       </div>
 
-      {top.length === 0 ? (
-        <Empty>이 기간에는 조회나 별점을 받은 작업물이 없어요.</Empty>
-      ) : (
-        <>
-          <ol className="top3">
-            {top.slice(0, 3).map((r) => (
-              <TopCard key={r.work.id} row={r} max={maxViews} viewLabel={info.views} />
-            ))}
-          </ol>
-          {top.length > 3 && (
-            <ol className="rank-list" start={4}>
-              {top.slice(3).map((r) => (
-                <RankItem key={r.work.id} row={r} max={maxViews} viewLabel={info.views} />
+      <div {...panelProps()}>
+        {!current && <p className="period-past-note">지난 기간이라 기간이 끝난 시점의 순위예요.</p>}
+
+        {top.length === 0 ? (
+          <Empty>이 기간에는 조회나 별점을 받은 작업물이 없어요.</Empty>
+        ) : (
+          <>
+            <ol className="top3">
+              {top.slice(0, 3).map((r) => (
+                <TopCard key={r.work.id} row={r} max={maxViews} viewLabel={info.views} kind={kind} ranges={ranges} />
               ))}
             </ol>
-          )}
-        </>
-      )}
+            {top.length > 3 && (
+              <ol className="rank-list" start={4}>
+                {top.slice(3).map((r) => (
+                  <RankItem key={r.work.id} row={r} max={maxViews} viewLabel={info.views} kind={kind} ranges={ranges} />
+                ))}
+              </ol>
+            )}
+          </>
+        )}
+      </div>
+
+      {current && <FeaturedSection />}
 
       {current && (
         <div className="split">
@@ -209,7 +231,15 @@ export default function TrendingPage() {
   );
 }
 
-function TopCard({ row, max, viewLabel }: { row: RankRow; max: number; viewLabel: string }) {
+interface RowProps {
+  row: RankRow;
+  max: number;
+  viewLabel: string;
+  kind: PeriodKind;
+  ranges: [string, string][];
+}
+
+function TopCard({ row, max, viewLabel, kind, ranges }: RowProps) {
   const s = useAppState();
   const w = row.work;
   return (
@@ -220,6 +250,7 @@ function TopCard({ row, max, viewLabel }: { row: RankRow; max: number; viewLabel
             {row.rank}
           </span>
           <Delta delta={row.delta} />
+          <Sparkline values={sparkValues(w, ranges)} kind={kind} />
           <WorkThumb work={w} size={56} />
         </div>
         <h3 className="top-title">{w.title}</h3>
@@ -237,7 +268,7 @@ function TopCard({ row, max, viewLabel }: { row: RankRow; max: number; viewLabel
   );
 }
 
-function RankItem({ row, max, viewLabel }: { row: RankRow; max: number; viewLabel: string }) {
+function RankItem({ row, max, viewLabel, kind, ranges }: RowProps) {
   const s = useAppState();
   const w = row.work;
   return (
@@ -261,7 +292,8 @@ function RankItem({ row, max, viewLabel }: { row: RankRow; max: number; viewLabe
             </div>
           </div>
         </div>
-        <div className="rank-views">
+        <div className="rank-views with-spark">
+          <Sparkline values={sparkValues(w, ranges)} kind={kind} />
           <ViewBar value={row.views} max={max} label={viewLabel} />
         </div>
       </Link>
