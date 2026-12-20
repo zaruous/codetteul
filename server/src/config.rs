@@ -3,12 +3,14 @@
 //! 우선순위(아래가 위를 덮어씀):
 //!   1. <설정 폴더>/application.yml            공통 기본값 (필수)
 //!   2. <설정 폴더>/application-<프로필>.yml   환경별 값 (있으면)
-//!   3. 비밀값 환경변수(.env 포함)              JWT_SECRET, INITIAL_ADMIN_PASSWORD, SMTP_USERNAME, SMTP_PASSWORD, OAUTH_CLIENT_SECRET,
+//!   3. <설정 폴더>/application-local.yml      이 PC 에서만 쓰는 값·비밀값 (있으면, git 에 안 올림)
+//!   4. 비밀값 환경변수(.env 포함)              JWT_SECRET, INITIAL_ADMIN_PASSWORD, SMTP_USERNAME, SMTP_PASSWORD, OAUTH_CLIENT_SECRET,
 //!                                              DATABASE_PASSWORD
-//!   4. CODETTEUL_<섹션>__<키> 환경변수         예: CODETTEUL_SERVER__BIND_ADDR=0.0.0.0:8080
+//!   5. CODETTEUL_<섹션>__<키> 환경변수         예: CODETTEUL_SERVER__BIND_ADDR=0.0.0.0:8080
 //!
 //! 프로필은 CODETTEUL_PROFILE(기본 dev), 설정 폴더는 CODETTEUL_CONFIG_DIR(기본 server/config).
-//! 비밀값은 YAML 에 쓰지 않고 .env 나 환경변수로만 넣는다.
+//! 비밀값은 git 에 올라가는 application.yml·application-<프로필>.yml 에 쓰지 않는다.
+//! application-local.yml(.gitignore 됨)이나 .env·환경변수로만 넣는다.
 use figment::{
     Figment,
     providers::{Env, Format, Serialized, Yaml},
@@ -291,9 +293,11 @@ impl Config {
             ));
         }
         let profiled = dir.join(format!("application-{profile}.yml"));
+        let local = dir.join("application-local.yml");
         let mut figment = Figment::new()
             .merge(Yaml::file_exact(&base))
-            .merge(Yaml::file(&profiled));
+            .merge(Yaml::file(&profiled))
+            .merge(Yaml::file(&local));
         // 비밀값은 해석하지 않고 글자 그대로 넣는다('[', '{' 로 시작하거나 숫자뿐인 비밀번호도 안전하게).
         for (name, path) in SECRETS {
             if let Ok(value) = env::var(name) {
@@ -305,18 +309,19 @@ impl Config {
             .extract()
             .map_err(|e| e.to_string())?;
         config.validate()?;
-        println!(
-            "Profile {profile}: {}{}",
-            base.display(),
-            if profiled.is_file() { format!(" + {}", profiled.display()) } else { String::new() }
-        );
+        let extra = [&profiled, &local]
+            .into_iter()
+            .filter(|p| p.is_file())
+            .map(|p| format!(" + {}", p.display()))
+            .collect::<String>();
+        println!("Profile {profile}: {}{extra}", base.display());
         Ok(config)
     }
 
     /// 시작할 때 한 번에 검사해서, 쓰는 순간에야 터지는 설정 오류를 막는다.
     fn validate(&self) -> Result<(), String> {
         if self.auth.jwt_secret.trim().len() < 32 {
-            return Err("JWT_SECRET 을 32바이트 이상으로 설정해 주세요 (.env 또는 환경변수).".into());
+            return Err("auth.jwt_secret 을 32바이트 이상으로 설정해 주세요 (server/config/application-local.yml, 또는 JWT_SECRET 환경변수).".into());
         }
         let o = &self.auth.oauth;
         if o.enabled {

@@ -4,7 +4,7 @@ rem 서버마다 창이 하나씩 열리며, 창을 닫으면 그 서버가 꺼�
 chcp 65001 >nul
 setlocal
 
-rem 저장소 루트로 이동 (서버가 server/config 와 .env 를 루트 기준으로 읽음)
+rem 저장소 루트로 이동 (서버가 server/config 를 루트 기준으로 읽음)
 cd /d "%~dp0.."
 
 set "API_URL=http://127.0.0.1:8080/"

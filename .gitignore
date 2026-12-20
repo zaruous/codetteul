@@ -26,3 +26,6 @@ data/
 
 # 세션 인계 메모(개인용)
 CLAUDE.local.md
+
+# 이 PC 에서만 쓰는 설정·비밀값 (server/config/application-local.yml.example 참고)
+server/config/application-local.yml
