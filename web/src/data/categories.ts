@@ -56,3 +56,67 @@ export const IDEA_KIND_ORDER: IdeaKind[] = ['propose', 'request'];
 export const AI_BADGE_ORDER: AiBadge[] = ['ai_generated', 'ai_assisted', 'handmade'];
 
 export const AI_TOOLS = ['Claude', 'ChatGPT', 'GitHub Copilot', 'Cursor', 'Gemini'];
+
+/*
+ * 작업물 얼굴(캡처가 없을 때의 대체 썸네일) 색과 아이콘.
+ * 색은 두 색 그러데이션 쌍이고, 두 색 모두 흰 선 아이콘과 대비 3:1 이상이다(WCAG 1.4.11).
+ * 기본 분류는 아래 표로 고정하고, 관리자가 새로 만든 분류는 코드 해시로 팔레트에서 고른다.
+ */
+export type TypeIconKey =
+  | 'bolt' | 'box' | 'layers' | 'server' | 'chart' | 'book' | 'terminal'
+  | 'rocket' | 'gauge' | 'cap' | 'flask' | 'gamepad' | 'code';
+
+export const FACE_PALETTE: readonly (readonly [string, string])[] = [
+  ['#157a55', '#2f9e6e'], // 0 초록(브랜드)
+  ['#0f766e', '#0e9384'], // 1 청록
+  ['#2556c4', '#4f86f7'], // 2 파랑
+  ['#4338ca', '#6d70f0'], // 3 남색
+  ['#6d28d9', '#9b5de5'], // 4 보라
+  ['#b0306a', '#e0577f'], // 5 분홍
+  ['#c2410c', '#dd6b2a'], // 6 주황
+  ['#8f5207', '#c27a12'], // 7 호박
+  ['#334155', '#5b6b82'], // 8 회청
+  ['#0e7490', '#1b9bc0'], // 9 하늘
+  ['#3f6212', '#5f8a14'], // 10 올리브
+  ['#9f1239', '#d43d5c'], // 11 진홍
+];
+
+const BUILTIN_FACES: Record<string, { palette: number; icon: TypeIconKey }> = {
+  automation: { palette: 7, icon: 'bolt' },
+  module: { palette: 3, icon: 'box' },
+  library: { palette: 1, icon: 'layers' },
+  infra: { palette: 8, icon: 'server' },
+  'data-ai': { palette: 2, icon: 'chart' },
+  docs: { palette: 9, icon: 'book' },
+  'work-skill': { palette: 0, icon: 'terminal' },
+  side: { palette: 6, icon: 'rocket' },
+  productivity: { palette: 10, icon: 'gauge' },
+  study: { palette: 4, icon: 'cap' },
+  'ai-lab': { palette: 5, icon: 'flask' },
+  fun: { palette: 11, icon: 'gamepad' },
+  'nonwork-skill': { palette: 0, icon: 'terminal' },
+};
+
+/** FNV-1a 32비트. 같은 코드는 언제나 같은 값. */
+function hashCode(s: string) {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return h >>> 0;
+}
+
+export interface TypeFace {
+  from: string;
+  to: string;
+  icon: TypeIconKey;
+}
+
+/** 대표 유형 코드 → 얼굴 색·아이콘. 모르는 코드도 해시로 늘 같은 색을 준다. */
+export function typeFace(code: string): TypeFace {
+  const b = BUILTIN_FACES[code];
+  const [from, to] = FACE_PALETTE[b ? b.palette : hashCode(code) % FACE_PALETTE.length];
+  const icon: TypeIconKey = b ? b.icon : /skill$/.test(code) ? 'terminal' : 'code';
+  return { from, to, icon };
+}

@@ -1,0 +1,100 @@
+/* 검색 결과 필터 칩 (SearchPage 전용) */
+
+.search-filters {
+  margin: 0 0 20px;
+}
+.filter-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin-bottom: 12px;
+}
+.filter-result {
+  margin: 0;
+  margin-right: auto;
+  font-size: 15px;
+  color: var(--sub);
+  font-variant-numeric: tabular-nums;
+}
+.filter-result strong {
+  color: var(--text);
+}
+.filter-result:focus {
+  outline: none;
+}
+.filter-result:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--accent) 55%, white);
+}
+/* 넓은 화면에서는 칩이 늘 보이므로 접기 버튼은 숨긴다. */
+.filter-toggle {
+  display: none;
+}
+.filter-panel {
+  display: grid;
+  gap: 10px;
+}
+.filter-group {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  align-items: start;
+  gap: 8px;
+}
+.filter-label {
+  padding-top: 12px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--sub);
+}
+.filter-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.filter-chip .chip-count {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.filter-chip.active .chip-count {
+  color: var(--accent-strong);
+}
+/* 다른 필터 때문에 0건인 칩: 누를 수는 있지만 흐리게 */
+.filter-chip.zero {
+  color: var(--muted);
+  border-style: dashed;
+}
+.filter-chip:focus-visible {
+  border-radius: 22px;
+}
+
+@media (max-width: 760px) {
+  .filter-toggle {
+    display: inline-flex;
+  }
+  .filter-toggle.has-filter {
+    border-color: var(--accent);
+    color: var(--accent-strong);
+  }
+  .filter-result {
+    flex-basis: 100%;
+  }
+  .filter-panel {
+    display: none;
+    padding: 14px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--bg-soft);
+  }
+  .filter-panel.open {
+    display: grid;
+  }
+  .filter-group {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+  .filter-label {
+    padding-top: 0;
+  }
+}

@@ -1,28 +1,23 @@
 import { Link } from 'react-router-dom';
-import { displayUrl } from '../data/files';
 import { useAppState, userById } from '../data/store';
 import type { Work } from '../data/types';
 import { fmtNum, timeAgo } from '../lib/format';
 import { AiBadgeTag, RatingInline, TypeTags } from './Bits';
-import { IconEye, IconImage } from './Icons';
+import { IconEye } from './Icons';
+import { HiddenTag } from './Moderation';
+import { WorkThumb } from './WorkThumb';
 
 export function WorkCard({ work }: { work: Work }) {
   const s = useAppState();
   const author = userById(s, work.authorId);
-  const thumb = work.images[0];
   return (
     <Link to={`/works/${work.id}`} className="work-card">
       <div className="thumb">
-        {thumb ? (
-          <img src={displayUrl(thumb)} alt="" loading="lazy" />
-        ) : (
-          <span className="thumb-empty">
-            <IconImage size={28} />
-          </span>
-        )}
+        <WorkThumb work={work} variant="banner" />
       </div>
       <div className="work-card-body">
         <div className="tags">
+          <HiddenTag post={work} />
           <AiBadgeTag badge={work.aiBadge} external={work.origin === 'external'} />
           <TypeTags work={work} max={2} />
         </div>

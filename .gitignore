@@ -23,3 +23,6 @@ tools/duckdb/*.exe
 data/
 *.duckdb
 *.duckdb.wal
+
+# 세션 인계 메모(개인용)
+CLAUDE.local.md

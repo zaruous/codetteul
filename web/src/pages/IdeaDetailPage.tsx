@@ -4,10 +4,12 @@ import { Breadcrumb, KindTag, StatusTag } from '../components/Bits';
 import { Comments } from '../components/Comments';
 import { MarkdownView } from '../components/Markdown';
 import { DIVISIONS } from '../data/categories';
-import { ideaStatus, linkIdeaToWork, showToast, useAppState, userById } from '../data/store';
+import { canSee, ideaStatus, linkIdeaToWork, showToast, useAppState, userById } from '../data/store';
 import { fmtDate } from '../lib/format';
 import { BuildButton, EmpathyButton } from './IdeaListPage';
+import { AdminHideCard, HiddenPostNotice, ModBanner } from '../components/Moderation';
 import NotFoundPage from './NotFoundPage';
+import { PersonLink } from '../components/PersonLink';
 
 export default function IdeaDetailPage() {
   const { id } = useParams();
@@ -15,15 +17,17 @@ export default function IdeaDetailPage() {
   const idea = s.ideas.find((i) => i.id === Number(id));
   const [pick, setPick] = useState('');
   if (!idea) return <NotFoundPage />;
+  if (!canSee(s, idea)) return <HiddenPostNotice kind="idea" />;
 
   const st = ideaStatus(idea);
-  const work = idea.workId ? s.works.find((w) => w.id === idea.workId) : undefined;
+  const work = idea.workId ? s.works.find((w) => w.id === idea.workId && canSee(s, w)) : undefined;
   const iAmBuilder = idea.builders.includes(s.me);
   const myWorks = s.works.filter((w) => w.authorId === s.me && !w.ideaId);
 
   return (
     <article className="detail">
       <Breadcrumb items={[{ label: '홈', to: '/' }, { label: '아이디어', to: '/ideas' }, ...(idea.kind === 'request' ? [{ label: '찾아요', to: '/ideas?kind=request' }] : []), { label: '아이디어' }]} />
+      <ModBanner kind="idea" post={idea} />
       <header className="detail-head">
         <div className="tags">
           <KindTag kind={idea.kind} />
@@ -33,7 +37,7 @@ export default function IdeaDetailPage() {
         <h1>{idea.title}</h1>
         <div className="meta meta-lg">
           <span>
-            <strong>{userById(s, idea.authorId).name}</strong> {userById(s, idea.authorId).team}
+            <PersonLink id={idea.authorId} strong team />
           </span>
           <span>{fmtDate(idea.createdAt)}</span>
         </div>
@@ -69,7 +73,7 @@ export default function IdeaDetailPage() {
                     <span className="avatar-sm" aria-hidden="true">
                       {userById(s, b).name.slice(0, 1)}
                     </span>
-                    {userById(s, b).name} <span className="muted">{userById(s, b).team}</span>
+                    <PersonLink id={b} team />
                   </li>
                 ))}
               </ul>
@@ -111,6 +115,7 @@ export default function IdeaDetailPage() {
               )}
             </div>
           )}
+          <AdminHideCard kind="idea" post={idea} />
         </aside>
       </div>
     </article>

@@ -3,7 +3,7 @@ import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { Breadcrumb, Delta, Empty } from '../components/Bits';
 import { WorkCard } from '../components/WorkCard';
 import { AI_BADGE_ORDER, AI_BADGES, DIVISIONS, typeDef } from '../data/categories';
-import { useAppState } from '../data/store';
+import { publicWorks, useAppState } from '../data/store';
 import type { AiBadge, Division } from '../data/types';
 import { fmtNum } from '../lib/format';
 import { todayDate } from '../lib/period';
@@ -28,14 +28,14 @@ export default function WorkListPage({ division }: { division: Division }) {
   const invalidType = !!type && (!td || td.division !== division);
 
   const list = useMemo(() => {
-    const l = s.works.filter((w) => w.division === division && (!type || w.types.includes(type)) && (!badge || w.aiBadge === badge));
+    const l = publicWorks(s).filter((w) => w.division === division && (!type || w.types.includes(type)) && (!badge || w.aiBadge === badge));
     if (sort === 'rating') l.sort((a, b) => avgRating(b) - avgRating(a) || b.ratingCount - a.ratingCount);
     else if (sort === 'views') l.sort((a, b) => b.viewsTotal - a.viewsTotal);
     else l.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
     return l;
   }, [s.works, division, type, badge, sort]);
 
-  const ranking = useMemo(() => (type ? computeRanking(s.works, 'week', todayDate(), `type:${type}`).slice(0, 5) : []), [s.works, type]);
+  const ranking = useMemo(() => (type ? computeRanking(publicWorks(s), 'week', todayDate(), `type:${type}`).slice(0, 5) : []), [s.works, type]);
 
   if (invalidType) return <NotFoundPage />;
 

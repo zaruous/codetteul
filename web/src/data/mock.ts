@@ -507,6 +507,7 @@ function buildIdeas(): Idea[] {
       seedEmpathy: 24,
       empathizers: [],
       builders: ['u3'],
+      statusChangedAt: ago(2, 4),
     },
     {
       id: 2,
@@ -532,6 +533,7 @@ function buildIdeas(): Idea[] {
       empathizers: [],
       builders: ['u4'],
       workId: 1,
+      statusChangedAt: ago(380),
     },
     {
       id: 4,
@@ -556,6 +558,7 @@ function buildIdeas(): Idea[] {
       seedEmpathy: 9,
       empathizers: [],
       builders: ['u5', 'u6'],
+      statusChangedAt: ago(7),
     },
     {
       id: 6,

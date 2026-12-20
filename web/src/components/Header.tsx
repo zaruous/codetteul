@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { useAppState, userById } from '../data/store';
+import { reviewCount, useAppState, userById } from '../data/store';
 import { IconChevronDown, IconPlus, IconSearch } from './Icons';
+import { NoticeBell } from './NoticeBell';
+import { personPath } from './PersonLink';
 import { MAX_QUERY } from '../lib/search';
 
 function useClickOutside(onOutside: () => void) {
@@ -104,6 +106,8 @@ export function Header({ admin, logout, openSettings }: { admin: boolean; logout
             )}
           </div>
 
+          <NoticeBell />
+
           <div className="menu-anchor" ref={userRef}>
             <button className="avatar-btn" aria-haspopup="menu" aria-expanded={userOpen} aria-label={`${me.name} 메뉴`} onClick={() => setUserOpen((o) => !o)}>
               {me.name.slice(0, 1)}
@@ -114,6 +118,14 @@ export function Header({ admin, logout, openSettings }: { admin: boolean; logout
                   <strong>{me.name}</strong>
                   <span>{me.team}</span>
                 </div>
+                <Link role="menuitem" to={personPath(s.me)} onClick={() => setUserOpen(false)}>
+                  <strong>내 페이지</strong>
+                  <span>내 작업물·아이디어, 공감한 아이디어</span>
+                </Link>
+                <Link role="menuitem" to="/notifications" onClick={() => setUserOpen(false)}>
+                  <strong>알림</strong>
+                  <span>댓글, 아이디어 진행 소식</span>
+                </Link>
                 <button role="menuitem" aria-haspopup="dialog" onClick={() => { setUserOpen(false); openSettings(); }}>
                   <strong>내 정보 설정</strong>
                   <span>기본 정보 및 비밀번호 변경</span>
@@ -128,6 +140,14 @@ export function Header({ admin, logout, openSettings }: { admin: boolean; logout
                     <Link role="menuitem" to="/admin/categories" onClick={() => setUserOpen(false)}>
                       <strong>분류 관리</strong>
                       <span>유형 추가, 이름·순서 변경, 숨김</span>
+                    </Link>
+                    <Link role="menuitem" to="/admin/posts" onClick={() => setUserOpen(false)}>
+                      <strong>게시물 관리{reviewCount(s) ? ` (${reviewCount(s)})` : ''}</strong>
+                      <span>비공개 글, 재검토 요청 처리</span>
+                    </Link>
+                    <Link role="menuitem" to="/admin/trends" onClick={() => setUserOpen(false)}>
+                      <strong>인기 트렌드 내보내기</strong>
+                      <span>기간별 인기 순위를 엑셀로 받기</span>
                     </Link>
                   </>
                 )}

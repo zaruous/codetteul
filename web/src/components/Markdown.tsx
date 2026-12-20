@@ -19,10 +19,14 @@ interface EditorProps {
   value: string;
   onChange: (v: string) => void;
   placeholder?: string;
+  /** 입력 오류가 있으면 true (aria-invalid) */
+  invalid?: boolean;
+  /** 작성 칸을 설명하는 요소 id (오류 문구 등) */
+  describedBy?: string;
 }
 
 /** 마크다운 편집기 + 미리보기. 캡처를 붙여 넣거나 끌어 놓으면 이미지로 들어간다. */
-export function MarkdownEditor({ id, value, onChange, placeholder }: EditorProps) {
+export function MarkdownEditor({ id, value, onChange, placeholder, invalid, describedBy }: EditorProps) {
   const ta = useRef<HTMLTextAreaElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const [view, setView] = useState<'write' | 'preview'>('write');
@@ -144,6 +148,8 @@ export function MarkdownEditor({ id, value, onChange, placeholder }: EditorProps
             ref={ta}
             value={value}
             placeholder={placeholder}
+            aria-invalid={invalid || undefined}
+            aria-describedby={describedBy}
             onChange={(e) => onChange(e.target.value)}
             onPaste={onPaste}
             onDrop={onDrop}

@@ -4,6 +4,7 @@ import type { Origin } from '../data/types';
 import type { WorkPayload } from '../pages/ComposePage';
 import { componentsText, installCommand, loadGithub, uploadSkill } from '../lib/skill';
 import { useSettings } from '../lib/settings';
+import { describedBy, errId, FieldError } from './ErrorSummary';
 import { IconAlert, IconFile, IconX } from './Icons';
 
 const ORIGINS: { key: Origin; label: string; desc: string }[] = [
@@ -25,10 +26,13 @@ export function SkillFields({
   f,
   setF,
   defaultBody,
+  errs = {},
 }: {
   f: WorkPayload;
   setF: Dispatch<SetStateAction<WorkPayload>>;
   defaultBody: string;
+  /** 칸 id → 올리기 검사 오류 문구 (skill-zip, skill-ack, skill-repo) */
+  errs?: Record<string, string>;
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -109,7 +113,7 @@ export function SkillFields({
       </div>
 
       {f.origin === 'mine' ? (
-        <div className="form-row">
+        <div className={'form-row' + (errs['skill-zip'] ? ' invalid' : '')} id="skill-zip">
           <span className="lbl" id="skill-zip-label">
             스킬 ZIP
           </span>
@@ -153,20 +157,31 @@ export function SkillFields({
                     ))}
                   </ul>
                   <label className="check">
-                    <input type="checkbox" checked={f.skillAck} onChange={(e) => setF((p) => ({ ...p, skillAck: e.target.checked }))} />
+                    <input
+                      type="checkbox"
+                      id="skill-ack"
+                      checked={f.skillAck}
+                      aria-invalid={!!errs['skill-ack'] || undefined}
+                      aria-describedby={errs['skill-ack'] ? errId('skill-ack') : undefined}
+                      onChange={(e) => setF((p) => ({ ...p, skillAck: e.target.checked }))}
+                    />
                     확인했어요. 지워도 되는 값이거나 예시 값이에요.
                   </label>
+                  <FieldError field="skill-ack" msg={errs['skill-ack']} />
                 </div>
               )}
             </div>
           ) : (
             <div className="skill-pick">
-              <label className="btn file-btn" aria-describedby="skill-zip-label">
+              <label className="btn file-btn">
                 <IconFile size={18} /> {busy ? '검사하는 중…' : 'ZIP 파일 고르기'} <span className="muted">({skillZipMb}MB까지)</span>
                 <input
                   type="file"
                   accept=".zip,application/zip"
                   className="sr-only"
+                  aria-labelledby="skill-zip-label"
+                  aria-invalid={!!errs['skill-zip'] || undefined}
+                  aria-describedby={errs['skill-zip'] ? errId('skill-zip') : undefined}
                   disabled={busy}
                   onChange={(e) => {
                     const file = e.target.files?.[0];
@@ -185,9 +200,10 @@ export function SkillFields({
               />
             </div>
           )}
+          <FieldError field="skill-zip" msg={errs['skill-zip']} />
         </div>
       ) : (
-        <div className="form-row">
+        <div className={'form-row' + (errs['skill-repo'] ? ' invalid' : '')}>
           <label className="lbl" htmlFor="skill-repo">
             GitHub 저장소
           </label>
@@ -197,6 +213,8 @@ export function SkillFields({
               id="skill-repo"
               className="input"
               placeholder="https://github.com/owner/repo"
+              aria-invalid={!!errs['skill-repo'] || undefined}
+              aria-describedby={describedBy(errs['skill-repo'] && errId('skill-repo'))}
               value={f.skillRepo}
               onChange={(e) => setF((p) => ({ ...p, skillRepo: e.target.value }))}
               onKeyDown={(e) => {
@@ -246,6 +264,7 @@ export function SkillFields({
               )}
             </div>
           )}
+          <FieldError field="skill-repo" msg={errs['skill-repo']} />
         </div>
       )}
 

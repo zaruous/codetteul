@@ -2,16 +2,23 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Breadcrumb, Empty } from '../components/Bits';
 import { IconSearch } from '../components/Icons';
+import { WorkFilters } from '../components/FilterChips';
 import { WorkCard } from '../components/WorkCard';
+import { useTypes } from '../data/categories';
 import { useAppState } from '../data/store';
 import { fmtNum } from '../lib/format';
-import { MAX_QUERY, searchIdeas, searchWorks, terms } from '../lib/search';
+import {
+  activeFilterCount, carryFilter, filterWorks, MAX_QUERY, readFilter, searchIdeas, searchWorks, terms, workFacets, writeFilter,
+  type WorkFilter,
+} from '../lib/search';
 import { IdeaItem } from './IdeaListPage';
+import '../styles/search.css';
 
 type Tab = 'work' | 'idea';
 
 export default function SearchPage() {
   const s = useAppState();
+  useTypes(); // 유형 이름(칩)이 늦게 와도 다시 그린다
   const [sp, setSp] = useSearchParams();
   const q = sp.get('q') ?? '';
   const [text, setText] = useState(q);
@@ -21,15 +28,26 @@ export default function SearchPage() {
   useEffect(() => { if (!q) input.current?.focus(); }, [q]);
 
   const words = useMemo(() => terms(q), [q]);
-  const works = useMemo(() => searchWorks(s, words), [s, words]);
+  const allWorks = useMemo(() => searchWorks(s, words), [s, words]);
   const ideas = useMemo(() => searchIdeas(s, words), [s, words]);
-  // 탭을 고르지 않았으면 결과가 있는 쪽을 먼저 보여 준다.
-  const tab: Tab = sp.get('tab') === 'idea' || (sp.get('tab') !== 'work' && !works.length && ideas.length > 0) ? 'idea' : 'work';
+  const filter = useMemo(() => readFilter(sp), [sp]);
+  const works = useMemo(() => filterWorks(allWorks, filter), [allWorks, filter]);
+  const facets = useMemo(() => workFacets(allWorks, filter), [allWorks, filter]);
+  const nFilters = activeFilterCount(filter);
+  // 탭을 고르지 않았으면 결과가 있는 쪽을 먼저 보여 준다(필터 때문에 비었을 때는 작업물 탭에 남아 필터를 풀 수 있게).
+  const tab: Tab = sp.get('tab') === 'idea' || (sp.get('tab') !== 'work' && !allWorks.length && ideas.length > 0) ? 'idea' : 'work';
 
   function submit(e: FormEvent) {
     e.preventDefault();
     const v = text.trim();
-    setSp(v ? { q: v } : {});
+    if (!v) return setSp({});
+    // 새 검색어에서도 뜻이 있는 필터만 이어 간다.
+    const kept = carryFilter(filter, searchWorks(s, terms(v)));
+    setSp(writeFilter(new URLSearchParams({ q: v }), kept));
+  }
+  // 필터는 기록에 쌓아 뒤로 가기로 되돌릴 수 있게 한다.
+  function applyFilter(f: WorkFilter) {
+    setSp(writeFilter(sp, f));
   }
   function pick(t: Tab) {
     const next = new URLSearchParams(sp);
@@ -62,12 +80,23 @@ export default function SearchPage() {
               아이디어 <span className="tab-count">{fmtNum(ideas.length)}</span>
             </button>
           </div>
-          <p className="sr-only" aria-live="polite">작업물 {works.length}개, 아이디어 {ideas.length}개를 찾았어요.</p>
+          <p className="sr-only" aria-live="polite">
+            작업물 {works.length}건{nFilters > 0 && ` (필터 ${nFilters}개 적용, 전체 ${allWorks.length}건)`}, 아이디어 {ideas.length}건을 찾았어요.
+          </p>
 
           <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
+            {tab === 'work' && allWorks.length > 0 && (
+              <WorkFilters filter={filter} facets={facets} shown={works.length} total={allWorks.length} onChange={applyFilter} />
+            )}
             {tab === 'work' ? (
               works.length ? (
                 <div className="work-grid">{works.map((w) => <WorkCard key={w.id} work={w} />)}</div>
+              ) : allWorks.length ? (
+                <Empty>
+                  고른 조건에 맞는 작업물이 없어요. 필터를 줄여 보세요.
+                  <br />
+                  <button type="button" className="btn" style={{ marginTop: 16 }} onClick={() => applyFilter({})}>필터 지우기</button>
+                </Empty>
               ) : (
                 <Empty>
                   ‘{q}’이(가) 들어간 작업물이 없어요. 단어를 줄이거나 다른 말로 찾아보세요.

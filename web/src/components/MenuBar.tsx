@@ -54,6 +54,7 @@ export function MenuBar() {
       if (x.key === 'request') q.set('kind', 'request');
       else if (x.key) q.set('status', x.key);
       if (sort) q.set('sort', sort);
+      if (sp.get('view') === 'board') q.set('view', 'board');
       const qs = q.toString();
       return { key: x.key, label: x.label, to: `/ideas${qs ? `?${qs}` : ''}` };
     });

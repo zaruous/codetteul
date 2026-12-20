@@ -1,6 +1,8 @@
-import { useMemo, useRef, useState, type ClipboardEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type ClipboardEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Breadcrumb, Empty } from '../components/Bits';
+import { describedBy, errId, ErrorSummary, FieldError, type FieldErr } from '../components/ErrorSummary';
+import { useLeaveGuard } from '../components/LeaveGuard';
 import { IconAlert, IconFile, IconImage, IconX } from '../components/Icons';
 import { MarkdownEditor } from '../components/Markdown';
 import { SensitiveDialog } from '../components/SensitiveDialog';
@@ -12,6 +14,8 @@ import { fmtSize, timeAgo } from '../lib/format';
 import { scanSensitive, summarizeKinds, type Finding } from '../lib/sensitive';
 import { SkillFields } from '../components/SkillFields';
 import { isSkillType, publishSkill, type GithubSkill, type SkillUpload } from '../lib/skill';
+import { autosaveKey, clearAutosave, readAutosave, useAutosave, type AutosaveRecord } from '../lib/useAutosave';
+import '../styles/compose.css';
 
 type Tab = 'work' | 'idea' | 'drafts';
 const TABS: { key: Tab; label: string }[] = [
@@ -26,6 +30,8 @@ export default function ComposePage() {
   const tab = (TABS.some((t) => t.key === sp.get('tab')) ? sp.get('tab') : 'work') as Tab;
   const draftId = sp.get('draft') ?? undefined;
   const ideaParam = sp.get('idea');
+  const [dirty, setDirty] = useState(false);
+  const { guard, dialog } = useLeaveGuard(dirty);
 
   return (
     <div className="compose">
@@ -35,18 +41,117 @@ export default function ComposePage() {
       </div>
       <div className="tabs" role="tablist" aria-label="올릴 종류">
         {TABS.map((t) => (
-          <button key={t.key} role="tab" aria-selected={tab === t.key} className={'tab' + (tab === t.key ? ' active' : '')} onClick={() => setSp({ tab: t.key })}>
+          <button key={t.key} role="tab" aria-selected={tab === t.key} className={'tab' + (tab === t.key ? ' active' : '')} onClick={() => tab !== t.key && guard(() => setSp({ tab: t.key }))}>
             {t.label}
             {t.key === 'drafts' && s.drafts.length > 0 && <span className="count">{s.drafts.length}</span>}
           </button>
         ))}
       </div>
-      {tab === 'work' && <WorkForm key={`w-${draftId ?? ''}-${ideaParam ?? ''}`} draftId={draftId} ideaId={ideaParam ? Number(ideaParam) : undefined} />}
-      {tab === 'idea' && <IdeaForm key={`i-${draftId ?? ''}`} draftId={draftId} />}
+      {tab === 'work' && (
+        <WorkForm key={`w-${draftId ?? ''}-${ideaParam ?? ''}`} draftId={draftId} ideaId={ideaParam ? Number(ideaParam) : undefined} onDirty={setDirty} />
+      )}
+      {tab === 'idea' && <IdeaForm key={`i-${draftId ?? ''}`} draftId={draftId} onDirty={setDirty} />}
       {tab === 'drafts' && <DraftList onOpen={(kind, id) => setSp({ tab: kind, draft: id })} />}
+      {dialog}
     </div>
   );
 }
+
+/* ---------------- 작성 보호: 바뀜 여부·자동 임시 저장·되살리기 ---------------- */
+
+interface GuardOpts<T> {
+  kind: 'work' | 'idea';
+  /** 자동 저장 칸을 나누는 꼬리표(임시 저장 id, 아이디어에서 시작 등) */
+  slot: string;
+  f: T;
+  /** 되살릴 때: 저장된 값을 지금 폼에 채운다 */
+  restore: (payload: T) => void;
+  curDraft?: string;
+  setCurDraft: (id: string | undefined) => void;
+  /** 주소로 연 임시 저장의 마지막 저장 시각. 자동 저장이 이보다 오래되면 묻지 않는다 */
+  draftUpdatedAt?: string;
+  onDirty: (dirty: boolean) => void;
+  /** 브라우저에 남길 수 없는 값(캡처·파일)을 뺀다 */
+  strip: (v: T) => { payload: T; dropped: boolean };
+}
+
+function useComposeGuard<T>(o: GuardOpts<T>) {
+  const s = useAppState();
+  const key = autosaveKey(s.me || 'guest', o.kind, o.slot);
+  const json = JSON.stringify(o.f);
+  const [baseline, setBaseline] = useState(json);
+  const [done, setDone] = useState(false);
+  const [offer, setOffer] = useState<AutosaveRecord<T> | null>(() => {
+    const r = readAutosave<T>(key);
+    if (!r) return null;
+    if (o.draftUpdatedAt && r.savedAt <= o.draftUpdatedAt) return null;
+    if (JSON.stringify(r.payload) === JSON.stringify(o.strip(o.f).payload)) return null;
+    return r;
+  });
+
+  const dirty = !done && json !== baseline;
+  const onDirty = useRef(o.onDirty);
+  onDirty.current = o.onDirty;
+  useEffect(() => onDirty.current(dirty), [dirty]);
+  useEffect(() => () => onDirty.current(false), []);
+
+  const st = o.strip(o.f);
+  // 되살릴지 묻는 동안에는 저장된 것을 건드리지 않는다
+  const { clear } = useAutosave<T>(key, offer ? undefined : dirty ? { payload: st.payload, draftId: o.curDraft, droppedFiles: st.dropped } : null);
+
+  return {
+    offer,
+    restore: () => {
+      if (!offer) return;
+      o.restore(offer.payload);
+      if (offer.draftId) o.setCurDraft(offer.draftId);
+      setOffer(null);
+      if (offer.droppedFiles) showToast('글을 되살렸어요. 캡처와 파일은 다시 넣어 주세요');
+      else showToast('글을 되살렸어요');
+    },
+    discard: () => {
+      clearAutosave(key);
+      setOffer(null);
+    },
+    /** 임시 저장 버튼으로 저장했을 때: 지금 내용을 기준으로 삼는다 */
+    saved: () => setBaseline(json),
+    /** 등록했을 때: 경고·자동 저장을 끈다 */
+    finish: () => {
+      setDone(true);
+      onDirty.current(false);
+      clear();
+    },
+  };
+}
+
+function RestoreBanner({ offer, onRestore, onDiscard }: { offer: AutosaveRecord<unknown> | null; onRestore: () => void; onDiscard: () => void }) {
+  if (!offer) return null;
+  return (
+    <div className="autosave-banner" role="status">
+      <div>
+        <strong>이 브라우저에 자동 저장된 글이 있어요</strong>
+        <p className="muted">
+          {timeAgo(offer.savedAt)} 저장{offer.droppedFiles ? ' · 캡처와 파일은 남지 않아 다시 넣어야 해요' : ''}
+        </p>
+      </div>
+      <div className="autosave-actions">
+        <button type="button" className="btn" onClick={onDiscard}>
+          버리기
+        </button>
+        <button type="button" className="btn btn-primary" onClick={onRestore}>
+          이어 쓰기
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** 칸별 오류 문구 찾기: 칸 하나에 첫 오류만 */
+const errMap = (errs: FieldErr[]) => {
+  const m: Record<string, string> = {};
+  for (const e of errs) if (e.field && !m[e.field]) m[e.field] = e.msg;
+  return m;
+};
 
 /* ---------------- 작업물 ---------------- */
 
@@ -102,18 +207,37 @@ const emptyWork = (ideaId?: number): WorkPayload => ({
   skillAck: false,
 });
 
-function WorkForm({ draftId, ideaId }: { draftId?: string; ideaId?: number }) {
+/** 자동 저장에 남길 수 없는 값: 이 탭에서만 살아 있는 캡처(/files/…), ZIP, 스킬 ZIP 검사 결과 */
+function stripWork(p: WorkPayload): { payload: WorkPayload; dropped: boolean } {
+  const images = p.images.filter((u) => !u.startsWith('/files/'));
+  const dropped = images.length !== p.images.length || !!p.zip || !!p.skillUpload;
+  return { payload: { ...p, images, zip: null, skillUpload: null, skillAck: false }, dropped };
+}
+
+function WorkForm({ draftId, ideaId, onDirty }: { draftId?: string; ideaId?: number; onDirty: (d: boolean) => void }) {
   const s = useAppState();
   const nav = useNavigate();
   const draft = draftId ? s.drafts.find((d) => d.id === draftId && d.kind === 'work') : undefined;
   const [f, setF] = useState<WorkPayload>(() => (draft ? { ...emptyWork(), ...(draft.payload as Partial<WorkPayload>) } : emptyWork(ideaId)));
   const [curDraft, setCurDraft] = useState(draft?.id);
-  const [errors, setErrors] = useState<string[]>([]);
+  const [tried, setTried] = useState(false);
+  const [focusKey, setFocusKey] = useState(0);
+  const [serverErr, setServerErr] = useState('');
   const [findings, setFindings] = useState<Finding[] | null>(null);
   const [busy, setBusy] = useState(false);
   const isSkill = f.types.some(isSkillType);
   const external = isSkill && f.origin === 'external';
-  const errRef = useRef<HTMLDivElement>(null);
+  const g = useComposeGuard<WorkPayload>({
+    kind: 'work',
+    slot: draftId ? `.d.${draftId}` : ideaId ? `.idea.${ideaId}` : '',
+    f,
+    restore: (p) => setF({ ...emptyWork(), ...p }),
+    curDraft,
+    setCurDraft,
+    draftUpdatedAt: draft?.updatedAt,
+    onDirty,
+    strip: stripWork,
+  });
 
   const set = <K extends keyof WorkPayload>(k: K, v: WorkPayload[K]) => setF((p) => ({ ...p, [k]: v }));
 
@@ -148,25 +272,30 @@ function WorkForm({ draftId, ideaId }: { draftId?: string; ideaId?: number }) {
 
   const toggleTool = (t: string) => setF((p) => ({ ...p, aiTools: p.aiTools.includes(t) ? p.aiTools.filter((x) => x !== t) : [...p.aiTools, t] }));
 
-  const validate = () => {
-    const e: string[] = [];
-    if (!f.title.trim()) e.push('제목을 입력해 주세요.');
-    else if (f.title.trim().length < 10) e.push('제목은 무엇을 해서 어떤 결과가 났는지 10자 이상으로 적어 주세요.');
-    if (f.types.length === 0) e.push('유형을 하나 이상 골라 주세요.');
-    if (!f.primaryType) e.push('대표 유형을 골라 주세요.');
+  /** 화면 위에서 아래 순서로 */
+  const validate = (): FieldErr[] => {
+    const e: FieldErr[] = [];
+    if (!f.title.trim()) e.push({ field: 'w-title', msg: '제목을 입력해 주세요.' });
+    else if (f.title.trim().length < 10) e.push({ field: 'w-title', msg: '제목은 무엇을 해서 어떤 결과가 났는지 10자 이상으로 적어 주세요.' });
+    if (f.types.length === 0) e.push({ field: 'w-types', msg: '유형을 하나 이상 골라 주세요.' });
+    else if (!f.primaryType) e.push({ field: 'w-types', msg: '대표 유형을 골라 주세요.' });
     if (isSkill && !external) {
-      if (!f.skillUpload) e.push('스킬 ZIP을 올려 주세요.');
-      else if (f.skillUpload.findings.length > 0 && !f.skillAck) e.push('ZIP 안의 민감 정보를 확인하고 체크해 주세요.');
+      if (!f.skillUpload) e.push({ field: 'skill-zip', msg: '스킬 ZIP을 올려 주세요.' });
+      else if (f.skillUpload.findings.length > 0 && !f.skillAck) e.push({ field: 'skill-ack', msg: 'ZIP 안의 민감 정보를 확인하고 체크해 주세요.' });
     }
     if (external && !(f.skillGithub && f.skillGithub.plugins.some((p) => p.name === f.skillPick))) {
-      e.push('GitHub 저장소를 불러오고 설치할 플러그인을 골라 주세요.');
+      e.push({ field: 'skill-repo', msg: 'GitHub 저장소를 불러오고 설치할 플러그인을 골라 주세요.' });
     }
-    if (!isSkill && !f.gitlabUrl.trim() && !f.zip) e.push('저장소 링크나 ZIP 파일 중 하나는 있어야 해요.');
-    if (f.gitlabUrl.trim() && !/^https?:\/\//.test(f.gitlabUrl.trim())) e.push('저장소 링크는 http:// 또는 https:// 로 시작해야 해요.');
-    if (f.bodyMd.replace(/^#+ .*$/gm, '').trim().length < 10) e.push('본문을 조금 더 적어 주세요.');
-    if (!external && f.aiBadge !== 'handmade' && f.aiTools.length === 0 && !f.aiToolOther.trim()) e.push('사용한 AI를 골라 주세요.');
+    if (!external && f.aiBadge !== 'handmade' && f.aiTools.length === 0 && !f.aiToolOther.trim()) e.push({ field: 'w-ai', msg: '사용한 AI를 골라 주세요.' });
+    if (f.bodyMd.replace(/^#+ .*$/gm, '').trim().length < 10) e.push({ field: 'w-body', msg: '본문을 조금 더 적어 주세요.' });
+    if (!isSkill && !f.gitlabUrl.trim() && !f.zip) e.push({ field: 'w-share', msg: '저장소 링크나 ZIP 파일 중 하나는 있어야 해요.' });
+    if (f.gitlabUrl.trim() && !/^https?:\/\//.test(f.gitlabUrl.trim())) e.push({ field: 'w-gitlab', msg: '저장소 링크는 http:// 또는 https:// 로 시작해야 해요.' });
     return e;
   };
+  // 한 번 올리기를 누른 뒤에는 고치는 대로 오류가 사라진다
+  const fieldErrs = tried ? validate() : [];
+  const errors: FieldErr[] = serverErr ? [...fieldErrs, { msg: serverErr }] : fieldErrs;
+  const em = errMap(fieldErrs);
 
   const publish = async () => {
     if (busy) return;
@@ -179,8 +308,8 @@ function WorkForm({ draftId, ideaId }: { draftId?: string; ideaId?: number }) {
       try {
         await publishSkill(u.name, u.version);
       } catch (err) {
-        setErrors([`스킬을 게시하지 못했어요. ${(err as Error).message}`]);
-        requestAnimationFrame(() => errRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
+        setServerErr(`스킬을 게시하지 못했어요. ${(err as Error).message}`);
+        setFocusKey((k) => k + 1);
         return;
       } finally {
         setBusy(false);
@@ -212,15 +341,17 @@ function WorkForm({ draftId, ideaId }: { draftId?: string; ideaId?: number }) {
       skill,
     });
     if (curDraft) deleteDraft(curDraft);
+    g.finish();
     showToast('작업물을 올렸어요');
     nav(`/works/${id}`);
   };
 
   const submit = () => {
     const e = validate();
-    setErrors(e);
+    setTried(true);
+    setServerErr('');
     if (e.length) {
-      requestAnimationFrame(() => errRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
+      setFocusKey((k) => k + 1);
       return;
     }
     if (live.length) {
@@ -233,11 +364,14 @@ function WorkForm({ draftId, ideaId }: { draftId?: string; ideaId?: number }) {
   const onSaveDraft = () => {
     const id = saveDraft({ id: curDraft, kind: 'work', title: f.title.trim() || '제목 없는 작업물', payload: f });
     setCurDraft(id);
+    g.saved();
     showToast('임시 저장했어요');
   };
 
   return (
     <form className="compose-form" onSubmit={(e) => e.preventDefault()} noValidate>
+      <RestoreBanner offer={g.offer} onRestore={g.restore} onDiscard={g.discard} />
+      <ErrorSummary errors={errors} focusKey={focusKey} />
       {fromIdea && (
         <p className="from-idea">
           아이디어 <strong>{fromIdea.title}</strong>에서 시작한 작업물이에요. 올리면 아이디어가 "완성"으로 바뀌어요.
@@ -253,12 +387,14 @@ function WorkForm({ draftId, ideaId }: { draftId?: string; ideaId?: number }) {
         <input
           id="w-title"
           className="input"
-          aria-describedby="w-title-hint"
+          aria-describedby={describedBy('w-title-hint', em['w-title'] && errId('w-title'))}
+          aria-invalid={!!em['w-title'] || undefined}
           placeholder="예: 배포 체크리스트를 자동화해서 준비 시간을 40분에서 5분으로 줄였어요"
           value={f.title}
           maxLength={120}
           onChange={(e) => set('title', e.target.value)}
         />
+        <FieldError field="w-title" msg={em['w-title']} />
       </div>
 
       <fieldset className="form-row">
@@ -274,7 +410,7 @@ function WorkForm({ draftId, ideaId }: { draftId?: string; ideaId?: number }) {
         </div>
       </fieldset>
 
-      <fieldset className="form-row">
+      <fieldset className={'form-row' + (em['w-types'] ? ' invalid' : '')} id="w-types" aria-describedby={em['w-types'] ? errId('w-types') : undefined}>
         <legend className="lbl">
           유형 <span className="req">필수</span>
         </legend>
@@ -309,9 +445,10 @@ function WorkForm({ draftId, ideaId }: { draftId?: string; ideaId?: number }) {
             ))}
           </div>
         )}
+        <FieldError field="w-types" msg={em['w-types']} />
       </fieldset>
 
-      {isSkill && <SkillFields f={f} setF={setF} defaultBody={emptyWork().bodyMd} />}
+      {isSkill && <SkillFields f={f} setF={setF} defaultBody={emptyWork().bodyMd} errs={em} />}
 
       {!external && (
       <>
@@ -335,7 +472,7 @@ function WorkForm({ draftId, ideaId }: { draftId?: string; ideaId?: number }) {
           <p className="muted">직접 제작을 골랐어요. AI 관련 항목은 비워 둬요.</p>
         ) : (
           <>
-            <fieldset className="form-row">
+            <fieldset className={'form-row' + (em['w-ai'] ? ' invalid' : '')} id="w-ai" aria-describedby={em['w-ai'] ? errId('w-ai') : undefined}>
               <legend className="lbl">사용한 AI</legend>
               <div className="seg">
                 {AI_TOOLS.map((t) => (
@@ -345,6 +482,7 @@ function WorkForm({ draftId, ideaId }: { draftId?: string; ideaId?: number }) {
                 ))}
               </div>
               <input className="input mt8" placeholder="다른 도구가 있다면 쉼표로 적어 주세요" value={f.aiToolOther} onChange={(e) => set('aiToolOther', e.target.value)} aria-label="그 밖의 AI 도구" />
+              <FieldError field="w-ai" msg={em['w-ai']} />
             </fieldset>
 
             <div className="form-row">
@@ -364,7 +502,8 @@ function WorkForm({ draftId, ideaId }: { draftId?: string; ideaId?: number }) {
         <label className="lbl" htmlFor="w-body">
           본문 <span className="req">필수</span>
         </label>
-        <MarkdownEditor id="w-body" value={f.bodyMd} onChange={(v) => set('bodyMd', v)} />
+        <MarkdownEditor id="w-body" value={f.bodyMd} onChange={(v) => set('bodyMd', v)} invalid={!!em['w-body']} describedBy={em['w-body'] ? errId('w-body') : undefined} />
+        <FieldError field="w-body" msg={em['w-body']} />
       </div>
 
       <div className="form-row">
@@ -375,7 +514,7 @@ function WorkForm({ draftId, ideaId }: { draftId?: string; ideaId?: number }) {
         <CaptureZone images={f.images} onChange={(v) => set('images', v)} />
       </div>
 
-      <section className="form-group" aria-labelledby="share-legend">
+      <section className={'form-group' + (em['w-share'] ? ' invalid' : '')} id="w-share" aria-labelledby="share-legend" aria-describedby={em['w-share'] ? errId('w-share') : undefined}>
         <h2 id="share-legend" className="group-title">
           코드와 파일 {isSkill ? <span className="muted">선택</span> : <span className="req">둘 중 하나 필수</span>}
         </h2>
@@ -384,7 +523,12 @@ function WorkForm({ draftId, ideaId }: { draftId?: string; ideaId?: number }) {
             저장소 링크
           </label>
           <p className="hint">GitLab이나 GitHub 저장소 주소를 적어 주세요.</p>
-          <input id="w-gitlab" className="input" type="url" inputMode="url" placeholder="https://gitlab.example.com/그룹/프로젝트" value={f.gitlabUrl} onChange={(e) => set('gitlabUrl', e.target.value)} />
+          <input id="w-gitlab" className="input" type="url" inputMode="url" placeholder="https://gitlab.example.com/그룹/프로젝트" value={f.gitlabUrl}
+            aria-invalid={!!(em['w-gitlab'] || em['w-share']) || undefined}
+            aria-describedby={describedBy(em['w-gitlab'] && errId('w-gitlab'), em['w-share'] && errId('w-share'))}
+            onChange={(e) => set('gitlabUrl', e.target.value)}
+          />
+          <FieldError field="w-gitlab" msg={em['w-gitlab']} />
         </div>
         {!isSkill && (
         <div className="form-row">
@@ -418,20 +562,12 @@ function WorkForm({ draftId, ideaId }: { draftId?: string; ideaId?: number }) {
           )}
         </div>
         )}
+        <div className="group-error">
+          <FieldError field="w-share" msg={em['w-share']} />
+        </div>
       </section>
 
       <LiveWarning findings={live} />
-
-      {errors.length > 0 && (
-        <div className="error-box" role="alert" ref={errRef}>
-          <strong>확인해 주세요</strong>
-          <ul>
-            {errors.map((e) => (
-              <li key={e}>{e}</li>
-            ))}
-          </ul>
-        </div>
-      )}
 
       <div className="form-actions sticky-actions">
         <button type="button" className="btn" onClick={onSaveDraft}>
@@ -456,7 +592,7 @@ function WorkForm({ draftId, ideaId }: { draftId?: string; ideaId?: number }) {
   );
 }
 
-function CaptureZone({ images, onChange }: { images: string[]; onChange: (v: string[]) => void }) {
+export function CaptureZone({ images, onChange }: { images: string[]; onChange: (v: string[]) => void }) {
   const add = async (files: File[]) => {
     const imgs = files.filter((f) => f.type.startsWith('image/'));
     if (!imgs.length) return showToast('이미지가 없어요. 캡처를 복사한 뒤 붙여 넣어 주세요');
@@ -530,7 +666,7 @@ function CaptureZone({ images, onChange }: { images: string[]; onChange: (v: str
   );
 }
 
-function LiveWarning({ findings }: { findings: Finding[] }) {
+export function LiveWarning({ findings }: { findings: Finding[] }) {
   if (!findings.length) return null;
   return (
     <div className="warn-banner" role="status">
@@ -554,15 +690,38 @@ interface IdeaPayload {
   bodyMd: string;
 }
 
-function IdeaForm({ draftId }: { draftId?: string }) {
+const keepAll = <T,>(v: T) => ({ payload: v, dropped: false });
+
+function IdeaForm({ draftId, onDirty }: { draftId?: string; onDirty: (d: boolean) => void }) {
   const s = useAppState();
   const nav = useNavigate();
   const draft = draftId ? s.drafts.find((d) => d.id === draftId && d.kind === 'idea') : undefined;
   // 종류가 없던 이전 임시 저장은 '제안해요'로 연다.
   const [f, setF] = useState<IdeaPayload>(() => ({ kind: 'propose', title: '', division: '', bodyMd: '', ...(draft?.payload as Partial<IdeaPayload> | undefined) }));
   const [curDraft, setCurDraft] = useState(draft?.id);
-  const [errors, setErrors] = useState<string[]>([]);
+  const [tried, setTried] = useState(false);
+  const [focusKey, setFocusKey] = useState(0);
   const [findings, setFindings] = useState<Finding[] | null>(null);
+  const g = useComposeGuard<IdeaPayload>({
+    kind: 'idea',
+    slot: draftId ? `.d.${draftId}` : '',
+    f,
+    restore: (p) => setF((cur) => ({ ...cur, ...p })),
+    curDraft,
+    setCurDraft,
+    draftUpdatedAt: draft?.updatedAt,
+    onDirty,
+    strip: keepAll,
+  });
+
+  const validate = (): FieldErr[] => {
+    const e: FieldErr[] = [];
+    if (f.title.trim().length < 5) e.push({ field: 'i-title', msg: '제목을 5자 이상 적어 주세요.' });
+    if (f.bodyMd.trim().length < 10) e.push({ field: 'i-body', msg: '어떤 문제를 풀고 싶은지 본문에 조금 더 적어 주세요.' });
+    return e;
+  };
+  const errors = tried ? validate() : [];
+  const em = errMap(errors);
 
   const live = useMemo(
     () =>
@@ -576,22 +735,23 @@ function IdeaForm({ draftId }: { draftId?: string }) {
   const publish = () => {
     const id = createIdea({ kind: f.kind, title: f.title.trim(), bodyMd: f.bodyMd, division: f.division || undefined });
     if (curDraft) deleteDraft(curDraft);
+    g.finish();
     showToast('아이디어를 올렸어요');
     nav(`/ideas/${id}`);
   };
 
   const submit = () => {
-    const e: string[] = [];
-    if (f.title.trim().length < 5) e.push('제목을 5자 이상 적어 주세요.');
-    if (f.bodyMd.trim().length < 10) e.push('어떤 문제를 풀고 싶은지 본문에 조금 더 적어 주세요.');
-    setErrors(e);
-    if (e.length) return;
+    const e = validate();
+    setTried(true);
+    if (e.length) return setFocusKey((k) => k + 1);
     if (live.length) return setFindings(live);
     publish();
   };
 
   return (
     <form className="compose-form" onSubmit={(e) => e.preventDefault()} noValidate>
+      <RestoreBanner offer={g.offer} onRestore={g.restore} onDiscard={g.discard} />
+      <ErrorSummary errors={errors} focusKey={focusKey} />
       <fieldset className="form-row">
         <legend className="lbl">
           종류 <span className="req">필수</span>
@@ -609,7 +769,13 @@ function IdeaForm({ draftId }: { draftId?: string }) {
         <label className="lbl" htmlFor="i-title">
           제목 <span className="req">필수</span>
         </label>
-        <input id="i-title" className="input" placeholder={f.kind === 'request' ? '예: 회의록을 액션 아이템으로 바꿔 주는 기능을 구현해 주세요' : '예: 회의록을 액션 아이템으로 바꿔 주는 도구'} value={f.title} maxLength={100} onChange={(e) => setF({ ...f, title: e.target.value })} />
+        <input id="i-title" className="input" placeholder={f.kind === 'request' ? '예: 회의록을 액션 아이템으로 바꿔 주는 기능을 구현해 주세요' : '예: 회의록을 액션 아이템으로 바꿔 주는 도구'} value={f.title}
+          maxLength={100}
+          aria-invalid={!!em['i-title'] || undefined}
+          aria-describedby={em['i-title'] ? errId('i-title') : undefined}
+          onChange={(e) => setF({ ...f, title: e.target.value })}
+        />
+        <FieldError field="i-title" msg={em['i-title']} />
       </div>
       <fieldset className="form-row">
         <legend className="lbl">
@@ -628,26 +794,18 @@ function IdeaForm({ draftId }: { draftId?: string }) {
           본문 <span className="req">필수</span>
         </label>
         <p className="hint">{f.kind === 'request' ? '무엇이 필요한지, 지금 어떻게 하고 있는지, 어떻게 동작하면 좋겠는지 적어 주세요.' : '어떤 불편이 있는지, 무엇이 있으면 좋겠는지 적어 주세요.'}</p>
-        <MarkdownEditor id="i-body" value={f.bodyMd} onChange={(v) => setF({ ...f, bodyMd: v })} />
+        <MarkdownEditor id="i-body" value={f.bodyMd} onChange={(v) => setF({ ...f, bodyMd: v })} invalid={!!em['i-body']} describedBy={em['i-body'] ? errId('i-body') : undefined} />
+        <FieldError field="i-body" msg={em['i-body']} />
       </div>
 
       <LiveWarning findings={live} />
-      {errors.length > 0 && (
-        <div className="error-box" role="alert">
-          <strong>확인해 주세요</strong>
-          <ul>
-            {errors.map((e) => (
-              <li key={e}>{e}</li>
-            ))}
-          </ul>
-        </div>
-      )}
       <div className="form-actions sticky-actions">
         <button
           type="button"
           className="btn"
           onClick={() => {
             setCurDraft(saveDraft({ id: curDraft, kind: 'idea', title: f.title.trim() || '제목 없는 아이디어', payload: f }));
+            g.saved();
             showToast('임시 저장했어요');
           }}
         >

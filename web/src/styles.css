@@ -9,17 +9,18 @@
   --line-strong: #d1d6db;
   --text: #191f28;
   --sub: #4e5968;
-  --muted: #8b95a1;
+  /* 흐린 글자: 흰 바탕 5.25:1, 가장 어두운 옅은 바탕(#eef1f4)에서도 4.6:1 (WCAG AA 4.5:1) */
+  --muted: #636d7a;
   --accent: #157a55;
   --accent-strong: #0f6345;
   --accent-soft: #eaf6f0;
-  --up: #e5484d;
-  --down: #3b6fd8;
+  --up: #cf3238;
+  --down: #3567cf;
   --star: #f5a524;
   --warn-bg: #fff6e8;
   --warn-line: #ffd59e;
   --warn-text: #8a4b00;
-  --danger: #d6343a;
+  --danger: #c92f35;
   /* 뜰 바탕: 아주 옅은 초록빛 회색 + 점 격자 + 새싹과 </> 무늬 */
   --page: #f5f8f6;
   --garden-dots: radial-gradient(circle, rgba(21, 122, 85, 0.11) 1.2px, transparent 1.7px);
@@ -27,7 +28,8 @@
   --garden-glow: radial-gradient(ellipse 90% 420px at 50% 0, rgba(21, 122, 85, 0.07), transparent 75%);
   --radius: 12px;
   --tap: 44px;
-  --font: Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', '맑은 고딕', 'Noto Sans KR', sans-serif;
+  /* 'Pretendard Variable' 은 main.tsx 에서 불러오는 동적 서브셋(빌드에 포함, font-display: swap) */
+  --font: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', '맑은 고딕', 'Noto Sans KR', sans-serif;
   --mono: 'D2Coding', 'JetBrains Mono', Consolas, 'SFMono-Regular', monospace;
 }
 
@@ -332,7 +334,8 @@ textarea {
 
 .menubar {
   border-bottom: 1px solid var(--line);
-  background: #fff;
+  /* 메뉴 줄: 흰 상단 바·무늬 있는 본문과 구분되는 아주 옅은 민트빛. 메뉴 글자(--sub) 대비 6.4:1 이상 */
+  background: linear-gradient(90deg, #eef6f1 0%, #f6faf7 55%, #f0f5f7 100%);
 }
 .menu-l1 {
   display: flex;
@@ -981,13 +984,6 @@ textarea.input {
   width: 100%;
   height: 100%;
   object-fit: cover;
-}
-.thumb-empty {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 100%;
-  color: var(--line-strong);
 }
 .work-card-body {
   display: flex;
@@ -1818,19 +1814,6 @@ textarea.input {
 }
 .warn-banner p {
   font-size: 14px;
-}
-.error-box {
-  padding: 14px 16px;
-  margin-bottom: 16px;
-  border: 1px solid #f6c3c5;
-  border-radius: 12px;
-  background: #fff4f4;
-  color: #a1262b;
-  font-size: 14px;
-}
-.error-box ul {
-  margin: 6px 0 0;
-  padding-left: 20px;
 }
 .form-actions {
   display: flex;

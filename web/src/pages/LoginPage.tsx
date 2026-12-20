@@ -1,12 +1,16 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { api, type Account } from '../lib/api';
+import { api, oauthStartUrl, type Account } from '../lib/api';
+import { useSettings } from '../lib/settings';
+import '../styles/auth.css';
 
 export default function LoginPage({ onLogin }: { onLogin: (user: Account) => void }) {
   const { state } = useLocation();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [visible, setVisible] = useState(false);
+  const { oauthLabel } = useSettings();
+  const from = typeof state?.from === 'string' && /^\/(?![\/\\])/.test(state.from) ? state.from : '/';
 
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -32,6 +36,16 @@ export default function LoginPage({ onLogin }: { onLogin: (user: Account) => voi
         <h1>로그인</h1>
         {state?.registered ? <p role="status" className="signup-success">회원가입이 완료됐어요. 새 계정으로 로그인해 주세요.</p> :
           <p>동료들이 AI와 함께 만든 작업물을 만나보세요.</p>}
+        {oauthLabel && (
+          <>
+            <a className="btn btn-primary btn-block oauth-login" href={oauthStartUrl(from)}>
+              {oauthLabel}
+            </a>
+            <div className="auth-divider" role="separator">
+              <span>또는 아이디와 비밀번호로</span>
+            </div>
+          </>
+        )}
         <form className="account-form" onSubmit={submit}>
           <label>아이디<input className="input" name="login" defaultValue={state?.registered ?? ''} autoComplete="username" autoCapitalize="none" required maxLength={40} /></label>
           <label>비밀번호
@@ -41,7 +55,7 @@ export default function LoginPage({ onLogin }: { onLogin: (user: Account) => voi
             </span>
           </label>
           {error && <p role="alert">{error}</p>}
-          <button className="btn btn-primary" disabled={busy}>{busy ? '로그인 중…' : '로그인'}</button>
+          <button className={oauthLabel ? 'btn' : 'btn btn-primary'} disabled={busy}>{busy ? '로그인 중…' : '로그인'}</button>
         </form>
         <p className="account-link">아직 계정이 없으신가요? <Link to="/signup" state={{ from: state?.from }}>회원가입</Link></p>
         <p className="login-help">비밀번호 재설정은 관리자에게 문의하세요.</p>

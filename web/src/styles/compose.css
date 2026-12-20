@@ -1,0 +1,101 @@
+/* 올리기 화면 보호: 오류 요약, 칸별 오류, 자동 저장 되살리기, 떠나기 경고 */
+
+.error-summary {
+  margin-bottom: 20px;
+  padding: 14px 16px;
+  border: 2px solid var(--danger);
+  border-radius: 12px;
+  background: #fff4f4;
+  font-size: 14px;
+}
+.error-summary:focus-visible {
+  outline-offset: 3px;
+}
+.error-summary-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--danger);
+  font-size: 15px;
+}
+.error-summary ul {
+  margin: 8px 0 0;
+  padding-left: 22px;
+}
+.error-summary li + li {
+  margin-top: 4px;
+}
+.error-summary a {
+  color: var(--danger);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.field-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  margin: 6px 0 0;
+  color: var(--danger);
+  font-size: 14px;
+  font-weight: 600;
+}
+.field-error svg {
+  flex: none;
+  margin-top: 3px;
+}
+
+/* 오류가 있는 칸: 색만이 아니라 굵은 테두리로도 구분한다 */
+.input[aria-invalid='true'],
+textarea[aria-invalid='true'] {
+  border-color: var(--danger);
+  box-shadow: inset 0 0 0 1px var(--danger);
+}
+.input[aria-invalid='true']:focus,
+textarea[aria-invalid='true']:focus {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 18%, transparent);
+}
+.form-row.invalid {
+  padding-left: 12px;
+  border-left: 3px solid var(--danger);
+}
+.form-group.invalid {
+  border-color: var(--danger);
+}
+.group-error:empty {
+  display: none;
+}
+.group-error {
+  margin: -8px 0 16px;
+}
+/* 숨긴 파일 입력에 초점이 오면 감싼 버튼에 표시한다 */
+.file-btn:focus-within {
+  outline: 3px solid color-mix(in srgb, var(--accent) 55%, white);
+  outline-offset: 2px;
+}
+
+.autosave-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 20px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--accent-soft);
+  font-size: 14px;
+}
+.autosave-banner p {
+  margin: 2px 0 0;
+}
+.autosave-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.leave-actions {
+  margin-top: 20px;
+}

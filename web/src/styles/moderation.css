@@ -1,0 +1,252 @@
+/* 게시물 비공개·재검토 */
+
+.btn-danger {
+  border-color: var(--danger);
+  background: var(--danger);
+  color: #fff;
+}
+.btn-danger:hover {
+  background: #a9262b;
+  border-color: #a9262b;
+}
+.btn-danger-ghost {
+  border-color: color-mix(in srgb, var(--danger) 45%, white);
+  color: var(--danger);
+  background: #fff;
+}
+.btn-danger-ghost:hover {
+  background: #fff4f4;
+}
+
+.mod-banner {
+  margin: 0 0 24px;
+  padding: 18px 20px;
+  border: 2px solid var(--warn-line);
+  border-radius: 14px;
+  background: var(--warn-bg);
+}
+.mod-banner.review {
+  border-color: #b9cdf2;
+  background: #f3f7ff;
+}
+.mod-banner-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--warn-text);
+}
+.mod-banner.review .mod-banner-head {
+  color: #1d4fa8;
+}
+.mod-banner-head h2 {
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--text);
+}
+.mod-banner-sub {
+  margin: 4px 0 12px;
+  font-size: 14px;
+  color: var(--sub);
+}
+.mod-facts {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 14px;
+}
+.mod-facts > div {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: 12px;
+  font-size: 15px;
+}
+.mod-facts dt {
+  color: var(--sub);
+  font-weight: 700;
+}
+.mod-facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.mod-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.mod-need {
+  font-size: 13px;
+}
+
+.mod-history {
+  margin-top: 14px;
+  font-size: 14px;
+}
+.mod-history summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--sub);
+}
+.mod-history ol {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  border-left: 2px solid var(--line-strong);
+}
+.mod-history li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  padding: 6px 0 6px 12px;
+}
+.mod-history li p {
+  flex-basis: 100%;
+  margin: 2px 0 0;
+  color: var(--sub);
+  overflow-wrap: anywhere;
+}
+.mod-history time {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.type-tag.mod-tag {
+  background: #fff2e2;
+  color: var(--warn-text);
+  font-weight: 700;
+}
+
+.mod-admin-card .btn {
+  margin-top: 8px;
+}
+
+.mod-hidden-page {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 64px 16px;
+  text-align: center;
+  color: var(--warn-text);
+}
+.mod-hidden-page h1 {
+  font-size: 22px;
+  color: var(--text);
+}
+
+/* 대화상자 */
+.mod-dialog {
+  max-width: 560px;
+}
+.mod-dialog-title {
+  font-size: 19px;
+  font-weight: 800;
+}
+.mod-dialog-desc {
+  margin: 6px 0 16px;
+  font-size: 14px;
+}
+.mod-form .lbl {
+  display: block;
+  margin-bottom: 6px;
+}
+.mod-form textarea {
+  width: 100%;
+}
+.mod-form-actions {
+  margin-top: 16px;
+}
+.mod-reasons {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 16px;
+  padding: 0;
+  border: 0;
+}
+.mod-reason {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  cursor: pointer;
+}
+.mod-reason.active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.mod-reason input {
+  margin-top: 4px;
+}
+.mod-reason > span {
+  display: flex;
+  flex-direction: column;
+  font-size: 14px;
+}
+
+/* 관리자 게시물 관리 */
+.mod-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: #fff;
+}
+.mod-list > li {
+  padding: 16px 18px;
+  border-bottom: 1px solid var(--line);
+}
+.mod-list > li:last-child {
+  border-bottom: 0;
+}
+.mod-item-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+}
+.mod-item-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text);
+}
+.mod-item-title:hover {
+  color: var(--accent);
+  text-decoration: underline;
+}
+.mod-item .mod-facts {
+  margin: 10px 0 12px;
+}
+.mod-item .mod-facts > div {
+  font-size: 14px;
+}
+.mod-log-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.mod-log-table th,
+.mod-log-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+.mod-log-table thead th {
+  background: var(--bg-soft);
+  color: var(--sub);
+  white-space: nowrap;
+}
+.mod-log-table td.note {
+  overflow-wrap: anywhere;
+  min-width: 200px;
+}
+
+@media (max-width: 600px) {
+  .mod-facts > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+}

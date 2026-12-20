@@ -1,11 +1,15 @@
 import { useMemo } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Breadcrumb, Empty, KindTag, StatusTag } from '../components/Bits';
+import IdeaBoard from '../components/IdeaBoard';
 import { IconComment, IconHeart } from '../components/Icons';
 import { DIVISIONS, IDEA_KINDS } from '../data/categories';
-import { commentsFor, empathyCount, ideaStatus, toggleBuild, toggleEmpathy, useAppState, userById } from '../data/store';
+import { canSee, commentsFor, empathyCount, ideaStatus, publicIdeas, toggleBuild, toggleEmpathy, useAppState, userById } from '../data/store';
 import type { Idea, IdeaStatus } from '../data/types';
 import { excerpt, fmtNum, timeAgo } from '../lib/format';
+import '../styles/ideas-board.css';
+import { PersonLink } from '../components/PersonLink';
+import { HiddenTag } from '../components/Moderation';
 
 export default function IdeaListPage() {
   const s = useAppState();
@@ -13,9 +17,13 @@ export default function IdeaListPage() {
   const sort = sp.get('sort') === 'latest' ? 'latest' : 'empathy';
   const status = (sp.get('status') ?? '') as IdeaStatus | '';
   const requestOnly = sp.get('kind') === 'request';
+  const view = sp.get('view') === 'board' ? 'board' : 'list';
+
+  /** 보드는 종류 필터만 거른 전체를 받아 상태별 칸으로 나눈다(상태 필터는 보드가 칸 단위로 처리). */
+  const boardIdeas = useMemo(() => publicIdeas(s).filter((i) => !requestOnly || i.kind === 'request'), [s.ideas, requestOnly]);
 
   const list = useMemo(() => {
-    const l = s.ideas.filter((i) => (!status || ideaStatus(i) === status) && (!requestOnly || i.kind === 'request'));
+    const l = publicIdeas(s).filter((i) => (!status || ideaStatus(i) === status) && (!requestOnly || i.kind === 'request'));
     if (sort === 'latest') l.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
     else l.sort((a, b) => empathyCount(b) - empathyCount(a) || b.createdAt.localeCompare(a.createdAt));
     return l;
@@ -27,6 +35,20 @@ export default function IdeaListPage() {
     else next.delete('sort');
     setSp(next, { replace: true });
   };
+
+  const setView = (v: 'list' | 'board') => {
+    const next = new URLSearchParams(sp);
+    if (v === 'board') next.set('view', 'board');
+    else next.delete('view');
+    setSp(next, { replace: true });
+  };
+
+  const clearStatusTo = (() => {
+    const next = new URLSearchParams(sp);
+    next.delete('status');
+    const q = next.toString();
+    return '/ideas' + (q ? '?' + q : '');
+  })();
 
   return (
     <div>
@@ -41,17 +63,31 @@ export default function IdeaListPage() {
       </div>
 
       <div className="filters">
-        <div className="seg" role="group" aria-label="정렬">
-          <button className={'chip' + (sort === 'empathy' ? ' active' : '')} aria-pressed={sort === 'empathy'} onClick={() => setSort('empathy')}>
-            공감순
+        {view === 'list' ? (
+          <div className="seg" role="group" aria-label="정렬">
+            <button className={'chip' + (sort === 'empathy' ? ' active' : '')} aria-pressed={sort === 'empathy'} onClick={() => setSort('empathy')}>
+              공감순
+            </button>
+            <button className={'chip' + (sort === 'latest' ? ' active' : '')} aria-pressed={sort === 'latest'} onClick={() => setSort('latest')}>
+              최신순
+            </button>
+          </div>
+        ) : (
+          <p className="board-hint">칸 안은 상태가 최근 바뀐 순이에요.</p>
+        )}
+        <div className="view-switch" role="group" aria-label="보기">
+          <button type="button" aria-pressed={view === 'list'} onClick={() => setView('list')}>
+            목록
           </button>
-          <button className={'chip' + (sort === 'latest' ? ' active' : '')} aria-pressed={sort === 'latest'} onClick={() => setSort('latest')}>
-            최신순
+          <button type="button" aria-pressed={view === 'board'} onClick={() => setView('board')}>
+            보드
           </button>
         </div>
       </div>
 
-      {list.length === 0 ? (
+      {view === 'board' ? (
+        <IdeaBoard ideas={boardIdeas} statusFilter={status} clearStatusTo={clearStatusTo} />
+      ) : list.length === 0 ? (
         <Empty>{requestOnly ? `아직 ${IDEA_KINDS.request.label} 글이 없어요.` : '조건에 맞는 아이디어가 없어요.'}</Empty>
       ) : (
         <ul className="idea-list">
@@ -90,13 +126,14 @@ export function BuildButton({ idea }: { idea: Idea }) {
 export function IdeaItem({ idea }: { idea: Idea }) {
   const s = useAppState();
   const st = ideaStatus(idea);
-  const work = idea.workId ? s.works.find((w) => w.id === idea.workId) : undefined;
+  const work = idea.workId ? s.works.find((w) => w.id === idea.workId && canSee(s, w)) : undefined;
   const builders = idea.builders.map((b) => userById(s, b).name);
   return (
     <li className="idea-item">
       <EmpathyButton idea={idea} />
       <div className="idea-body">
         <div className="tags">
+          <HiddenTag post={idea} />
           <KindTag kind={idea.kind} />
           <StatusTag status={st} />
           {idea.division && <span className="type-tag">{DIVISIONS[idea.division]}</span>}
@@ -106,7 +143,9 @@ export function IdeaItem({ idea }: { idea: Idea }) {
         </Link>
         <p className="idea-excerpt">{excerpt(idea.bodyMd)}</p>
         <div className="meta">
-          <span>{userById(s, idea.authorId).name}</span>
+          <span>
+            <PersonLink id={idea.authorId} />
+          </span>
           <span>{timeAgo(idea.createdAt)}</span>
           <span className="meta-icon">
             <IconComment size={15} /> {commentsFor(s, 'idea', idea.id).length}

@@ -1,131 +1,49 @@
 import { useEffect, useState } from 'react';
 import { showToast, updateWorkSkill, useAppState } from '../data/store';
 import type { Work } from '../data/types';
+import { useCopy } from '../lib/clipboard';
 import { fmtDate, fmtSize } from '../lib/format';
-import {
-  componentsText,
-  getSkill,
-  installCommand,
-  publishSkill,
-  uploadSkill,
-  type SkillPackage,
-  type SkillUpload,
-} from '../lib/skill';
-import { IconAlert, IconCheck, IconCopy, IconExternal, IconFile } from './Icons';
+import { componentsText, getSkill, publishSkill, uploadSkill, type SkillPackage, type SkillUpload } from '../lib/skill';
+import { IconAlert, IconCheck, IconCopy, IconFile } from './Icons';
+import '../styles/install.css';
 
-/** http 로 접속하면 Clipboard API 를 못 쓰므로 예전 방식으로도 시도한다. */
-async function copyText(text: string): Promise<boolean> {
-  try {
-    await navigator.clipboard.writeText(text);
-    return true;
-  } catch {
-    const ta = document.createElement('textarea');
-    ta.value = text;
-    ta.setAttribute('readonly', '');
-    ta.style.position = 'fixed';
-    ta.style.opacity = '0';
-    document.body.appendChild(ta);
-    ta.select();
-    const ok = document.execCommand('copy');
-    ta.remove();
-    return ok;
-  }
-}
-
+/**
+ * 스킬의 긴 정보: "이렇게 불러 쓰세요" 예시와 버전 기록.
+ * 설치 명령·복사·버전·구성 요소는 화면 위쪽의 InstallCard 에 있다.
+ */
 export function InstallBox({ work }: { work: Work }) {
   const skill = work.skill!;
-  const cmd = installCommand(skill);
-  const [copied, setCopied] = useState(false);
   const external = work.origin === 'external';
   const usage = skill.usage
     .split(/\n-{3,}\n/)
     .map((p) => p.trim())
     .filter(Boolean);
 
-  const copy = async () => {
-    if (!cmd) return;
-    if (await copyText(cmd)) {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
-    } else showToast('복사하지 못했어요. 명령을 직접 선택해 복사해 주세요.');
-  };
+  if (!usage.length && external) return null;
 
   return (
-    <section className="section install-box" aria-labelledby="install-h">
-      <h2 id="install-h">설치</h2>
-      <div className="install-meta">
-        <code>{skill.plugin}</code>
-        {skill.version && <span>v{skill.version}</span>}
-        {skill.components && <span>{componentsText(skill.components)}</span>}
-      </div>
-      {external && (
-        <p className="install-origin">
-          외부 스킬 · 원작자 <strong>{skill.author ?? '알 수 없음'}</strong> · {skill.license ? `${skill.license} 라이선스` : '라이선스 없음'}
-          {work.gitlabUrl && (
-            <>
-              {' · '}
-              <a href={work.gitlabUrl} target="_blank" rel="noopener noreferrer">
-                원본 저장소 <IconExternal size={14} />
-              </a>
-            </>
-          )}
-        </p>
-      )}
-      {(skill.components?.hooks || skill.components?.mcp) && (
-        <p className="warn-line">
-          <IconAlert size={16} /> 훅이나 MCP 서버가 들어 있어요. 설치하면 내 PC에서 명령이 실행될 수 있으니 본문을 읽고 설치하세요.
-        </p>
-      )}
-
-      {cmd ? (
-        <>
-          <pre className="cmd" aria-label="설치 명령">
-            {cmd}
-          </pre>
-          <div className="install-actions">
-            <button type="button" className="btn btn-primary" onClick={copy}>
-              {copied ? <IconCheck size={18} /> : <IconCopy size={18} />}
-              {copied ? '복사했어요' : '명령 복사'}
-            </button>
-          </div>
-          <ul className="install-hints hint">
-            <li>복사한 명령을 터미널에 붙여 넣어 실행하세요. Claude Code 대화 중이라면 입력창에 ! 를 앞에 붙여 실행해도 돼요.</li>
-            <li>설치한 스킬은 Claude Code를 다시 시작하면 적용돼요.</li>
-          </ul>
-        </>
-      ) : (
-        <p className="muted">설치 정보가 올바르지 않아 설치 명령을 만들 수 없어요.</p>
-      )}
-
+    <section className="section install-box" aria-labelledby="skill-use-h">
+      <h2 id="skill-use-h">{usage.length ? '이렇게 불러 쓰세요' : '버전 기록'}</h2>
       {usage.length > 0 && (
         <div className="prompts">
-          <h3>이렇게 불러 쓰세요</h3>
           {usage.map((u, i) => (
             <UsageBlock key={i} n={i + 1} text={u} />
           ))}
         </div>
       )}
 
-      {!external && <Versions work={work} />}
+      {!external && <Versions work={work} titled={usage.length > 0} />}
     </section>
   );
 }
 
 function UsageBlock({ n, text }: { n: number; text: string }) {
-  const [copied, setCopied] = useState(false);
+  const [copied, copy] = useCopy();
   return (
     <div className="prompt">
       <div className="prompt-head">
         <span>예시 {n}</span>
-        <button
-          className="btn btn-ghost btn-compact"
-          onClick={async () => {
-            if (await copyText(text)) {
-              setCopied(true);
-              setTimeout(() => setCopied(false), 1500);
-            }
-          }}
-        >
+        <button type="button" className="btn btn-ghost btn-compact" onClick={() => void copy(text)} aria-label={`예시 ${n} 복사`}>
           {copied ? <IconCheck size={16} /> : <IconCopy size={16} />}
           {copied ? '복사됨' : '복사'}
         </button>
@@ -136,7 +54,7 @@ function UsageBlock({ n, text }: { n: number; text: string }) {
 }
 
 /** 내가 만든 스킬: 버전 기록과(작성자에게) 새 버전 올리기 */
-function Versions({ work }: { work: Work }) {
+function Versions({ work, titled }: { work: Work; titled: boolean }) {
   const s = useAppState();
   const skill = work.skill!;
   const [pkg, setPkg] = useState<SkillPackage | null>(null);
@@ -202,8 +120,8 @@ function Versions({ work }: { work: Work }) {
   };
 
   return (
-    <div className="versions">
-      <h3>버전 기록</h3>
+    <div className={'versions' + (titled ? '' : ' versions-only')}>
+      {titled && <h3>버전 기록</h3>}
       {loadError && <p className="error">{loadError}</p>}
       {published.length > 0 ? (
         <ul className="version-list">

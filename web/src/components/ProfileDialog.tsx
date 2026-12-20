@@ -59,10 +59,14 @@ export default function ProfileDialog({ me, close, saved }: Props) {
         <label>이름<input className="input" name="name" defaultValue={me.name} maxLength={40} required autoFocus /></label>
         <label>팀 (선택)<input className="input" name="team" defaultValue={me.team} maxLength={80} /></label>
         <EmailField current={me.email} disabled={busy} />
-        <button className="btn btn-outline-accent" type="button" disabled={busy} aria-expanded={changePassword}
-          onClick={() => { setChangePassword(!changePassword); setError(''); }}>
-          {changePassword ? '비밀번호 변경 취소' : '비밀번호 변경'}
-        </button>
+        {me.password === false ? (
+          <small>회사 계정으로 로그인하는 계정이라 비밀번호가 없어요. 비밀번호 로그인도 쓰려면 관리자에게 요청해 주세요.</small>
+        ) : (
+          <button className="btn btn-outline-accent" type="button" disabled={busy} aria-expanded={changePassword}
+            onClick={() => { setChangePassword(!changePassword); setError(''); }}>
+            {changePassword ? '비밀번호 변경 취소' : '비밀번호 변경'}
+          </button>
+        )}
         {changePassword && <>
           <label>현재 비밀번호
             <input className="input" name="currentPassword" type="password" autoComplete="current-password" required />

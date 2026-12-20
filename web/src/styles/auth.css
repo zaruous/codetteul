@@ -1,0 +1,84 @@
+/* 회사 계정 로그인, 세션 만료 다시 로그인 */
+
+.auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 20px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+.auth-divider::before,
+.auth-divider::after {
+  content: '';
+  flex: 1;
+  border-top: 1px solid var(--line);
+}
+
+.login-card .oauth-login {
+  margin-top: 24px;
+}
+.login-card .oauth-login + .auth-divider + .account-form {
+  margin-top: 16px;
+}
+.oauth-error {
+  margin-top: 16px;
+  color: var(--danger) !important;
+}
+
+.relogin-dialog h2 {
+  font-size: 21px;
+}
+.relogin-desc {
+  margin: 8px 0 0;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--sub);
+}
+.relogin-dialog .relogin-oauth {
+  margin-top: 20px;
+}
+.relogin-dialog .relogin-form {
+  margin-top: 16px;
+}
+.relogin-wait,
+.relogin-blocked,
+.relogin-error {
+  margin: 10px 0 0;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.relogin-wait {
+  color: var(--sub);
+}
+.relogin-blocked,
+.relogin-error {
+  color: var(--danger);
+}
+.relogin-blocked a {
+  color: var(--accent-strong);
+  font-weight: 700;
+  text-decoration: underline;
+}
+.relogin-leave {
+  margin: 16px 0 0;
+  text-align: center;
+}
+.btn-link {
+  min-height: var(--tap);
+  padding: 0 8px;
+  border: 0;
+  background: none;
+  color: var(--accent-strong);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.btn-link:hover {
+  text-decoration: underline;
+}
+.btn-link:disabled {
+  color: var(--muted);
+  cursor: default;
+}

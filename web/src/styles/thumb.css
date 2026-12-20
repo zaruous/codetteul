@@ -1,0 +1,105 @@
+/*
+ * 작업물 얼굴(WorkThumb). 첫 캡처, 없으면 대표 유형 색 그러데이션 + 선 아이콘.
+ * styles.css 가 이 파일보다 늦게 읽히므로 겹치는 선택자는 한 단계 더 구체적으로 쓴다.
+ */
+.wthumb {
+  position: relative;
+  display: block;
+  flex: none;
+  overflow: hidden;
+  background: var(--bg-soft);
+}
+.wthumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* 작은 정사각형: 순위·목록 행 */
+.wthumb-square {
+  width: var(--wthumb-size, 48px);
+  height: var(--wthumb-size, 48px);
+  border-radius: 10px;
+  box-shadow: inset 0 0 0 1px rgba(25, 31, 40, 0.08);
+}
+.wthumb-square img {
+  /* 캡처는 화면 위·왼쪽(머리, 메뉴)이 가장 알아보기 쉽다 */
+  object-position: left top;
+}
+
+/* 카드 머리: 부모(.thumb)의 비율을 채운다. 단독으로 쓰면 16:10 */
+.wthumb-banner {
+  width: 100%;
+  height: 100%;
+  aspect-ratio: 16 / 10;
+}
+
+/* 생성된 얼굴 */
+.wthumb-face {
+  color: #fff;
+  background:
+    radial-gradient(120% 90% at 0 0, rgba(255, 255, 255, 0.18), transparent 60%),
+    linear-gradient(135deg, var(--face-from), var(--face-to));
+}
+.wthumb-icon {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.wthumb-banner .wthumb-icon {
+  inset: 50% auto auto 50%;
+  width: 72px;
+  height: 72px;
+  transform: translate(-50%, -50%);
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.16);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.28);
+}
+/* 오른쪽 아래 큰 아이콘 무늬 */
+.wthumb-mark {
+  position: absolute;
+  right: -22px;
+  bottom: -30px;
+  opacity: 0.14;
+  transform: rotate(-12deg);
+}
+
+/* ---------- 놓이는 자리 ---------- */
+
+/* 작업물 카드: 기존 .thumb 회색 바탕 위를 채운다 */
+.work-card .thumb .wthumb {
+  border-radius: 0;
+}
+
+/* 1~3위 카드: 순위 숫자 줄 오른쪽 */
+.top-rank-row .wthumb {
+  margin-left: auto;
+}
+
+/* 4~10위 행: .rank-main 칸 안에 썸네일 + 글 */
+.rank-link .rank-main.with-thumb {
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+}
+.rank-text {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  flex: 1;
+}
+
+/* 급상승·신규 목록 */
+.mini-list li > .wthumb {
+  margin-top: 2px;
+}
+
+@media (max-width: 640px) {
+  .rank-link .rank-main.with-thumb {
+    align-items: flex-start;
+  }
+}

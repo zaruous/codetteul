@@ -1,0 +1,125 @@
+/* 알림 종, 알림 목록 */
+
+.bell-btn {
+  position: relative;
+}
+.bell-count {
+  position: absolute;
+  top: 4px;
+  right: 2px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border: 2px solid #fff;
+  border-radius: 9px;
+  background: var(--danger);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 14px;
+  text-align: center;
+}
+
+.dropdown.notice-panel {
+  width: 340px;
+  padding: 0;
+}
+.notice-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px 8px 16px;
+  border-bottom: 1px solid var(--line);
+}
+.dropdown .notice-panel-head button {
+  display: inline-flex;
+  width: auto;
+  min-height: 0;
+  flex-direction: row;
+}
+.notice-empty {
+  padding: 20px 16px;
+  margin: 0;
+}
+.notice-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.notice-panel .notice-list {
+  max-height: min(420px, 60vh);
+  overflow: auto;
+  padding: 4px;
+}
+.notice-list li > a {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px 10px 24px;
+  border-radius: 8px;
+  color: inherit;
+}
+.notice-list li > a:hover {
+  background: var(--bg-soft);
+}
+.notice-list .unread a::before {
+  content: '';
+  position: absolute;
+  left: 9px;
+  top: 17px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.notice-list .notice-lead {
+  font-size: 14px;
+  color: var(--text);
+}
+.notice-list .notice-title {
+  font-size: 14px;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.notice-list .notice-time {
+  font-size: 12px;
+  color: var(--muted);
+}
+.notice-list li:not(.unread) .notice-lead {
+  color: var(--sub);
+}
+.dropdown .notice-all {
+  display: block;
+  min-height: 0;
+  padding: 12px;
+  border-top: 1px solid var(--line);
+  border-radius: 0 0 var(--radius) var(--radius);
+  text-align: center;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.notices-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.notices-help {
+  margin: -8px 0 20px;
+}
+.notice-list-page {
+  max-width: 760px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 4px;
+}
+.notice-list-page li + li {
+  border-top: 1px solid var(--line);
+}
+.notice-list-page .notice-title {
+  white-space: normal;
+}

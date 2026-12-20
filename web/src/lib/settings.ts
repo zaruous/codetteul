@@ -6,6 +6,8 @@ export interface Settings {
   skillZipMb: number;
   emailCodeMinutes: number;
   emailResendSeconds: number;
+  /** 회사 계정 로그인 버튼 글자. 서버에서 꺼 두면 null */
+  oauthLabel?: string | null;
 }
 
 /** 서버에 닿기 전이나 실패했을 때 쓰는 값 (application.yml 기본값과 같게 둔다) */

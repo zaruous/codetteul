@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import ProfileDialog from './components/ProfileDialog';
+import ReloginDialog from './components/ReloginDialog';
 import { Header } from './components/Header';
 import { MenuBar } from './components/MenuBar';
 import SignupPage from './pages/SignupPage';
@@ -9,13 +10,18 @@ import UsersPage from './pages/UsersPage';
 import CategoriesPage from './pages/CategoriesPage';
 import SearchPage from './pages/SearchPage';
 import { loadTypes, useTypes } from './data/categories';
-import { api, type Account } from './lib/api';
+import { api, setExpiredHandler, type Account } from './lib/api';
 import { useAppState, setIdentity, showToast } from './data/store';
 import ComposePage from './pages/ComposePage';
 import IdeaDetailPage from './pages/IdeaDetailPage';
 import IdeaListPage from './pages/IdeaListPage';
 import NotFoundPage from './pages/NotFoundPage';
+import NotificationsPage from './pages/NotificationsPage';
+import PersonPage from './pages/PersonPage';
 import TrendingPage from './pages/TrendingPage';
+import TrendExportPage from './pages/TrendExportPage';
+import ModerationPage from './pages/ModerationPage';
+import EditPostPage from './pages/EditPostPage';
 import WorkDetailPage from './pages/WorkDetailPage';
 import WorkListPage from './pages/WorkListPage';
 
@@ -51,6 +57,10 @@ function Session() {
   const [failed, setFailed] = useState(false);
   const types = useTypes();
   const [typesFailed, setTypesFailed] = useState(false);
+  // 세션 만료: 화면은 그대로 두고 다시 로그인 창을 띄운다. 그동안 401 받은 요청은 기다렸다가 다시 보낸다.
+  const [expired, setExpired] = useState(false);
+  const expiredRef = useRef(false);
+  const waiters = useRef<((ok: boolean) => void)[]>([]);
 
   function identify(account: Account | null) {
     if (account?.id !== me?.id) setSettingsOpen(false);
@@ -58,16 +68,50 @@ function Session() {
     setMe(account);
   }
 
+  function markExpired(on: boolean, ok = false) {
+    expiredRef.current = on;
+    setExpired(on);
+    if (!on) {
+      const w = waiters.current;
+      waiters.current = [];
+      w.forEach((f) => f(ok));
+    }
+  }
+
+  useEffect(() => {
+    if (!me) return;
+    setExpiredHandler(
+      () =>
+        new Promise<boolean>((resolve) => {
+          waiters.current.push(resolve);
+          expiredRef.current = true;
+          setExpired(true);
+        }),
+    );
+    return () => setExpiredHandler(null);
+  }, [me?.id]);
+
   useEffect(() => {
     let cancelled = false;
     async function refresh() {
       try {
-        const user = await api<Account>('/me');
-        if (!cancelled) identify(user);
+        const user = await api<Account>('/me', 'GET', undefined, { relogin: false });
+        if (cancelled) return;
+        if (me && user.id !== me.id) {
+          // 다른 탭에서 다른 사람으로 로그인했다
+          markExpired(false);
+          identify(user);
+          return;
+        }
+        identify(user);
+        // 다른 탭에서 다시 로그인했으면 이 탭의 다시 로그인 창도 닫는다.
+        if (expiredRef.current) markExpired(false, true);
       } catch (e) {
         if (cancelled) return;
-        if (e instanceof Error && e.name === '401') identify(null);
-        else if (me === undefined) setFailed(true);
+        if (e instanceof Error && e.name === '401') {
+          if (me) markExpired(true);
+          else identify(null);
+        } else if (me === undefined) setFailed(true);
       }
     }
     if (me === undefined) void refresh();
@@ -87,6 +131,22 @@ function Session() {
     setTypesFailed(false);
     loadTypes().catch(() => setTypesFailed(true));
   }, [me?.id]);
+
+  const relogged = useCallback(
+    (account: Account) => {
+      const same = account.id === me?.id;
+      markExpired(false, same);
+      identify(account);
+      showToast(same ? '다시 로그인했어요. 이어서 하세요.' : `${account.name} 님으로 로그인했어요.`);
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [me?.id],
+  );
+
+  function leave() {
+    markExpired(false);
+    identify(null);
+  }
 
   async function logout() {
     try {
@@ -120,6 +180,7 @@ function Session() {
       </a>
       <Header admin={me.admin} logout={logout} openSettings={() => setSettingsOpen(true)} />
       {settingsOpen && <ProfileDialog me={me} close={() => setSettingsOpen(false)} saved={identify} />}
+      {expired && <ReloginDialog me={me} onLogin={relogged} onLeave={leave} />}
       <MenuBar />
       <main id="main" className="wrap main">
         <Routes>
@@ -129,13 +190,19 @@ function Session() {
           <Route path="/nonwork" element={<WorkListPage key="nonwork" division="nonwork" />} />
           <Route path="/nonwork/:type" element={<WorkListPage key="nonwork" division="nonwork" />} />
           <Route path="/works/:id" element={<WorkDetailPage />} />
+          <Route path="/works/:id/edit" element={<EditPostPage key="work" kind="work" />} />
           <Route path="/ideas" element={<IdeaListPage />} />
           <Route path="/ideas/:id" element={<IdeaDetailPage />} />
+          <Route path="/ideas/:id/edit" element={<EditPostPage key="idea" kind="idea" />} />
           <Route path="/new" element={<ComposePage />} />
           <Route path="/search" element={<SearchPage />} />
+          <Route path="/people/:id" element={<PersonPage />} />
+          <Route path="/notifications" element={<NotificationsPage />} />
           <Route path="/admin" element={<Navigate replace to={me.admin ? '/admin/users' : '/'} />} />
           <Route path="/admin/users" element={me.admin ? <UsersPage me={me} openSettings={() => setSettingsOpen(true)} /> : <Navigate replace to="/" />} />
           <Route path="/admin/categories" element={me.admin ? <CategoriesPage /> : <Navigate replace to="/" />} />
+          <Route path="/admin/trends" element={me.admin ? <TrendExportPage /> : <Navigate replace to="/" />} />
+          <Route path="/admin/posts" element={me.admin ? <ModerationPage /> : <Navigate replace to="/" />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </main>

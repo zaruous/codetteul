@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { addComment, commentsFor, deleteComment, useAppState, userById } from '../data/store';
 import { timeAgo } from '../lib/format';
+import { PersonLink } from './PersonLink';
 
 export function Comments({ target, targetId }: { target: 'work' | 'idea'; targetId: number }) {
   const s = useAppState();
@@ -32,8 +33,7 @@ export function Comments({ target, targetId }: { target: 'work' | 'idea'; target
                   <span className="avatar-sm" aria-hidden="true">
                     {u.name.slice(0, 1)}
                   </span>
-                  <strong>{u.name}</strong>
-                  <span className="muted">{u.team}</span>
+                  <PersonLink id={c.authorId} strong team />
                   <span className="muted">· {timeAgo(c.createdAt)}</span>
                   {c.authorId === s.me && (
                     <button className="btn btn-ghost btn-compact" onClick={() => deleteComment(c.id)}>

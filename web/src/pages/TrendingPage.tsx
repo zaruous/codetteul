@@ -2,9 +2,11 @@ import { useMemo } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { AiBadgeTag, Delta, Empty, RatingInline, TypeTags, ViewBar } from '../components/Bits';
 import { IconChevronLeft, IconChevronRight } from '../components/Icons';
+import { WorkThumb } from '../components/WorkThumb';
 import { DIVISIONS, typeName, typesOf } from '../data/categories';
-import { useAppState, userById } from '../data/store';
+import { publicWorks, useAppState, userById } from '../data/store';
 import { fmtNum, timeAgo } from '../lib/format';
+import { PersonLink } from '../components/PersonLink';
 import {
   addDays,
   dayKey,
@@ -56,9 +58,9 @@ export default function TrendingPage() {
     update({ date: isCurrentPeriod(kind, n, today) ? null : dayKey(n) });
   };
 
-  const rows = useMemo(() => computeRanking(s.works, kind, anchor, scope), [s.works, kind, anchor.getTime(), scope]);
-  const rising = useMemo(() => (current ? computeRising(s.works, scope) : []), [s.works, scope, current]);
-  const fresh = useMemo(() => (current ? computeNew(s.works, scope) : []), [s.works, scope, current]);
+  const rows = useMemo(() => computeRanking(publicWorks(s), kind, anchor, scope), [s.works, kind, anchor.getTime(), scope]);
+  const rising = useMemo(() => (current ? computeRising(publicWorks(s), scope) : []), [s.works, scope, current]);
+  const fresh = useMemo(() => (current ? computeNew(publicWorks(s), scope) : []), [s.works, scope, current]);
 
   const top = rows.slice(0, TOP_N);
   const maxViews = Math.max(1, ...top.map((r) => r.views));
@@ -154,6 +156,7 @@ export default function TrendingPage() {
                 {rising.map((r, i) => (
                   <li key={r.work.id}>
                     <span className="mini-rank">{i + 1}</span>
+                    <WorkThumb work={r.work} size={44} />
                     <div className="mini-body">
                       <Link to={`/works/${r.work.id}`} className="mini-title">
                         {r.work.title}
@@ -182,12 +185,15 @@ export default function TrendingPage() {
                 {fresh.map((w) => (
                   <li key={w.id}>
                     <span className="delta delta-new">신규</span>
+                    <WorkThumb work={w} size={44} />
                     <div className="mini-body">
                       <Link to={`/works/${w.id}`} className="mini-title">
                         {w.title}
                       </Link>
                       <div className="meta">
-                        <span>{userById(s, w.authorId).name}</span>
+                        <span>
+                          <PersonLink id={w.authorId} />
+                        </span>
                         <span>{timeAgo(w.createdAt)}</span>
                         <RatingInline work={w} />
                       </div>
@@ -214,6 +220,7 @@ function TopCard({ row, max, viewLabel }: { row: RankRow; max: number; viewLabel
             {row.rank}
           </span>
           <Delta delta={row.delta} />
+          <WorkThumb work={w} size={56} />
         </div>
         <h3 className="top-title">{w.title}</h3>
         <div className="tags">
@@ -242,13 +249,16 @@ function RankItem({ row, max, viewLabel }: { row: RankRow; max: number; viewLabe
         <span className="rank-delta">
           <Delta delta={row.delta} />
         </span>
-        <div className="rank-main">
-          <span className="rank-title">{w.title}</span>
-          <div className="meta">
-            <AiBadgeTag badge={w.aiBadge} external={w.origin === 'external'} />
-            <span>{typeName(w.primaryType)}</span>
-            <span>{userById(s, w.authorId).name}</span>
-            <RatingInline work={w} />
+        <div className="rank-main with-thumb">
+          <WorkThumb work={w} size={48} />
+          <div className="rank-text">
+            <span className="rank-title">{w.title}</span>
+            <div className="meta">
+              <AiBadgeTag badge={w.aiBadge} external={w.origin === 'external'} />
+              <span>{typeName(w.primaryType)}</span>
+              <span>{userById(s, w.authorId).name}</span>
+              <RatingInline work={w} />
+            </div>
           </div>
         </div>
         <div className="rank-views">

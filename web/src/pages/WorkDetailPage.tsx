@@ -5,31 +5,36 @@ import { Comments } from '../components/Comments';
 import { Gallery } from '../components/Gallery';
 import { IconCheck, IconCopy, IconDownload, IconExternal, IconEye, IconStar } from '../components/Icons';
 import { InstallBox } from '../components/InstallBox';
+import { InstallCard } from '../components/InstallCard';
 import { MarkdownView } from '../components/Markdown';
 import { StarInput } from '../components/StarInput';
 import { DIVISIONS, typeName } from '../data/categories';
-import { ideaStatus, myRating, rateWork, recordView, showToast, useAppState, userById } from '../data/store';
+import { canSee, ideaStatus, myRating, rateWork, recordView, showToast, useAppState } from '../data/store';
 import type { Work } from '../data/types';
+import { useCopy } from '../lib/clipboard';
 import { fmtAvg, fmtDate, fmtNum, fmtSize } from '../lib/format';
 import { repoLabel, skillZipUrl } from '../lib/skill';
 import { avgRating } from '../lib/ranking';
+import { AdminHideCard, HiddenPostNotice, ModBanner } from '../components/Moderation';
 import NotFoundPage from './NotFoundPage';
+import { PersonLink } from '../components/PersonLink';
 
 export default function WorkDetailPage() {
   const { id } = useParams();
   const wid = Number(id);
   const s = useAppState();
   const work = s.works.find((w) => w.id === wid);
-  const exists = !!work;
+  // 비공개 글은 조회수를 세지 않는다
+  const exists = !!work && !work.mod;
 
   useEffect(() => {
     if (exists) recordView(wid);
   }, [wid, exists, s.me]);
 
   if (!work) return <NotFoundPage />;
+  if (!canSee(s, work)) return <HiddenPostNotice kind="work" />;
 
-  const author = userById(s, work.authorId);
-  const idea = work.ideaId ? s.ideas.find((i) => i.id === work.ideaId) : undefined;
+  const idea = work.ideaId ? s.ideas.find((i) => i.id === work.ideaId && canSee(s, i)) : undefined;
 
   return (
     <article className="detail">
@@ -41,6 +46,7 @@ export default function WorkDetailPage() {
           { label: '작업물' },
         ]}
       />
+      <ModBanner kind="work" post={work} />
 
       <header className="detail-head">
         <div className="tags">
@@ -50,7 +56,7 @@ export default function WorkDetailPage() {
         <h1>{work.title}</h1>
         <div className="meta meta-lg">
           <span>
-            <strong>{author.name}</strong> {author.team}
+            <PersonLink id={work.authorId} strong team />
           </span>
           <span>{fmtDate(work.createdAt)}</span>
           <span className="meta-icon">
@@ -67,6 +73,12 @@ export default function WorkDetailPage() {
 
       <div className="detail-grid">
         <div className="detail-main">
+          {work.skill && (
+            <div className="install-slot-mobile">
+              <InstallCard work={work} />
+            </div>
+          )}
+
           <section className="detail-body">
             <MarkdownView source={work.bodyMd} />
           </section>
@@ -94,7 +106,12 @@ export default function WorkDetailPage() {
           <Comments target="work" targetId={work.id} />
         </div>
 
-        <aside className="detail-side">
+        <aside className={'detail-side' + (work.skill ? ' has-install' : '')}>
+          {work.skill && (
+            <div className="install-slot-desktop">
+              <InstallCard work={work} />
+            </div>
+          )}
           <div className="actions-desktop">
             <RatingBox work={work} />
           </div>
@@ -106,10 +123,13 @@ export default function WorkDetailPage() {
               </Link>
               <div className="meta">
                 <StatusTag status={ideaStatus(idea)} />
-                <span>{userById(s, idea.authorId).name} 님의 제안</span>
+                <span>
+                  <PersonLink id={idea.authorId} /> 님의 제안
+                </span>
               </div>
             </div>
           )}
+          <AdminHideCard kind="work" post={work} />
         </aside>
       </div>
     </article>
@@ -225,21 +245,12 @@ function HowMade({ work }: { work: Work }) {
 }
 
 function PromptBlock({ n, text }: { n: number; text: string }) {
-  const [copied, setCopied] = useState(false);
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
-    } catch {
-      showToast('복사하지 못했어요');
-    }
-  };
+  const [copied, copy] = useCopy('복사하지 못했어요. 프롬프트를 직접 선택해 복사해 주세요.');
   return (
     <div className="prompt">
       <div className="prompt-head">
         <span>프롬프트 {n}</span>
-        <button className="btn btn-ghost btn-compact" onClick={copy}>
+        <button type="button" className="btn btn-ghost btn-compact" onClick={() => void copy(text)} aria-label={`프롬프트 ${n} 복사`}>
           {copied ? <IconCheck size={16} /> : <IconCopy size={16} />}
           {copied ? '복사됨' : '복사'}
         </button>
