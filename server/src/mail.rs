@@ -9,6 +9,8 @@ use serde::{Deserialize, Serialize};
 use crate::config::{Mail, MailMode};
 use std::{sync::OnceLock, time::Duration};
 
+/// email_codes.purpose 값. 가입은 "signup", 이메일 변경은 사용자 id(숫자)라 겹치지 않는다.
+pub const RESET: &str = "reset";
 const INVALID: crate::Error = (Code::BAD_REQUEST, "올바른 이메일 주소를 입력해 주세요.");
 const FAILED: crate::Error = (
     Code::BAD_GATEWAY,
@@ -75,8 +77,31 @@ fn available(db: &Connection, email: &str) -> Result<()> {
     Ok(())
 }
 
+/// 비밀번호 재설정: 비밀번호로 로그인할 수 있는 사용 중인 계정의 이메일이어야 한다.
+fn registered(db: &Connection, email: &str) -> Result<()> {
+    let password: bool = db
+        .query_row(
+            "SELECT password_hash LIKE '$%' FROM users WHERE email=? AND active",
+            [email],
+            |r| r.get(0),
+        )
+        .map_err(|err| match err {
+            duckdb::Error::QueryReturnedNoRows => (Code::NOT_FOUND, "가입된 이메일이 아니에요."),
+            _ => db_error(err),
+        })?;
+    if !password {
+        return Err((Code::BAD_REQUEST, "회사 계정으로 만든 계정이라 비밀번호가 없어요. 회사 계정으로 로그인해 주세요."));
+    }
+    Ok(())
+}
+
 pub fn check(db: &Connection, email: &str, purpose: &str, code: &str) -> Result<()> {
     available(db, email)?;
+    verify(db, email, purpose, code)
+}
+
+/// 인증번호만 확인한다(틀리면 시도 횟수가 늘어난다). 이메일 사용 여부는 부르는 쪽이 본다.
+pub fn verify(db: &Connection, email: &str, purpose: &str, code: &str) -> Result<()> {
     let policy = messages();
     let bad_code = policy.bad_code;
     let expected: String = db
@@ -106,6 +131,9 @@ pub fn consume(db: &Connection, email: &str) -> Result<()> {
 pub struct Request {
     email: String,
     profile: bool,
+    /// 비밀번호 찾기용 인증번호 (로그인 없이, 가입된 이메일로만 보냄)
+    #[serde(default)]
+    reset: bool,
 }
 
 #[derive(Serialize)]
@@ -127,14 +155,16 @@ pub async fn send(
     let code = format!("{:06}", OsRng.gen_range(0..1_000_000));
     let target = email.clone();
     let value = code.clone();
+    let reset = req.reset && sid.is_none();
     let policy = (app.config.mail.code.expire_minutes, app.config.mail.code.resend_seconds, app.config.mail.code.burst_limit);
     app.run(move |db| {
         let (expire_minutes, resend_seconds, burst_limit) = policy;
         let purpose = match sid {
             Some(sid) => current(db,&sid,false)?.id,
+            None if reset => RESET.to_owned(),
             None => "signup".to_owned(),
         };
-        available(db, &target)?;
+        if reset { registered(db, &target)?; } else { available(db, &target)?; }
         db.execute("DELETE FROM email_codes WHERE sent_at <= now() - to_minutes(CAST(? AS BIGINT))", [expire_minutes]).map_err(db_error)?;
         let limited: bool = db.query_row(
             "SELECT count(*)>=? OR count(*) FILTER (WHERE email=?)>0 FROM email_codes

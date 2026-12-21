@@ -2307,7 +2307,7 @@ textarea.input {
   .user-list li span:last-of-type { justify-self: end; }
 }
 .login-card .account-link { margin-top: 12px; text-align: center; }
-.account-link a {
+.account-link a, .login-help a {
   display: inline-flex;
   align-items: center;
   min-height: var(--tap);
@@ -2315,7 +2315,7 @@ textarea.input {
   color: var(--accent-strong);
   font-weight: var(--fw-bold);
 }
-.account-link a:hover { text-decoration: underline; }
+.account-link a:hover, .login-help a:hover { text-decoration: underline; }
 .login-card .signup-success { color: var(--accent-strong); }
 .signup-card h1 { margin-top: 16px; }
 .signup-card .account-form { gap: 12px; margin-top: 16px; }

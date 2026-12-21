@@ -19,7 +19,7 @@ export function setExpiredHandler(handler: (() => Promise<boolean>) | null) {
   onExpired = handler;
 }
 /** 로그인·가입 요청의 401 은 "만료"가 아니라 입력 오류다. */
-const NO_RELOGIN = /^\/(login|logout|signup|email-code|settings)(\/|\?|$)/;
+const NO_RELOGIN = /^\/(login|logout|signup|email-code|password-reset|settings)(\/|\?|$)/;
 
 /** body 가 Blob(File)이면 그대로, 아니면 JSON 으로 보낸다. */
 export async function api<T = void>(path: string, method = 'GET', body?: unknown, opts: { relogin?: boolean } = {}): Promise<T> {

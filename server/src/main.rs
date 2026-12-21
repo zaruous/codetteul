@@ -396,6 +396,52 @@ async fn signup(State(app): State<App>, Json(input): Json<Registration>) -> Resu
     .await
 }
 
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct PasswordReset {
+    email: String,
+    email_code: String,
+    password: String,
+}
+
+#[derive(Serialize)]
+struct ResetDone {
+    /// 로그인 화면에 채워 줄 아이디
+    login: String,
+}
+
+/// 비밀번호 찾기: 이메일 인증번호(purpose "reset")를 확인하고 새 비밀번호로 바꾼 뒤 그 계정의 세션을 모두 끝낸다.
+fn reset_password(db: &mut Connection, input: PasswordReset) -> Result<ResetDone> {
+    let email = mail::normalize(&input.email)?;
+    // 비밀번호 규칙을 먼저 검사해 규칙 오류로 인증번호 시도 횟수를 쓰지 않게 한다.
+    let hashed = hash(&input.password)?;
+    mail::verify(db, &email, mail::RESET, &input.email_code)?;
+    let tx = db.transaction().map_err(db_error)?;
+    let (id, login): (i64, String) = tx
+        .query_row(
+            "UPDATE users SET password_hash=? WHERE email=? AND active AND password_hash LIKE '$%'
+             RETURNING id, login_id",
+            params![hashed, email],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )
+        .map_err(|e| match e {
+            duckdb::Error::QueryReturnedNoRows => (Code::NOT_FOUND, "비밀번호를 바꿀 수 있는 계정이 없어요."),
+            _ => db_error(e),
+        })?;
+    tx.execute("DELETE FROM sessions WHERE user_id=?", [id])
+        .map_err(db_error)?;
+    mail::consume(&tx, &email)?;
+    tx.commit().map_err(db_error)?;
+    Ok(ResetDone { login })
+}
+
+async fn password_reset(
+    State(app): State<App>,
+    Json(input): Json<PasswordReset>,
+) -> Result<Json<ResetDone>> {
+    app.run(move |db| reset_password(db, input).map(Json)).await
+}
+
 async fn create(State(app): State<App>, h: HeaderMap, Json(input): Json<Edit>) -> Result<Code> {
     let sid = app.session(&h)?;
     app.run(move |db| {
@@ -530,6 +576,7 @@ async fn main() -> std::result::Result<(), Box<dyn std::error::Error>> {
         .route("/api/login", post(login))
         .route("/api/email-code", post(mail::send))
         .route("/api/signup", post(signup))
+        .route("/api/password-reset", post(password_reset))
         .route("/api/logout", post(logout))
         .route("/api/oauth/start", get(oauth::start))
         .route("/api/oauth/callback", get(oauth::callback))
@@ -600,5 +647,71 @@ mod tests {
         for file in &duckdb {
             assert!(main.contains(&format!("../db/duckdb/{file}")), "main.rs 가 db/duckdb/{file} 을 실행하지 않아요");
         }
+    }
+
+    /// 비밀번호 찾기: 인증번호가 맞을 때만 바뀌고, 세션이 끝나고, 번호는 한 번만 쓴다.
+    #[test]
+    fn password_reset_by_email_code() {
+        use super::*;
+        use crate::config::{Mail, MailCode, MailMode, Smtp};
+        mail::init(&Mail {
+            mode: MailMode::Local,
+            from: None,
+            outbox: "unused".into(),
+            timeout_seconds: 1,
+            code: MailCode { expire_minutes: 10, max_attempts: 5, resend_seconds: 60, burst_limit: 30 },
+            smtp: Smtp { host: None, port: 587, username: None, password: None },
+        });
+        let mut db = Connection::open_in_memory().unwrap();
+        for sql in [
+            include_str!("../db/duckdb/0001_init.sql"),
+            include_str!("../db/duckdb/0002_accounts.sql"),
+            include_str!("../db/duckdb/0003_email.sql"),
+        ] {
+            db.execute_batch(sql).unwrap();
+        }
+        db.execute(
+            "INSERT INTO users(login_id,display_name,password_hash,email) VALUES
+             ('kim','김',?,'kim@example.com'), ('sso','회사',?,'sso@example.com')",
+            params![hash("old-password").unwrap(), oauth::NO_PASSWORD],
+        ).unwrap();
+        db.execute("INSERT INTO sessions(user_id,expires) SELECT id, 9999999999 FROM users WHERE login_id='kim'", []).unwrap();
+        let code = |db: &Connection, email: &str, purpose: &str| {
+            db.execute("INSERT OR REPLACE INTO email_codes(email,purpose,code) VALUES (?,?,'123456')", params![email, purpose]).unwrap();
+        };
+        let input = |email: &str, code: &str, password: &str| PasswordReset {
+            email: email.into(), email_code: code.into(), password: password.into(),
+        };
+        let stored = |db: &Connection| -> String {
+            db.query_row("SELECT password_hash FROM users WHERE login_id='kim'", [], |r| r.get(0)).unwrap()
+        };
+        let before = stored(&db);
+
+        // 가입용 번호로는 바꿀 수 없다
+        code(&db, "kim@example.com", "signup");
+        assert!(reset_password(&mut db, input("kim@example.com", "123456", "new-password")).is_err());
+        // 번호가 틀리면 바뀌지 않는다
+        code(&db, "kim@example.com", mail::RESET);
+        assert!(reset_password(&mut db, input("kim@example.com", "000000", "new-password")).is_err());
+        // 비밀번호 규칙 오류는 시도 횟수를 쓰지 않는다
+        assert!(reset_password(&mut db, input("kim@example.com", "123456", "short")).is_err());
+        let attempts: i32 = db.query_row("SELECT attempts FROM email_codes WHERE email='kim@example.com'", [], |r| r.get(0)).unwrap();
+        assert_eq!(attempts, 1);
+        assert_eq!(stored(&db), before);
+
+        // 맞으면 바뀌고(대소문자·공백 무시), 세션이 끝나고, 번호는 지워진다
+        let done = reset_password(&mut db, input(" Kim@Example.com ", "123456", "new-password")).unwrap();
+        assert_eq!(done.login, "kim");
+        let parsed = stored(&db);
+        assert!(Argon2::default().verify_password(b"new-password", &PasswordHash::new(&parsed).unwrap()).is_ok());
+        let left: i64 = db.query_row("SELECT count(*) FROM sessions", [], |r| r.get(0)).unwrap();
+        assert_eq!(left, 0);
+        assert!(reset_password(&mut db, input("kim@example.com", "123456", "other-password")).is_err());
+
+        // 회사 계정으로만 만든 계정은 번호가 있어도 비밀번호를 만들지 않는다
+        code(&db, "sso@example.com", mail::RESET);
+        assert!(reset_password(&mut db, input("sso@example.com", "123456", "new-password")).is_err());
+        let sso: String = db.query_row("SELECT password_hash FROM users WHERE login_id='sso'", [], |r| r.get(0)).unwrap();
+        assert_eq!(sso, oauth::NO_PASSWORD);
     }
 }
