@@ -8,7 +8,6 @@ license = "Apache-2.0"
 argon2 = "0.5"
 axum = "0.8"
 base64 = "0.22"
-dotenvy = "0.15"
 duckdb = "=1.20001.0"
 figment = { version = "0.10.19", features = ["yaml", "env"] }
 jsonwebtoken = { version = "10", default-features = false, features = ["rust_crypto"] }

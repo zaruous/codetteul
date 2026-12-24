@@ -15,7 +15,7 @@
 | MySQL 8.0.19+ | `mysql` (별칭 `mariadb`) | `server/db/mysql/` | [예정] | 아직 실제 DB 에 적용해 보지 않음. 확인 보류(9절) |
 
 - 연결 코드가 없는 provider 를 고르면 서버는 시작하지 않고 "설정만 준비돼 있고 아직 연결 코드가 없어요" 라고 알려 줍니다(`server/src/config.rs`).
-- 접속 설정(`database.url`, `username`, `max_connections`, `connect_timeout_seconds`)과 provider 별 주소 예는 `application.yml` 주석에 있습니다. 비밀번호는 `.env` 의 `DATABASE_PASSWORD` 로만 넣습니다.
+- 접속 설정(`database.url`, `username`, `max_connections`, `connect_timeout_seconds`)과 provider 별 주소 예는 `application.yml` 주석에 있습니다. 비밀번호는 `application-local.yml` 이나 `DATABASE_PASSWORD` 환경변수로만 넣습니다.
 
 ## 2. 폴더 구조
 
