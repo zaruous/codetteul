@@ -1,14 +1,17 @@
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { typesOf } from '../data/categories';
 import { useAppState } from '../data/store';
+import { useSettings } from '../lib/settings';
 
-type L1 = 'trending' | 'work' | 'nonwork' | 'ideas';
+type L1 = 'trending' | 'work' | 'nonwork' | 'ideas' | 'github';
 
 const L1_ITEMS: { key: L1; label: string; to: string }[] = [
   { key: 'trending', label: '트렌딩', to: '/' },
   { key: 'work', label: '업무용', to: '/work' },
   { key: 'nonwork', label: '비업무용', to: '/nonwork' },
   { key: 'ideas', label: '아이디어', to: '/ideas' },
+  // 서버 설정 github_trending.enabled 가 켜져 있을 때만 보인다
+  { key: 'github', label: 'GitHub', to: '/github' },
 ];
 
 /** 아이디어 2단계: '찾아요'는 글 종류(kind=request), 나머지는 상태 */
@@ -25,6 +28,7 @@ export function MenuBar() {
   const [sp] = useSearchParams();
   const nav = useNavigate();
   const s = useAppState();
+  const { githubTrending } = useSettings();
 
   const seg = pathname.split('/').filter(Boolean);
   let l1: L1 | null = null;
@@ -39,6 +43,8 @@ export function MenuBar() {
       l1 = w.division;
       l2 = w.primaryType;
     }
+  } else if (seg[0] === 'github') {
+    l1 = 'github';
   } else if (seg[0] === 'ideas') {
     l1 = 'ideas';
     l2 = seg[1] ? null : sp.get('kind') === 'request' ? 'request' : (sp.get('status') ?? '');
@@ -64,7 +70,7 @@ export function MenuBar() {
     <nav className="menubar" aria-label="주 메뉴">
       <div className="wrap">
         <ul className="menu-l1">
-          {L1_ITEMS.map((it) => (
+          {L1_ITEMS.filter((it) => it.key !== 'github' || githubTrending || l1 === 'github').map((it) => (
             <li key={it.key}>
               <Link to={it.to} className={l1 === it.key ? 'active' : ''} aria-current={l1 === it.key ? 'page' : undefined}>
                 {it.label}

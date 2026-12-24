@@ -5,7 +5,7 @@
 //!   2. <설정 폴더>/application-<프로필>.yml   환경별 값 (있으면)
 //!   3. <설정 폴더>/application-local.yml      이 PC 에서만 쓰는 값·비밀값 (있으면, git 에 안 올림)
 //!   4. 비밀값 환경변수                         JWT_SECRET, INITIAL_ADMIN_PASSWORD, SMTP_USERNAME, SMTP_PASSWORD, OAUTH_CLIENT_SECRET,
-//!                                              DATABASE_PASSWORD
+//!                                              DATABASE_PASSWORD, GITHUB_TRENDING_FEED_URL
 //!   5. CODETTEUL_<섹션>__<키> 환경변수         예: CODETTEUL_SERVER__BIND_ADDR=0.0.0.0:8080
 //!
 //! 프로필은 CODETTEUL_PROFILE(기본 dev), 설정 폴더는 CODETTEUL_CONFIG_DIR(기본 server/config).
@@ -26,6 +26,22 @@ pub struct Config {
     pub auth: Auth,
     pub mail: Mail,
     pub plugins: Plugins,
+    pub github_trending: GithubTrending,
+}
+
+/// GitHub 트렌딩 게시판: 밖에서 모은 일일 트렌딩 RSS 를 주기적으로 받아 온다 (server/src/github.rs)
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct GithubTrending {
+    pub enabled: bool,
+    /// RSS 주소. 주소 속 토큰이 열쇠라 비밀값이다.
+    /// application-local.yml 이나 GITHUB_TRENDING_FEED_URL 환경변수로만 넣는다.
+    #[serde(default, deserialize_with = "optional_text")]
+    pub feed_url: Option<String>,
+    /// 다시 받는 간격(분)
+    pub refresh_minutes: u64,
+    /// 피드 응답을 기다리는 시간(초)
+    pub timeout_seconds: u64,
 }
 
 #[derive(Deserialize)]
@@ -269,13 +285,14 @@ fn text_or_empty<'de, D: Deserializer<'de>>(d: D) -> Result<String, D::Error> {
 }
 
 /// 비밀값 환경변수 → 설정 키
-const SECRETS: [(&str, &str); 6] = [
+const SECRETS: [(&str, &str); 7] = [
     ("DATABASE_PASSWORD", "database.password"),
     ("JWT_SECRET", "auth.jwt_secret"),
     ("INITIAL_ADMIN_PASSWORD", "auth.initial_admin_password"),
     ("SMTP_USERNAME", "mail.smtp.username"),
     ("SMTP_PASSWORD", "mail.smtp.password"),
     ("OAUTH_CLIENT_SECRET", "auth.oauth.client_secret"),
+    ("GITHUB_TRENDING_FEED_URL", "github_trending.feed_url"),
 ];
 
 impl Config {
@@ -368,6 +385,13 @@ impl Config {
         }
         if self.mail.timeout_seconds == 0 {
             return Err("mail.timeout_seconds 는 1 이상이어야 해요.".into());
+        }
+        let g = &self.github_trending;
+        if !(5..=1440).contains(&g.refresh_minutes) || !(1..=120).contains(&g.timeout_seconds) {
+            return Err("github_trending.refresh_minutes 는 5~1440, timeout_seconds 는 1~120 사이여야 해요.".into());
+        }
+        if g.enabled && !g.feed_url.as_deref().is_some_and(|u| u.starts_with("https://") || u.starts_with("http://")) {
+            return Err("github_trending.enabled 가 true 이면 feed_url(http(s)://…)이 필요해요 (server/config/application-local.yml, 또는 GITHUB_TRENDING_FEED_URL 환경변수).".into());
         }
         let url = &self.server.public_url;
         if url.is_empty() {

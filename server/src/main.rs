@@ -1,5 +1,6 @@
 mod categories;
 mod config;
+mod github;
 mod mail;
 mod oauth;
 mod sensitive;
@@ -468,6 +469,8 @@ struct Settings {
     email_resend_seconds: u32,
     /// 회사 계정(OIDC) 로그인 버튼 글자. 꺼져 있으면 없음.
     oauth_label: Option<String>,
+    /// GitHub 트렌딩 게시판을 쓰는지 (메뉴에 보일지)
+    github_trending: bool,
 }
 
 async fn settings(State(app): State<App>) -> Json<Settings> {
@@ -477,6 +480,7 @@ async fn settings(State(app): State<App>) -> Json<Settings> {
         email_code_minutes: c.mail.code.expire_minutes,
         email_resend_seconds: c.mail.code.resend_seconds,
         oauth_label: c.auth.oauth.enabled.then(|| c.auth.oauth.button_label.clone()),
+        github_trending: c.github_trending.enabled,
     })
 }
 
@@ -509,6 +513,7 @@ async fn main() -> std::result::Result<(), Box<dyn std::error::Error>> {
     tx.execute_batch(include_str!("../db/duckdb/0007_idea_kind_ddl.sql"))?;
     tx.execute_batch(include_str!("../db/duckdb/0008_skill_packages_ddl.sql"))?;
     tx.execute_batch(include_str!("../db/duckdb/0009_user_identities_ddl.sql"))?;
+    tx.execute_batch(include_str!("../db/duckdb/0010_github_trending_ddl.sql"))?;
     if tx.query_row("SELECT count(*) FROM users", [], |r| r.get::<_, i64>(0))? == 0 {
         let hashed = hash(config.auth.initial_admin_password.as_deref().unwrap_or_default())
             .map_err(|_| "Set INITIAL_ADMIN_PASSWORD (8-128 characters)")?;
@@ -523,6 +528,7 @@ async fn main() -> std::result::Result<(), Box<dyn std::error::Error>> {
         db: Arc::new(Mutex::new(db)),
         config: Arc::new(config),
     };
+    github::start(app.clone());
     let router = Router::new()
         .route("/api/settings", get(settings))
         .route("/api/login", post(login))
@@ -540,6 +546,8 @@ async fn main() -> std::result::Result<(), Box<dyn std::error::Error>> {
             post(categories::create).put(categories::reorder),
         )
         .route("/api/admin/categories/{code}", put(categories::edit))
+        .route("/api/github-trending", get(github::list))
+        .route("/api/admin/github-trending/refresh", post(github::refresh_now))
         .route(
             "/api/skills/packages",
             post(skills::upload).layer(axum::extract::DefaultBodyLimit::max(zip_limit + 1)),

@@ -15,3 +15,7 @@ auth:
 
 # database:
 #   password: ""                # 서버형 DB(postgres 등)에 접속할 때
+
+# github_trending:
+#   enabled: true
+#   feed_url: ""                # GitHub 트렌딩 RSS 주소 (주소 속 토큰이 열쇠)

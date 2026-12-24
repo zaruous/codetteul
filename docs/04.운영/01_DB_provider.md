@@ -21,11 +21,11 @@
 
 ```
 server/db/
-├─ duckdb/     0001_init.sql … 0008_skill_packages_ddl.sql   ← 서버가 지금 실행하는 기준본
-├─ postgres/   같은 이름의 파일 8개
-├─ mysql/      같은 이름의 파일 8개
-├─ mssql/      같은 이름의 파일 8개
-├─ oracle/     같은 이름의 파일 8개
+├─ duckdb/     0001_init.sql … 0010_github_trending_ddl.sql   ← 서버가 지금 실행하는 기준본
+├─ postgres/   같은 이름의 파일 10개
+├─ mysql/      같은 이름의 파일 10개
+├─ mssql/      같은 이름의 파일 10개
+├─ oracle/     같은 이름의 파일 10개
 └─ drafts/     초기 PostgreSQL 초안(참고용, 실행하지 않음)
 ```
 
@@ -148,6 +148,8 @@ for f in server/db/mssql/0*.sql; do docker exec -i ct-mssql bash -c '/opt/mssql-
 | 2026-12-20 | Oracle | 로컬 `truevoly/oracle-12c` 이미지로 새 컨테이너를 만들면 DB 생성 45% 에서 멈춰 확인하지 못함 |
 | 2026-12-20 | Oracle 12c (12.1.0.2, AL32UTF8) | 이미 DB 가 만들어진 기존 `oracle-12c` 컨테이너에 확인용 계정을 만들어 확인. 처음에 0001 의 랭킹 형식·함수가 `VIEWS` 예약어 때문에 컴파일 오류(오류 없이 "Warning" 만 나옴) → `"VIEWS"` 로 고침. 그 뒤 8개 파일 적용, 0002~0008 재실행 통과. 주간 랭킹(점수 = 조회 + 별점 합×2, 지난주 대비 변동), 일간·구분·`type:` 범위, 일요일이 그 주 월요일로 묶임, `work_totals`, 기본 분류 13개(한글 정상) 확인. 아이디 대문자, 10자 미만 제목, JSON 아닌 `ai_tools`, 링크·ZIP 둘 다 없음을 CHECK 가 거부. 확인 뒤 계정 삭제 |
 | 2026-12-20 | Oracle 12c | `0009_user_identities_ddl.sql`(회사 계정 연결) 적용, 재실행 통과. 대소문자만 다른 subject 는 다른 행, 같은 (issuer, subject) 와 빈 subject 거부, `user_id` 색인 생성 확인 |
+| 2026-12-24 | DuckDB | `0010_github_trending_ddl.sql`(GitHub 트렌딩) 적용, 재실행 통과. 같은 날 다시 넣으면 덮어쓰기, 앞 날짜 순위 비교 확인(`cargo test github`) |
+| - | PostgreSQL, SQL Server, Oracle, MySQL | `0010_github_trending_ddl.sql` 은 아직 실제 DB 에 적용해 보지 않음 |
 | - | MySQL, SQL Server(재확인) | 보류(2026-12-20 결정). MySQL 은 아직 실제 DB 에 적용해 보지 않음 |
 
 ## 10. 연결 코드를 만들 때 할 일 [예정]
