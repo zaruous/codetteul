@@ -419,7 +419,7 @@ fn reset_password(db: &mut Connection, input: PasswordReset) -> Result<ResetDone
     let tx = db.transaction().map_err(db_error)?;
     let (id, login): (i64, String) = tx
         .query_row(
-            "UPDATE users SET password_hash=? WHERE email=? AND active AND password_hash LIKE '$%'
+            "UPDATE users SET password_hash=? WHERE email=? AND active AND NOT is_admin AND password_hash LIKE '$%'
              RETURNING id, login_id",
             params![hashed, email],
             |r| Ok((r.get(0)?, r.get(1)?)),
@@ -713,5 +713,14 @@ mod tests {
         assert!(reset_password(&mut db, input("sso@example.com", "123456", "new-password")).is_err());
         let sso: String = db.query_row("SELECT password_hash FROM users WHERE login_id='sso'", [], |r| r.get(0)).unwrap();
         assert_eq!(sso, oauth::NO_PASSWORD);
+
+        // 관리자 계정은 비밀번호 찾기로 바꿀 수 없다(번호가 있어도)
+        let admin_hash = hash("admin-password").unwrap();
+        db.execute("INSERT INTO users(login_id,display_name,is_admin,password_hash,email) VALUES ('boss','관리자',true,?,'boss@example.com')",
+            [&admin_hash]).unwrap();
+        code(&db, "boss@example.com", mail::RESET);
+        assert!(reset_password(&mut db, input("boss@example.com", "123456", "new-password")).is_err());
+        let boss: String = db.query_row("SELECT password_hash FROM users WHERE login_id='boss'", [], |r| r.get(0)).unwrap();
+        assert_eq!(boss, admin_hash);
     }
 }

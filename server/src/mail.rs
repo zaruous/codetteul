@@ -77,18 +77,22 @@ fn available(db: &Connection, email: &str) -> Result<()> {
     Ok(())
 }
 
-/// 비밀번호 재설정: 비밀번호로 로그인할 수 있는 사용 중인 계정의 이메일이어야 한다.
+/// 비밀번호 재설정: 비밀번호로 로그인할 수 있는 사용 중인 일반 계정의 이메일이어야 한다.
+/// 관리자 계정은 메일함만으로 관리자 권한이 넘어가지 않게 뺀다.
 fn registered(db: &Connection, email: &str) -> Result<()> {
-    let password: bool = db
+    let (password, admin): (bool, bool) = db
         .query_row(
-            "SELECT password_hash LIKE '$%' FROM users WHERE email=? AND active",
+            "SELECT password_hash LIKE '$%', is_admin FROM users WHERE email=? AND active",
             [email],
-            |r| r.get(0),
+            |r| Ok((r.get(0)?, r.get(1)?)),
         )
         .map_err(|err| match err {
             duckdb::Error::QueryReturnedNoRows => (Code::NOT_FOUND, "가입된 이메일이 아니에요."),
             _ => db_error(err),
         })?;
+    if admin {
+        return Err((Code::FORBIDDEN, "관리자 계정은 비밀번호 찾기를 쓸 수 없어요. 다른 관리자에게 비밀번호 재설정을 요청해 주세요."));
+    }
     if !password {
         return Err((Code::BAD_REQUEST, "회사 계정으로 만든 계정이라 비밀번호가 없어요. 회사 계정으로 로그인해 주세요."));
     }
@@ -272,5 +276,29 @@ mod tests {
         assert_eq!(duration_text(60), "1분");
         assert_eq!(duration_text(90), "1분 30초");
         assert_eq!(duration_text(45), "45초");
+    }
+
+    /// 비밀번호 찾기 번호는 비밀번호로 로그인하는 일반 사용자에게만 보낸다.
+    #[test]
+    fn reset_code_only_for_regular_accounts() {
+        let db = Connection::open_in_memory().unwrap();
+        for sql in [
+            include_str!("../db/duckdb/0001_init.sql"),
+            include_str!("../db/duckdb/0002_accounts.sql"),
+            include_str!("../db/duckdb/0003_email.sql"),
+        ] {
+            db.execute_batch(sql).unwrap();
+        }
+        db.execute_batch(
+            "INSERT INTO users(login_id,display_name,is_admin,active,password_hash,email) VALUES
+             ('kim','김',false,true,'$argon2id$x','kim@example.com'),
+             ('boss','관리자',true,true,'$argon2id$x','boss@example.com'),
+             ('off','중지',false,false,'$argon2id$x','off@example.com'),
+             ('sso','회사',false,true,'!oauth','sso@example.com')",
+        ).unwrap();
+        assert!(registered(&db, "kim@example.com").is_ok());
+        for email in ["boss@example.com", "off@example.com", "sso@example.com", "nobody@example.com"] {
+            assert!(registered(&db, email).is_err(), "{email}");
+        }
     }
 }
