@@ -1,16 +1,143 @@
 //! GitHub 트렌딩 게시판. 밖에서 모은 일일 트렌딩을 RSS 로 받아 DB 에 넣고 보여 준다.
 //! 표와 규칙: db/duckdb/0010_github_trending_ddl.sql. 피드 형식과 설정: docs/04.운영/06_GitHub_트렌딩.md
 //!
-//! 피드 주소에는 토큰이 들어 있다. 주소를 로그나 오류 글에 넣지 않는다.
-use crate::{App, Code, Connection, INTERNAL, Json, Result, State, config, current, db_error};
+//! 피드 주소에는 토큰이 들어 있다. 주소를 로그나 오류 글에 넣지 않고, 화면에는 가려서 준다.
+//!
+//! 설정은 두 겹이다: 설정 파일(github_trending)이 기본값이고, 관리자 화면에서 저장한 값
+//! (표 app_settings, db/duckdb/0011_app_settings_ddl.sql)이 그것을 덮어쓴다. 저장하면 바로 반영된다.
+use crate::{App, Code, Connection, Json, Result, State, config, current, db_error};
 use axum::{extract::Query, http::HeaderMap};
 use duckdb::params;
 use serde::{Deserialize, Serialize};
 use std::{
     collections::HashSet,
-    sync::OnceLock,
+    sync::{Mutex, OnceLock, RwLock},
     time::{Duration, SystemTime, UNIX_EPOCH},
 };
+
+const KEY_ENABLED: &str = "github_trending.enabled";
+const KEY_URL: &str = "github_trending.feed_url";
+const KEY_MINUTES: &str = "github_trending.refresh_minutes";
+const MINUTES: std::ops::RangeInclusive<u64> = 5..=1440;
+
+/// 지금 적용 중인 설정
+#[derive(Clone, Debug, PartialEq)]
+struct Live {
+    enabled: bool,
+    feed_url: Option<String>,
+    refresh_minutes: u64,
+    timeout_seconds: u64,
+    /// 관리자 화면에서 저장한 값이 있는지
+    overridden: bool,
+}
+
+static LIVE: RwLock<Option<Live>> = RwLock::new(None);
+/// 설정이 바뀌면 주기 실행을 깨운다.
+static CHANGED: tokio::sync::Notify = tokio::sync::Notify::const_new();
+/// 마지막으로 받아 본 결과 (서버를 다시 켜면 비어 있다)
+static LAST: Mutex<Option<Last>> = Mutex::new(None);
+
+#[derive(Clone, Serialize)]
+struct Last {
+    /// UTC 초
+    at: i64,
+    ok: bool,
+    count: usize,
+    /// 실패한 이유. 피드 주소는 들어가지 않는다.
+    message: String,
+}
+
+fn now() -> i64 {
+    SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs() as i64).unwrap_or(0)
+}
+
+fn live() -> Live {
+    LIVE.read().ok().and_then(|g| g.clone()).unwrap_or(Live {
+        enabled: false,
+        feed_url: None,
+        refresh_minutes: 60,
+        timeout_seconds: 20,
+        overridden: false,
+    })
+}
+
+fn set_live(v: Live) {
+    if let Ok(mut g) = LIVE.write() {
+        *g = Some(v);
+    }
+    CHANGED.notify_one();
+}
+
+/// 게시판이 켜져 있는지 (메뉴 표시용, /api/settings)
+pub fn enabled() -> bool {
+    live().enabled
+}
+
+fn valid_url(s: &str) -> bool {
+    s.len() <= 2000
+        && !s.chars().any(|c| c.is_whitespace() || c.is_control())
+        && reqwest::Url::parse(s).is_ok_and(|u| matches!(u.scheme(), "http" | "https") && u.host_str().is_some_and(|h| !h.is_empty()))
+}
+
+/// 화면에 보여 줄 주소: 호스트와 마지막 조각만 남기고 가운데(토큰)는 가린다.
+fn mask(url: &str) -> String {
+    let Ok(u) = reqwest::Url::parse(url) else {
+        return "…".into();
+    };
+    let host = u.host_str().unwrap_or_default();
+    let port = u.port().map(|p| format!(":{p}")).unwrap_or_default();
+    let segments: Vec<&str> = u.path_segments().map(|s| s.filter(|x| !x.is_empty()).collect()).unwrap_or_default();
+    let tail = match segments.as_slice() {
+        [] => String::new(),
+        [only] => format!("/{only}"),
+        [.., last] => format!("/…/{last}"),
+    };
+    format!("{}://{host}{port}{tail}", u.scheme())
+}
+
+fn stored(db: &Connection) -> duckdb::Result<Vec<(String, String)>> {
+    let mut stmt = db.prepare(
+        "SELECT setting_key, setting_value FROM app_settings
+         WHERE setting_key LIKE 'github_trending.%' AND setting_value IS NOT NULL",
+    )?;
+    let rows = stmt.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?;
+    rows.collect()
+}
+
+/// 설정 파일 값에 저장된 값을 덮어쓴다. 형식이 맞지 않는 저장 값은 무시한다.
+fn effective(cfg: &config::GithubTrending, rows: &[(String, String)]) -> Live {
+    let mut v = Live {
+        enabled: cfg.enabled,
+        feed_url: cfg.feed_url.clone(),
+        refresh_minutes: cfg.refresh_minutes,
+        timeout_seconds: cfg.timeout_seconds,
+        overridden: !rows.is_empty(),
+    };
+    for (key, value) in rows {
+        match key.as_str() {
+            KEY_ENABLED => v.enabled = value == "true",
+            KEY_URL if valid_url(value) => v.feed_url = Some(value.clone()),
+            KEY_MINUTES => {
+                if let Some(n) = value.parse().ok().filter(|n| MINUTES.contains(n)) {
+                    v.refresh_minutes = n;
+                }
+            }
+            _ => {}
+        }
+    }
+    v.enabled &= v.feed_url.is_some();
+    v
+}
+
+/// 서버를 켤 때 한 번: 저장된 값을 읽어 적용한다.
+pub fn init(db: &Connection, cfg: &config::GithubTrending) -> duckdb::Result<()> {
+    let v = effective(cfg, &stored(db)?);
+    // 주기 실행이 아직 없으므로 깨우지 않는다(깨우면 시작하자마자 두 번 받는다).
+    if let Ok(mut g) = LIVE.write() {
+        *g = Some(v);
+    }
+    Ok(())
+}
 
 /// 피드의 추가 요소(gt:*) 이름공간. 보내는 쪽(my-community feeds 모듈)과 같아야 한다.
 const NS: &str = "urn:my-community:github-trending";
@@ -150,11 +277,10 @@ fn parse(xml: &str) -> std::result::Result<Vec<Item>, String> {
     Ok(out)
 }
 
-fn http(timeout: u64) -> &'static reqwest::Client {
+fn http() -> &'static reqwest::Client {
     static C: OnceLock<reqwest::Client> = OnceLock::new();
     C.get_or_init(|| {
         reqwest::Client::builder()
-            .timeout(Duration::from_secs(timeout))
             // 토큰이 든 주소를 다른 곳으로 넘기지 않게 따라가지 않는다.
             .redirect(reqwest::redirect::Policy::none())
             .build()
@@ -162,11 +288,12 @@ fn http(timeout: u64) -> &'static reqwest::Client {
     })
 }
 
-async fn fetch(cfg: &config::GithubTrending) -> std::result::Result<Vec<Item>, String> {
-    let url = cfg.feed_url.as_deref().ok_or("github_trending.feed_url 이 비어 있어요")?;
+async fn fetch(cfg: &Live) -> std::result::Result<Vec<Item>, String> {
+    let url = cfg.feed_url.as_deref().ok_or("피드 주소가 비어 있어요")?;
     // reqwest 오류 글에는 주소가 들어가므로 without_url() 로 뺀다.
-    let mut res = http(cfg.timeout_seconds)
+    let mut res = http()
         .get(url)
+        .timeout(Duration::from_secs(cfg.timeout_seconds))
         .header("accept", "application/rss+xml, application/xml;q=0.9")
         .header("user-agent", "codetteul")
         .send()
@@ -187,7 +314,7 @@ async fn fetch(cfg: &config::GithubTrending) -> std::result::Result<Vec<Item>, S
 }
 
 fn save(db: &mut Connection, items: Vec<Item>) -> Result<usize> {
-    let now = SystemTime::now().duration_since(UNIX_EPOCH).map_err(|_| INTERNAL)?.as_secs() as i64;
+    let now = now();
     let tx = db.transaction().map_err(db_error)?;
     {
         let mut stmt = tx
@@ -234,27 +361,45 @@ fn save(db: &mut Connection, items: Vec<Item>) -> Result<usize> {
 async fn refresh(app: &App) -> std::result::Result<usize, String> {
     static BUSY: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
     let _guard = BUSY.lock().await;
-    let items = fetch(&app.config.github_trending).await?;
-    if items.is_empty() {
-        return Err("피드에 읽을 수 있는 저장소가 없어요 (gt:date·gt:fullName·gt:rank 확인)".into());
+    let result = async {
+        let items = fetch(&live()).await?;
+        if items.is_empty() {
+            return Err("피드에 읽을 수 있는 저장소가 없어요 (gt:date·gt:fullName·gt:rank 확인)".to_owned());
+        }
+        app.run(move |db| save(db, items)).await.map_err(|(_, msg)| format!("DB 에 넣지 못했어요: {msg}"))
     }
-    app.run(move |db| save(db, items)).await.map_err(|(_, msg)| format!("DB 에 넣지 못했어요: {msg}"))
+    .await;
+    match &result {
+        Ok(n) => println!("GitHub 트렌딩: {n}줄 받음"),
+        Err(e) => eprintln!("GitHub 트렌딩 받기 실패: {e}"),
+    }
+    if let Ok(mut last) = LAST.lock() {
+        *last = Some(Last {
+            at: now(),
+            ok: result.is_ok(),
+            count: *result.as_ref().unwrap_or(&0),
+            message: result.as_ref().err().cloned().unwrap_or_default(),
+        });
+    }
+    result
 }
 
 /// 서버를 켤 때 한 번 부른다. 켜져 있으면 바로 한 번 받고, 그 뒤 refresh_minutes 마다 받는다.
+/// 관리자 화면에서 설정을 저장하면 바로 깨어나 새 설정으로 다시 받는다. 꺼져 있으면 설정이 바뀔 때까지 쉰다.
 pub fn start(app: App) {
-    let cfg = &app.config.github_trending;
-    if !cfg.enabled {
-        return;
-    }
-    let every = Duration::from_secs(cfg.refresh_minutes * 60);
     tokio::spawn(async move {
         loop {
-            match refresh(&app).await {
-                Ok(n) => println!("GitHub 트렌딩: {n}줄 받음"),
-                Err(e) => eprintln!("GitHub 트렌딩 받기 실패: {e}"),
+            let cfg = live();
+            let wait = if cfg.enabled {
+                let _ = refresh(&app).await;
+                Duration::from_secs(cfg.refresh_minutes * 60)
+            } else {
+                Duration::from_secs(24 * 60 * 60)
+            };
+            tokio::select! {
+                _ = tokio::time::sleep(wait) => {}
+                _ = CHANGED.notified() => {}
             }
-            tokio::time::sleep(every).await;
         }
     });
 }
@@ -372,7 +517,7 @@ fn board(db: &Connection, enabled: bool, want: Option<String>) -> Result<Board> 
 /// 로그인한 누구나: date 가 없으면 기록이 있는 가장 최근 날짜
 pub async fn list(State(app): State<App>, h: HeaderMap, Query(q): Query<ListQuery>) -> Result<Json<Board>> {
     let sid = app.session(&h)?;
-    let enabled = app.config.github_trending.enabled;
+    let enabled = enabled();
     app.run(move |db| {
         current(db, &sid, false)?;
         board(db, enabled, q.date).map(Json)
@@ -389,17 +534,115 @@ pub struct Refreshed {
 pub async fn refresh_now(State(app): State<App>, h: HeaderMap) -> Result<Json<Refreshed>> {
     let sid = app.session(&h)?;
     app.run(move |db| current(db, &sid, true).map(|_| ())).await?;
-    if !app.config.github_trending.enabled {
-        return Err((Code::CONFLICT, "GitHub 트렌딩 받아 오기가 꺼져 있어요. 서버 설정 github_trending 을 확인해 주세요."));
+    if !enabled() {
+        return Err((Code::CONFLICT, "GitHub 트렌딩 받아 오기가 꺼져 있어요. 관리자 화면의 GitHub 트렌딩 설정에서 켜 주세요."));
     }
     match refresh(&app).await {
         Ok(count) => Ok(Json(Refreshed { count })),
-        Err(e) => {
-            eprintln!("GitHub 트렌딩 받기 실패: {e}");
-            // 화면이 5xx 는 같은 글로 바꿔 보여 주므로 424 로 알린다.
-            Err((Code::FAILED_DEPENDENCY, "GitHub 트렌딩 피드를 받아 오지 못했어요. 서버 로그에서 이유를 확인해 주세요."))
-        }
+        // 화면이 5xx 는 같은 글로 바꿔 보여 주므로 424 로 알린다. 이유는 설정 화면의 '마지막으로 받은 결과'와 서버 로그에 있다.
+        Err(_) => Err((Code::FAILED_DEPENDENCY, "GitHub 트렌딩 피드를 받아 오지 못했어요. 설정 화면에서 이유를 확인해 주세요.")),
     }
+}
+
+/// 관리자 설정 화면에 주는 값. 피드 주소는 가린 것만 준다.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SettingsView {
+    enabled: bool,
+    /// 가린 주소. 없으면 null
+    feed_url: Option<String>,
+    refresh_minutes: u64,
+    /// 관리자 화면에서 저장한 값이 있는지 (없으면 설정 파일 값 그대로)
+    overridden: bool,
+    last: Option<Last>,
+}
+
+fn view() -> SettingsView {
+    let v = live();
+    SettingsView {
+        enabled: v.enabled,
+        feed_url: v.feed_url.as_deref().map(mask),
+        refresh_minutes: v.refresh_minutes,
+        overridden: v.overridden,
+        last: LAST.lock().ok().and_then(|g| g.clone()),
+    }
+}
+
+pub async fn settings_get(State(app): State<App>, h: HeaderMap) -> Result<Json<SettingsView>> {
+    let sid = app.session(&h)?;
+    app.run(move |db| current(db, &sid, true).map(|_| ())).await?;
+    Ok(Json(view()))
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct SettingsInput {
+    enabled: bool,
+    /// 없거나 비어 있으면 지금 주소를 그대로 둔다.
+    feed_url: Option<String>,
+    refresh_minutes: u64,
+}
+
+fn put_setting(db: &Connection, key: &str, value: &str, by: Option<i64>) -> Result<()> {
+    db.execute(
+        "INSERT INTO app_settings (setting_key, setting_value, updated_at, updated_by) VALUES (?, ?, ?, ?)
+         ON CONFLICT (setting_key) DO UPDATE SET
+           setting_value = excluded.setting_value, updated_at = excluded.updated_at, updated_by = excluded.updated_by",
+        params![key, value, now(), by],
+    )
+    .map_err(db_error)?;
+    Ok(())
+}
+
+/// 관리자: 설정을 저장하고 바로 적용한다.
+pub async fn settings_put(State(app): State<App>, h: HeaderMap, Json(input): Json<SettingsInput>) -> Result<Json<SettingsView>> {
+    let sid = app.session(&h)?;
+    let new_url = input.feed_url.map(|u| u.trim().to_owned()).filter(|u| !u.is_empty());
+    if new_url.as_deref().is_some_and(|u| !valid_url(u)) {
+        return Err((Code::BAD_REQUEST, "피드 주소는 http:// 또는 https:// 로 시작하는 주소여야 해요."));
+    }
+    if !MINUTES.contains(&input.refresh_minutes) {
+        return Err((Code::BAD_REQUEST, "다시 받는 간격은 5~1440분 사이로 입력해 주세요."));
+    }
+    let config = app.config.clone();
+    let next = app
+        .run(move |db| {
+            let me = current(db, &sid, true)?;
+            let by = me.id.parse::<i64>().ok();
+            let cfg = &config.github_trending;
+            let has_url = new_url.is_some() || effective(cfg, &stored(db).map_err(db_error)?).feed_url.is_some();
+            if input.enabled && !has_url {
+                return Err((Code::BAD_REQUEST, "켜려면 피드 주소를 넣어 주세요."));
+            }
+            let tx = db.transaction().map_err(db_error)?;
+            put_setting(&tx, KEY_ENABLED, if input.enabled { "true" } else { "false" }, by)?;
+            put_setting(&tx, KEY_MINUTES, &input.refresh_minutes.to_string(), by)?;
+            if let Some(url) = &new_url {
+                put_setting(&tx, KEY_URL, url, by)?;
+            }
+            tx.commit().map_err(db_error)?;
+            Ok(effective(cfg, &stored(db).map_err(db_error)?))
+        })
+        .await?;
+    println!("GitHub 트렌딩 설정 바뀜: {}, {}분마다", if next.enabled { "켬" } else { "끔" }, next.refresh_minutes);
+    set_live(next);
+    Ok(Json(view()))
+}
+
+/// 관리자: 저장한 값을 지우고 설정 파일 값으로 돌아간다.
+pub async fn settings_reset(State(app): State<App>, h: HeaderMap) -> Result<Json<SettingsView>> {
+    let sid = app.session(&h)?;
+    let config = app.config.clone();
+    let next = app
+        .run(move |db| {
+            current(db, &sid, true)?;
+            db.execute("DELETE FROM app_settings WHERE setting_key LIKE 'github_trending.%'", []).map_err(db_error)?;
+            Ok(effective(&config.github_trending, &[]))
+        })
+        .await?;
+    println!("GitHub 트렌딩 설정: 설정 파일 값으로 되돌림");
+    set_live(next);
+    Ok(Json(view()))
 }
 
 #[cfg(test)]
@@ -450,6 +693,43 @@ mod tests {
         assert!(valid_date("2028-02-29") && !valid_date("2026-02-29") && !valid_date("2026-13-01") && !valid_date("+026-01-01"));
         assert!(valid_repo("a-b/c.d_e") && !valid_repo("a/b/c") && !valid_repo("a/..") && !valid_repo("a b/c") && !valid_repo("/c"));
         assert!(valid_color("#fff") && valid_color("#3572A5") && !valid_color("3572A5") && !valid_color("#12"));
+    }
+
+    #[test]
+    fn stored_settings_override_the_file() {
+        let file = config::GithubTrending { enabled: false, feed_url: None, refresh_minutes: 60, timeout_seconds: 20 };
+        let row = |k: &str, v: &str| (k.to_owned(), v.to_owned());
+        assert_eq!(effective(&file, &[]), Live { enabled: false, feed_url: None, refresh_minutes: 60, timeout_seconds: 20, overridden: false });
+
+        let on = effective(&file, &[row(KEY_ENABLED, "true"), row(KEY_URL, "https://a.example/feed/tok/trending.xml"), row(KEY_MINUTES, "15")]);
+        assert_eq!((on.enabled, on.refresh_minutes, on.overridden), (true, 15, true));
+        assert_eq!(on.feed_url.as_deref(), Some("https://a.example/feed/tok/trending.xml"));
+
+        // 주소 없이 켤 수 없고, 형식이 다른 저장 값은 파일 값을 그대로 둔다
+        let bad = effective(&file, &[row(KEY_ENABLED, "true"), row(KEY_URL, "ftp://x"), row(KEY_MINUTES, "1")]);
+        assert_eq!((bad.enabled, bad.feed_url, bad.refresh_minutes), (false, None, 60));
+
+        let with_url = config::GithubTrending { enabled: true, feed_url: Some("http://f.example/t.xml".into()), refresh_minutes: 30, timeout_seconds: 20 };
+        let off = effective(&with_url, &[row(KEY_ENABLED, "false")]);
+        assert_eq!((off.enabled, off.feed_url.as_deref(), off.refresh_minutes), (false, Some("http://f.example/t.xml"), 30));
+    }
+
+    #[test]
+    fn masks_the_token_in_the_address() {
+        assert_eq!(mask("https://h.example/community/feed/SECRETtoken123/trending.xml"), "https://h.example/…/trending.xml");
+        assert_eq!(mask("http://127.0.0.1:18931/trending.xml?key=SECRET"), "http://127.0.0.1:18931/trending.xml");
+        assert_eq!(mask("https://h.example"), "https://h.example");
+        assert!(valid_url("https://h.example/a.xml") && !valid_url("ftp://h/a") && !valid_url("https://h.example/a b") && !valid_url("//h/a"));
+    }
+
+    #[test]
+    fn keeps_settings_in_the_table() {
+        let db = Connection::open_in_memory().unwrap();
+        db.execute_batch(include_str!("../db/duckdb/0011_app_settings_ddl.sql")).unwrap();
+        put_setting(&db, KEY_MINUTES, "30", Some(1)).unwrap();
+        put_setting(&db, KEY_MINUTES, "45", None).unwrap();
+        put_setting(&db, "other.key", "x", None).unwrap();
+        assert_eq!(stored(&db).unwrap(), [(KEY_MINUTES.to_owned(), "45".to_owned())]);
     }
 
     #[test]

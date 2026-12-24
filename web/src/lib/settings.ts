@@ -25,12 +25,25 @@ export function loadSettings(): Promise<Settings> {
   return loading;
 }
 
+const listeners = new Set<() => void>();
+
+/** 관리자가 서버 설정을 바꾼 뒤 부른다. 열려 있는 화면(메뉴 등)이 새 값을 다시 받는다. */
+export function reloadSettings() {
+  loading = null;
+  listeners.forEach((f) => f());
+}
+
 export function useSettings(): Settings {
   const [s, setS] = useState(DEFAULT_SETTINGS);
   useEffect(() => {
     let live = true;
-    loadSettings().then((v) => live && setS(v));
-    return () => { live = false; };
+    const read = () => void loadSettings().then((v) => live && setS(v));
+    read();
+    listeners.add(read);
+    return () => {
+      live = false;
+      listeners.delete(read);
+    };
   }, []);
   return s;
 }

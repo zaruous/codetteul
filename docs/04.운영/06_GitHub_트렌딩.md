@@ -20,6 +20,18 @@ my-community (수집·AI 한국어 정리)
 
 ## 2. 설정
 
+설정은 두 겹입니다.
+
+1. **관리자 화면** `/admin/github` (계정 메뉴 > GitHub 트렌딩 설정): 켜고 끄기, 피드 주소, 다시 받는 간격을 바꿉니다. 저장하면 서버를 다시 켜지 않아도 바로 반영되고, 켜져 있으면 곧바로 한 번 받아 옵니다.
+2. **설정 파일**(아래 표): 기본값입니다. 관리자 화면에서 저장한 값이 있으면 그 값이 먼저 적용됩니다.
+
+- 관리자 화면에서 저장한 값은 표 `app_settings` 에 들어갑니다(`github_trending.enabled`, `github_trending.feed_url`, `github_trending.refresh_minutes`). 누가 언제 바꿨는지(`updated_by`, `updated_at`)도 남습니다.
+- 주소는 저장한 뒤 화면에 **가려서만** 보입니다(호스트와 마지막 조각만, 예: `https://host/…/trending.xml`). 전체 주소를 돌려주는 API 는 없습니다. 주소 칸을 비우고 저장하면 지금 주소를 그대로 둡니다.
+- [설정 파일 값으로 되돌리기]는 `app_settings` 의 세 줄을 지웁니다.
+- 화면 아래 "마지막으로 받은 결과"에 받은 줄 수나 실패한 이유가 보입니다(서버를 다시 켜면 비워짐).
+- `timeout_seconds` 는 설정 파일에서만 바꿉니다.
+- 관리자는 서버가 받아 올 주소를 정할 수 있습니다. 서버는 그 주소의 내용을 화면에 돌려주지 않고(받은 줄 수와 실패 이유만), 넘김(3xx)은 따라가지 않습니다.
+
 | 설정 키 | 기본값 | 설명 |
 |---|---|---|
 | `github_trending.enabled` | `false` | `true` 면 메뉴에 GitHub 가 보이고 피드를 주기적으로 받습니다 |
@@ -35,7 +47,7 @@ github_trending:
 ```
 
 - 주소는 my-community 의 **설정 > RSS** 에서 발급합니다(관리자 계정). 주소는 발급한 그때만 보이므로 바로 옮겨 적습니다. 다시 발급하면 예전 주소는 바로 막힙니다.
-- `enabled: true` 인데 `feed_url` 이 없으면 서버가 시작하지 않고 알려 줍니다.
+- 설정 파일에서 `enabled: true` 인데 `feed_url` 이 없으면 서버가 시작하지 않고 알려 줍니다. 관리자 화면에서는 주소 없이 켤 수 없습니다("켜려면 피드 주소를 넣어 주세요.").
 - 코드뜰 서버가 피드 주소에 닿아야 합니다. 닿지 않는 망이면 닿는 곳에 피드를 옮겨 두고 그 주소를 넣습니다(형식만 같으면 됩니다).
 - 주소는 로그에 찍지 않습니다. 실패 로그에는 이유만 남습니다(`GitHub 트렌딩 받기 실패: …`).
 - 다른 주소로 넘기는 응답(3xx)은 따라가지 않습니다. 토큰이 든 주소가 다른 곳으로 가지 않게 하기 위해서입니다.
@@ -76,10 +88,14 @@ RSS 2.0 의 `<item>` 하나가 "날짜 × 저장소" 한 줄입니다. 코드뜰
 | `GET /api/github-trending?date=YYYY-MM-DD` | 로그인한 누구나 | 그 날짜의 목록. `date` 가 없으면 기록이 있는 가장 최근 날짜 |
 | `POST /api/admin/github-trending/refresh` | 관리자 | 주기를 기다리지 않고 지금 받음 → `{ "count": 줄 수 }` |
 | `GET /api/settings` | 누구나 | `githubTrending`: 켜져 있는지(메뉴 표시용) |
+| `GET /api/admin/github-trending/settings` | 관리자 | 지금 설정: `enabled`, `feedUrl`(가린 주소), `refreshMinutes`, `overridden`(관리자 화면에서 저장한 값이 있는지), `last`(마지막으로 받은 결과) |
+| `PUT /api/admin/github-trending/settings` | 관리자 | `{ enabled, refreshMinutes, feedUrl? }` 저장하고 바로 적용. `feedUrl` 이 없거나 비면 주소는 그대로 |
+| `DELETE /api/admin/github-trending/settings` | 관리자 | 저장한 값을 지우고 설정 파일 값으로 |
 
 - 목록 응답: `enabled`, `date`, `prevDate`(순위 변동을 비교한 날짜 = 기록이 있는 바로 앞 날짜), `dates`(최근 60개), `fetchedAt`, `repos[]`.
 - `repos[]`: `rank`, `prevRank`(앞 날짜에 없었으면 `null` = 신규), `days`(그 날짜까지 트렌딩에 오른 날 수), `fullName`, `url`, `description`, `language`, `languageColor`, `stars`, `forks`, `starsGained`, `themes[]`, `summary`, `analysis`, `analysisBasis`.
-- 지금 받기가 실패하면 424 와 안내 글을 돌려주고, 이유는 서버 로그에 남깁니다. 꺼져 있으면 409 입니다.
+- 지금 받기가 실패하면 424 와 안내 글을 돌려주고, 이유는 설정 화면의 "마지막으로 받은 결과"와 서버 로그에 남깁니다. 꺼져 있으면 409 입니다.
+- 설정 저장: 주소가 `http(s)://` 가 아니거나 간격이 5~1440분을 벗어나면 400 입니다.
 
 ## 6. 확인 방법
 
@@ -94,4 +110,4 @@ cargo test --manifest-path server/Cargo.toml github     # 피드 읽기·저장�
 
 - 저장소별 댓글·별점("사내에서 써 봤어요"), 작업물과의 연결.
 - 주간·월간 트렌딩(피드는 일일 기록만 줍니다).
-- 서버형 DB(postgres 등) 연결 코드. `0010` 은 DuckDB 에서만 실행해 봤습니다(01_DB_provider.md 9절).
+- 서버형 DB(postgres 등) 연결 코드. `0010`, `0011` 은 DuckDB 에서만 실행해 봤습니다(01_DB_provider.md 9절).

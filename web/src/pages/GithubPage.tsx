@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Delta, Empty, ViewBar } from '../components/Bits';
 import { IconChevronDown, IconChevronUp, IconExternal, IconStar } from '../components/Icons';
 import { MarkdownView } from '../components/Markdown';
@@ -148,7 +148,15 @@ export default function GithubPage({ admin }: { admin: boolean }) {
             ? `${board.date} 에는 받아 온 기록이 없어요. 다른 날짜를 골라 주세요.`
             : board.enabled
               ? '아직 받아 온 기록이 없어요. 잠시 뒤에 다시 열어 주세요.'
-              : '서버에서 GitHub 트렌딩 받아 오기가 꺼져 있어요. 관리자에게 문의해 주세요.'}
+              : 'GitHub 트렌딩 받아 오기가 꺼져 있어요. 관리자에게 문의해 주세요.'}
+          {admin && (
+            <>
+              {' '}
+              <Link className="btn btn-compact" to="/admin/github">
+                설정 열기
+              </Link>
+            </>
+          )}
         </Empty>
       ) : (
         <>

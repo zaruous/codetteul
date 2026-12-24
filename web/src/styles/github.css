@@ -123,6 +123,42 @@
   font-size: 13px;
 }
 
+/* 관리자: GitHub 트렌딩 설정 (pages/GithubSettingsPage.tsx) */
+.gh-settings {
+  max-width: 640px;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+}
+.gh-settings .check {
+  display: inline-flex;
+}
+.gh-settings .check input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accent);
+}
+.gh-settings-sub {
+  margin-top: -12px;
+}
+.gh-settings small code {
+  overflow-wrap: anywhere;
+}
+.gh-settings-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.gh-settings-status {
+  max-width: 640px;
+  margin-top: 24px;
+}
+.gh-settings-status h2 {
+  font-size: 18px;
+  margin-bottom: 6px;
+}
+
 @media (max-width: 760px) {
   .gh-controls {
     width: 100%;

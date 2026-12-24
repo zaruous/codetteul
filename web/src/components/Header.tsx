@@ -159,6 +159,10 @@ export function Header({ admin, logout, openSettings }: { admin: boolean; logout
                       <strong>인기 트렌드 내보내기</strong>
                       <span>기간별 인기 순위를 엑셀로 받기</span>
                     </Link>
+                    <Link role="menuitem" to="/admin/github" onClick={() => setUserOpen(false)}>
+                      <strong>GitHub 트렌딩 설정</strong>
+                      <span>피드 주소, 받는 간격, 켜고 끄기</span>
+                    </Link>
                   </>
                 )}
                 <button role="menuitem" onClick={() => { setUserOpen(false); logout(); }}>

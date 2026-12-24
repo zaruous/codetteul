@@ -480,7 +480,7 @@ async fn settings(State(app): State<App>) -> Json<Settings> {
         email_code_minutes: c.mail.code.expire_minutes,
         email_resend_seconds: c.mail.code.resend_seconds,
         oauth_label: c.auth.oauth.enabled.then(|| c.auth.oauth.button_label.clone()),
-        github_trending: c.github_trending.enabled,
+        github_trending: github::enabled(),
     })
 }
 
@@ -514,12 +514,14 @@ async fn main() -> std::result::Result<(), Box<dyn std::error::Error>> {
     tx.execute_batch(include_str!("../db/duckdb/0008_skill_packages_ddl.sql"))?;
     tx.execute_batch(include_str!("../db/duckdb/0009_user_identities_ddl.sql"))?;
     tx.execute_batch(include_str!("../db/duckdb/0010_github_trending_ddl.sql"))?;
+    tx.execute_batch(include_str!("../db/duckdb/0011_app_settings_ddl.sql"))?;
     if tx.query_row("SELECT count(*) FROM users", [], |r| r.get::<_, i64>(0))? == 0 {
         let hashed = hash(config.auth.initial_admin_password.as_deref().unwrap_or_default())
             .map_err(|_| "Set INITIAL_ADMIN_PASSWORD (8-128 characters)")?;
         tx.execute("INSERT INTO users(login_id,display_name,is_admin,password_hash) VALUES ('admin','관리자',true,?)",[hashed])?;
     }
     tx.commit()?;
+    github::init(&db, &config.github_trending)?;
     let bind_addr = config.server.bind_addr.clone();
     let json_limit = config.server.max_json_kb * 1024;
     let zip_limit = skills::init(&config.plugins).zip;
@@ -548,6 +550,10 @@ async fn main() -> std::result::Result<(), Box<dyn std::error::Error>> {
         .route("/api/admin/categories/{code}", put(categories::edit))
         .route("/api/github-trending", get(github::list))
         .route("/api/admin/github-trending/refresh", post(github::refresh_now))
+        .route(
+            "/api/admin/github-trending/settings",
+            get(github::settings_get).put(github::settings_put).delete(github::settings_reset),
+        )
         .route(
             "/api/skills/packages",
             post(skills::upload).layer(axum::extract::DefaultBodyLimit::max(zip_limit + 1)),
