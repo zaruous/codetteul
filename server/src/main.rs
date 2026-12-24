@@ -561,6 +561,7 @@ async fn main() -> std::result::Result<(), Box<dyn std::error::Error>> {
     tx.execute_batch(include_str!("../db/duckdb/0009_user_identities_ddl.sql"))?;
     tx.execute_batch(include_str!("../db/duckdb/0010_github_trending_ddl.sql"))?;
     tx.execute_batch(include_str!("../db/duckdb/0011_app_settings_ddl.sql"))?;
+    tx.execute_batch(include_str!("../db/duckdb/0012_password_reset_sends_ddl.sql"))?;
     if tx.query_row("SELECT count(*) FROM users", [], |r| r.get::<_, i64>(0))? == 0 {
         let hashed = hash(config.auth.initial_admin_password.as_deref().unwrap_or_default())
             .map_err(|_| "Set INITIAL_ADMIN_PASSWORD (8-128 characters)")?;

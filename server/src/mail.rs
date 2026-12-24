@@ -79,12 +79,13 @@ fn available(db: &Connection, email: &str) -> Result<()> {
 
 /// 비밀번호 재설정: 비밀번호로 로그인할 수 있는 사용 중인 일반 계정의 이메일이어야 한다.
 /// 관리자 계정은 메일함만으로 관리자 권한이 넘어가지 않게 뺀다.
-fn registered(db: &Connection, email: &str) -> Result<()> {
-    let (password, admin): (bool, bool) = db
+/// 돌려주는 값은 계정 id (하루 발송 횟수를 계정으로 센다).
+fn registered(db: &Connection, email: &str) -> Result<i64> {
+    let (id, password, admin): (i64, bool, bool) = db
         .query_row(
-            "SELECT password_hash LIKE '$%', is_admin FROM users WHERE email=? AND active",
+            "SELECT id, password_hash LIKE '$%', is_admin FROM users WHERE email=? AND active",
             [email],
-            |r| Ok((r.get(0)?, r.get(1)?)),
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
         )
         .map_err(|err| match err {
             duckdb::Error::QueryReturnedNoRows => (Code::NOT_FOUND, "가입된 이메일이 아니에요."),
@@ -96,6 +97,28 @@ fn registered(db: &Connection, email: &str) -> Result<()> {
     if !password {
         return Err((Code::BAD_REQUEST, "회사 계정으로 만든 계정이라 비밀번호가 없어요. 회사 계정으로 로그인해 주세요."));
     }
+    Ok(id)
+}
+
+/// 비밀번호 찾기 번호를 한 계정에 최근 24시간 동안 보낼 수 있는 횟수
+const DAILY_RESETS: i64 = 10;
+const DAILY_LIMIT: crate::Error = (
+    Code::TOO_MANY_REQUESTS,
+    "비밀번호 찾기 인증번호는 24시간 동안 10번까지 받을 수 있어요. 나중에 다시 시도하거나 관리자에게 문의해 주세요.",
+);
+
+/// 하루 횟수를 넘지 않았으면 이번 발송을 기록한다. 24시간 지난 기록은 이때 지운다.
+fn reset_quota(db: &Connection, user_id: i64) -> Result<()> {
+    db.execute("DELETE FROM password_reset_sends WHERE sent_at <= now() - INTERVAL 24 HOUR", [])
+        .map_err(db_error)?;
+    let sent: i64 = db
+        .query_row("SELECT count(*) FROM password_reset_sends WHERE user_id=?", [user_id], |r| r.get(0))
+        .map_err(db_error)?;
+    if sent >= DAILY_RESETS {
+        return Err(DAILY_LIMIT);
+    }
+    db.execute("INSERT INTO password_reset_sends(user_id) VALUES (?)", [user_id])
+        .map_err(db_error)?;
     Ok(())
 }
 
@@ -168,13 +191,14 @@ pub async fn send(
             None if reset => RESET.to_owned(),
             None => "signup".to_owned(),
         };
-        if reset { registered(db, &target)?; } else { available(db, &target)?; }
+        let reset_user = if reset { Some(registered(db, &target)?) } else { available(db, &target)?; None };
         db.execute("DELETE FROM email_codes WHERE sent_at <= now() - to_minutes(CAST(? AS BIGINT))", [expire_minutes]).map_err(db_error)?;
         let limited: bool = db.query_row(
             "SELECT count(*)>=? OR count(*) FILTER (WHERE email=?)>0 FROM email_codes
              WHERE sent_at > now() - to_seconds(CAST(? AS BIGINT))", params![burst_limit, target, resend_seconds], |r|r.get(0)
         ).map_err(db_error)?;
         if limited { return Err(messages().too_soon); }
+        if let Some(id) = reset_user { reset_quota(db, id)?; }
         db.execute("INSERT OR REPLACE INTO email_codes(email,purpose,code,attempts,sent_at) VALUES (?,?,?,0,current_timestamp)",
             params![target,purpose,value]).map_err(db_error)?;
         Ok(())
@@ -300,5 +324,24 @@ mod tests {
         for email in ["boss@example.com", "off@example.com", "sso@example.com", "nobody@example.com"] {
             assert!(registered(&db, email).is_err(), "{email}");
         }
+    }
+
+    /// 비밀번호 찾기 번호는 한 계정에 최근 24시간 동안 10번까지. 24시간이 지난 기록은 세지 않는다.
+    #[test]
+    fn reset_quota_per_account_per_day() {
+        let db = Connection::open_in_memory().unwrap();
+        db.execute_batch(include_str!("../db/duckdb/0012_password_reset_sends_ddl.sql")).unwrap();
+        for i in 1..=10 {
+            assert!(reset_quota(&db, 1).is_ok(), "{i}번째");
+        }
+        assert_eq!(reset_quota(&db, 1), Err(DAILY_LIMIT), "11번째는 거절");
+        assert!(reset_quota(&db, 2).is_ok(), "다른 계정은 따로 센다");
+
+        // 기록이 모두 24시간보다 오래되면 다시 된다
+        db.execute("UPDATE password_reset_sends SET sent_at = sent_at - INTERVAL 25 HOUR WHERE user_id = 1", []).unwrap();
+        assert!(reset_quota(&db, 1).is_ok(), "하루가 지나면 다시");
+        // 지난 기록은 지우고, 거절된 요청은 기록하지 않는다
+        let rows: i64 = db.query_row("SELECT count(*) FROM password_reset_sends WHERE user_id = 1", [], |r| r.get(0)).unwrap();
+        assert_eq!(rows, 1);
     }
 }
