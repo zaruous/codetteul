@@ -11,3 +11,4 @@
 | [03_설치와_실행.md](03_설치와_실행.md) | 기술 스택, 폴더 구조, 처음 설치, `scripts\start-dev.bat`·직접 실행, 첫 로그인, 검증 |
 | [04_설정.md](04_설정.md) | 설정 파일 순서(application.yml → 프로필 → application-local.yml → 환경변수), 비밀값, 항목 전체 표 |
 | [05_계정_분류_메일.md](05_계정_분류_메일.md) | 계정 관리, 분류 관리, 검색 규칙, 이메일 인증(local·postfix·smtp) |
+| [06_GitHub_트렌딩.md](06_GitHub_트렌딩.md) | GitHub 트렌딩 게시판: RSS 피드 받기 설정(주소는 비밀값), 피드 형식(gt:* 요소), 표·API, 확인 방법 |

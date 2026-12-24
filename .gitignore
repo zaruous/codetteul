@@ -1,7 +1,6 @@
 # 비밀값
 .env
 .env.*
-!.env.example
 
 # 빌드 산출물
 target/
@@ -20,7 +19,7 @@ uploads/
 
 # DuckDB: 실행 파일과 DB 파일은 올리지 않음(tools/duckdb/README.md 참고)
 tools/duckdb/*.exe
-data/
+/data/
 *.duckdb
 *.duckdb.wal
 

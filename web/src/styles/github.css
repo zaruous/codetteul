@@ -1,0 +1,190 @@
+/* GitHub 트렌딩 게시판 (pages/GithubPage.tsx) */
+.gh-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.gh-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+}
+.gh-note {
+  margin: 0 0 16px;
+  padding: 10px 14px;
+  border: 1px solid var(--info-line);
+  border-radius: var(--radius);
+  background: var(--info-bg);
+  color: var(--info-text);
+  font-size: 14px;
+}
+.gh-themes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.gh-row {
+  display: grid;
+  grid-template-columns: 40px 44px minmax(0, 1fr) clamp(200px, 22vw, 320px);
+  align-items: center;
+  gap: 12px;
+  padding: 14px 8px;
+}
+.gh-rank {
+  font-size: 20px;
+  font-weight: var(--fw-heavy);
+  text-align: center;
+  color: var(--sub);
+  font-variant-numeric: tabular-nums;
+}
+.gh-delta {
+  display: flex;
+  justify-content: center;
+}
+.gh-main {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.gh-name {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  min-height: 28px;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.gh-name:hover .rank-title {
+  text-decoration: underline;
+}
+.gh-name svg {
+  color: var(--muted);
+  flex: none;
+}
+.gh-owner {
+  color: var(--sub);
+}
+.gh-summary {
+  margin: 0;
+  color: var(--sub);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.gh-lang-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--line-strong);
+  box-shadow: inset 0 0 0 1px var(--edge-inset);
+}
+.gh-stats {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.gh-more {
+  padding: 0 8px 12px 104px;
+}
+.gh-more .btn {
+  gap: 4px;
+}
+.gh-detail {
+  margin-top: 8px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--bg-softer);
+  overflow-wrap: anywhere;
+}
+.gh-detail .md h1,
+.gh-detail .md h2,
+.gh-detail .md h3,
+.gh-detail .md h4 {
+  margin: 14px 0 6px;
+  font-size: 15px;
+  font-weight: var(--fw-bold);
+}
+.gh-detail > :first-child,
+.gh-detail .md > :first-child {
+  margin-top: 0;
+}
+.gh-origin {
+  margin: 10px 0 0;
+  font-size: 13px;
+}
+.gh-foot {
+  margin-top: 12px;
+  font-size: 13px;
+}
+
+/* 관리자: GitHub 트렌딩 설정 (pages/GithubSettingsPage.tsx) */
+.gh-settings {
+  max-width: 640px;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+}
+.gh-settings .check {
+  display: inline-flex;
+}
+.gh-settings .check input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accent);
+}
+.gh-settings-sub {
+  margin-top: -12px;
+}
+.gh-settings small code {
+  overflow-wrap: anywhere;
+}
+.gh-settings-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.gh-settings-status {
+  max-width: 640px;
+  margin-top: 24px;
+}
+.gh-settings-status h2 {
+  font-size: 18px;
+  margin-bottom: 6px;
+}
+
+@media (max-width: 760px) {
+  .gh-controls {
+    width: 100%;
+  }
+  .gh-row {
+    grid-template-columns: 36px minmax(0, 1fr);
+    align-items: start;
+    gap: 8px 10px;
+  }
+  .gh-rank {
+    font-size: 18px;
+    line-height: 28px;
+  }
+  .gh-delta {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .gh-main {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .gh-stats {
+    grid-column: 2;
+    grid-row: 2;
+  }
+  .gh-more {
+    padding-left: 8px;
+  }
+}

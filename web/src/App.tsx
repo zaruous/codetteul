@@ -21,6 +21,8 @@ import NotificationsPage from './pages/NotificationsPage';
 import PersonPage from './pages/PersonPage';
 import TrendingPage from './pages/TrendingPage';
 import TrendExportPage from './pages/TrendExportPage';
+import GithubPage from './pages/GithubPage';
+import GithubSettingsPage from './pages/GithubSettingsPage';
 import ModerationPage from './pages/ModerationPage';
 import EditPostPage from './pages/EditPostPage';
 import WorkDetailPage from './pages/WorkDetailPage';
@@ -194,6 +196,7 @@ function Session() {
           <Route path="/nonwork/:type" element={<WorkListPage key="nonwork" division="nonwork" />} />
           <Route path="/works/:id" element={<WorkDetailPage />} />
           <Route path="/works/:id/edit" element={<EditPostPage key="work" kind="work" />} />
+          <Route path="/github" element={<GithubPage admin={me.admin} />} />
           <Route path="/ideas" element={<IdeaListPage />} />
           <Route path="/ideas/:id" element={<IdeaDetailPage />} />
           <Route path="/ideas/:id/edit" element={<EditPostPage key="idea" kind="idea" />} />
@@ -205,6 +208,7 @@ function Session() {
           <Route path="/admin/users" element={me.admin ? <UsersPage me={me} openSettings={() => setSettingsOpen(true)} /> : <Navigate replace to="/" />} />
           <Route path="/admin/categories" element={me.admin ? <CategoriesPage /> : <Navigate replace to="/" />} />
           <Route path="/admin/trends" element={me.admin ? <TrendExportPage /> : <Navigate replace to="/" />} />
+          <Route path="/admin/github" element={me.admin ? <GithubSettingsPage /> : <Navigate replace to="/" />} />
           <Route path="/admin/posts" element={me.admin ? <ModerationPage /> : <Navigate replace to="/" />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>

@@ -16,6 +16,7 @@ export function AdminTabs() {
         {waiting > 0 && <span className="count" aria-label={`재검토 요청 ${waiting}건`}>{waiting}</span>}
       </NavLink>
       <NavLink to="/admin/trends" className={cls}>인기 트렌드 내보내기</NavLink>
+      <NavLink to="/admin/github" className={cls}>GitHub 트렌딩</NavLink>
     </nav>
   );
 }

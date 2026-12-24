@@ -476,7 +476,6 @@ dependencies = [
  "argon2",
  "axum",
  "base64 0.22.1",
- "dotenvy",
  "duckdb",
  "figment",
  "jsonwebtoken",
@@ -484,6 +483,7 @@ dependencies = [
  "rand 0.8.8",
  "regex",
  "reqwest",
+ "roxmltree",
  "serde",
  "serde_json",
  "serde_yaml",
@@ -693,12 +693,6 @@ dependencies = [
  "quote",
  "syn 3.0.10",
 ]
-
-[[package]]
-name = "dotenvy"
-version = "0.15.7"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1aaf95b3e5c8f23aa320147307562d361db0ae0d51242340f558153b4eb2439b"
 
 [[package]]
 name = "duckdb"
@@ -2142,6 +2136,15 @@ dependencies = [
  "libc",
  "untrusted",
  "windows-sys 0.52.0",
+]
+
+[[package]]
+name = "roxmltree"
+version = "0.21.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "4a9cd7b33b8883867a277a43930e18c9ba8a6e0c4950fddc95e4bab50609787a"
+dependencies = [
+ "memchr",
 ]
 
 [[package]]
