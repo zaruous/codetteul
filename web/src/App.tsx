@@ -6,6 +6,7 @@ import { Header } from './components/Header';
 import { MenuBar } from './components/MenuBar';
 import SignupPage from './pages/SignupPage';
 import LoginPage from './pages/LoginPage';
+import PasswordResetPage from './pages/PasswordResetPage';
 import UsersPage from './pages/UsersPage';
 import CategoriesPage from './pages/CategoriesPage';
 import SearchPage from './pages/SearchPage';
@@ -164,9 +165,10 @@ function Session() {
     <div>서버에 연결할 수 없어요. <button className="btn" onClick={() => window.location.reload()}>다시 시도</button></div>
     : '로그인 확인 중…'}</main>;
   if (!me && location.pathname === '/signup') return <SignupPage />;
+  if (!me && location.pathname === '/password-reset') return <PasswordResetPage />;
   if (!me) return location.pathname === '/login' ? <LoginPage onLogin={identify} /> :
     <Navigate replace to="/login" state={{ from: location.pathname + location.search + location.hash }} />;
-  if (location.pathname === '/login' || location.pathname === '/signup') {
+  if (location.pathname === '/login' || location.pathname === '/signup' || location.pathname === '/password-reset') {
     const from = location.state?.from;
     return <Navigate replace to={typeof from === 'string' && /^\/(?![\/\\])/.test(from) ? from : '/'} />;
   }
