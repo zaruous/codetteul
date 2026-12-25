@@ -57,7 +57,7 @@
   flex-direction: column;
   gap: 2px;
   padding: 10px 12px 10px 24px;
-  border-radius: 8px;
+  border-radius: var(--r-md);
   color: inherit;
 }
 .notice-list li > a:hover {
@@ -114,7 +114,7 @@
 .notice-list-page {
   max-width: 760px;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--r-xl);
   padding: 4px;
 }
 .notice-list-page li + li {

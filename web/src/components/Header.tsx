@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { reviewCount, useAppState, userById } from '../data/store';
 import { IconChevronDown, IconPlus, IconSearch } from './Icons';
@@ -8,6 +8,7 @@ import { ShortcutHelp } from './ShortcutHelp';
 import { NoticeBell } from './NoticeBell';
 import { personPath } from './PersonLink';
 import { isPaletteKey, otherDialogOpen, plainKeyOk } from '../lib/hotkeys';
+import { setTheme, THEMES, useTheme } from '../lib/theme';
 
 function useClickOutside(onOutside: () => void) {
   const ref = useRef<HTMLDivElement>(null);
@@ -31,6 +32,7 @@ export function Header({ admin, logout, openSettings }: { admin: boolean; logout
   const me = userById(s, s.me);
   const [postOpen, setPostOpen] = useState(false);
   const [userOpen, setUserOpen] = useState(false);
+  const theme = useTheme();
   const postRef = useClickOutside(() => setPostOpen(false));
   const userRef = useClickOutside(() => setUserOpen(false));
   const { pathname } = useLocation();
@@ -140,6 +142,15 @@ export function Header({ admin, logout, openSettings }: { admin: boolean; logout
                   <strong>키보드 단축키</strong>
                   <span>/ 검색, ? 도움말, 명령 팔레트</span>
                 </button>
+                <div className="dropdown-sub dropdown-section" id="theme-pick-label" role="presentation">테마</div>
+                <div className="theme-pick" role="group" aria-labelledby="theme-pick-label">
+                  {THEMES.map((t) => (
+                    <button key={t.key} role="menuitemradio" aria-checked={theme === t.key} title={t.desc} onClick={() => setTheme(t.key)}>
+                      <i className="theme-swatch" style={{ '--sw-a': t.swatch[0], '--sw-b': t.swatch[1] } as CSSProperties} aria-hidden="true" />
+                      {t.label}
+                    </button>
+                  ))}
+                </div>
                 {admin && (
                   <>
                     <div className="dropdown-sub dropdown-section" role="presentation">관리자</div>

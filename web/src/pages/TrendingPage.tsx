@@ -7,6 +7,7 @@ import { DIVISIONS, typeName, typesOf } from '../data/categories';
 import { publicWorks, useAppState, userById } from '../data/store';
 import { fmtNum, timeAgo } from '../lib/format';
 import { useTabs } from '../lib/useTabs';
+import { useTheme, type ThemeKey } from '../lib/theme';
 import { PersonLink } from '../components/PersonLink';
 import { WelcomeBanner } from '../components/WelcomeBanner';
 import { FeaturedSection } from '../components/Featured';
@@ -38,6 +39,7 @@ function scopeTitle(scope: string) {
 }
 
 export default function TrendingPage() {
+  const theme = useTheme();
   const s = useAppState();
   const [sp, setSp] = useSearchParams();
   const today = todayDate();
@@ -80,6 +82,78 @@ export default function TrendingPage() {
   const ranges = useMemo(() => sparkRanges(kind, anchor), [kind, anchor.getTime()]);
   const maxViews = Math.max(1, ...top.map((r) => r.views));
   const title = `${scopeTitle(scope) ? scopeTitle(scope) + ' ' : ''}${info.label} 트렌딩`;
+
+  const rest = top.length > 3 && (
+    <ol className="rank-list" start={4}>
+      {top.slice(3).map((r) => (
+        <RankItem key={r.work.id} row={r} theme={theme} max={maxViews} viewLabel={info.views} kind={kind} ranges={ranges} />
+      ))}
+    </ol>
+  );
+  /* 급상승·신규: 이번 기간일 때만 */
+  const side = current && (
+    <div className="split">
+      <section className="panel" aria-labelledby="rising-h">
+        <div className="panel-head">
+          <h2 id="rising-h">급상승</h2>
+          <span className="muted">오늘 조회수가 평소보다 많이 늘었어요</span>
+        </div>
+        {rising.length === 0 ? (
+          <p className="muted panel-empty">지금은 급상승 작업물이 없어요.</p>
+        ) : (
+          <ol className="mini-list">
+            {rising.map((r, i) => (
+              <li key={r.work.id}>
+                <span className="mini-rank">{i + 1}</span>
+                <WorkThumb work={r.work} size={44} />
+                <div className="mini-body">
+                  <Link to={`/works/${r.work.id}`} className="mini-title">
+                    {r.work.title}
+                  </Link>
+                  <div className="meta">
+                    <span className="growth">평소보다 +{Math.round(r.growth * 100)}%</span>
+                    <span>오늘 조회 {fmtNum(r.today)}</span>
+                    <span>{typeName(r.work.primaryType)}</span>
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ol>
+        )}
+      </section>
+
+      <section className="panel" aria-labelledby="new-h">
+        <div className="panel-head">
+          <h2 id="new-h">신규</h2>
+          <span className="muted">최근 7일 안에 올라왔어요</span>
+        </div>
+        {fresh.length === 0 ? (
+          <p className="muted panel-empty">최근 7일 안에 올라온 작업물이 없어요.</p>
+        ) : (
+          <ul className="mini-list">
+            {fresh.map((w) => (
+              <li key={w.id}>
+                <span className="delta delta-new">신규</span>
+                <WorkThumb work={w} size={44} />
+                <div className="mini-body">
+                  <Link to={`/works/${w.id}`} className="mini-title">
+                    {w.title}
+                  </Link>
+                  <div className="meta">
+                    <span>
+                      <PersonLink id={w.authorId} />
+                    </span>
+                    <span>{timeAgo(w.createdAt)}</span>
+                    <RatingInline work={w} />
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </div>
+  );
 
   return (
     <div>
@@ -145,137 +219,120 @@ export default function TrendingPage() {
         {top.length === 0 ? (
           <Empty>이 기간에는 조회나 별점을 받은 작업물이 없어요.</Empty>
         ) : (
-          <>
-            <ol className="top3">
-              {top.slice(0, 3).map((r) => (
-                <TopCard key={r.work.id} row={r} max={maxViews} viewLabel={info.views} kind={kind} ranges={ranges} />
-              ))}
-            </ol>
-            {top.length > 3 && (
-              <ol className="rank-list" start={4}>
-                {top.slice(3).map((r) => (
-                  <RankItem key={r.work.id} row={r} max={maxViews} viewLabel={info.views} kind={kind} ranges={ranges} />
-                ))}
-              </ol>
-            )}
-          </>
+          <ol className="top3">
+            {top.slice(0, 3).map((r) => (
+              <TopCard key={r.work.id} row={r} theme={theme} max={maxViews} viewLabel={info.views} kind={kind} ranges={ranges} />
+            ))}
+          </ol>
+        )}
+
+        {/* 벤토: 4~10위 옆에 급상승·신규를 나란히 둔다. 다른 테마는 순위 아래에 따로 둔다 */}
+        {theme === 'bento' ? (
+          <div className={'trend-lower' + (current ? ' has-side' : '')}>
+            {rest}
+            {side}
+          </div>
+        ) : (
+          rest
         )}
       </div>
 
       {current && <FeaturedSection />}
 
-      {current && (
-        <div className="split">
-          <section className="panel" aria-labelledby="rising-h">
-            <div className="panel-head">
-              <h2 id="rising-h">급상승</h2>
-              <span className="muted">오늘 조회수가 평소보다 많이 늘었어요</span>
-            </div>
-            {rising.length === 0 ? (
-              <p className="muted panel-empty">지금은 급상승 작업물이 없어요.</p>
-            ) : (
-              <ol className="mini-list">
-                {rising.map((r, i) => (
-                  <li key={r.work.id}>
-                    <span className="mini-rank">{i + 1}</span>
-                    <WorkThumb work={r.work} size={44} />
-                    <div className="mini-body">
-                      <Link to={`/works/${r.work.id}`} className="mini-title">
-                        {r.work.title}
-                      </Link>
-                      <div className="meta">
-                        <span className="growth">평소보다 +{Math.round(r.growth * 100)}%</span>
-                        <span>오늘 조회 {fmtNum(r.today)}</span>
-                        <span>{typeName(r.work.primaryType)}</span>
-                      </div>
-                    </div>
-                  </li>
-                ))}
-              </ol>
-            )}
-          </section>
-
-          <section className="panel" aria-labelledby="new-h">
-            <div className="panel-head">
-              <h2 id="new-h">신규</h2>
-              <span className="muted">최근 7일 안에 올라왔어요</span>
-            </div>
-            {fresh.length === 0 ? (
-              <p className="muted panel-empty">최근 7일 안에 올라온 작업물이 없어요.</p>
-            ) : (
-              <ul className="mini-list">
-                {fresh.map((w) => (
-                  <li key={w.id}>
-                    <span className="delta delta-new">신규</span>
-                    <WorkThumb work={w} size={44} />
-                    <div className="mini-body">
-                      <Link to={`/works/${w.id}`} className="mini-title">
-                        {w.title}
-                      </Link>
-                      <div className="meta">
-                        <span>
-                          <PersonLink id={w.authorId} />
-                        </span>
-                        <span>{timeAgo(w.createdAt)}</span>
-                        <RatingInline work={w} />
-                      </div>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-        </div>
-      )}
+      {theme !== 'bento' && side}
     </div>
   );
 }
 
 interface RowProps {
   row: RankRow;
+  theme: ThemeKey;
   max: number;
   viewLabel: string;
   kind: PeriodKind;
   ranges: [string, string][];
 }
 
-function TopCard({ row, max, viewLabel, kind, ranges }: RowProps) {
+/** 다크 콘솔은 순위를 두 자리(01)로 적는다. 읽어 주는 말은 그대로 "n위" */
+const rankText = (rank: number, theme: ThemeKey) => (theme === 'dark' ? String(rank).padStart(2, '0') : rank);
+
+/**
+ * 1~3위 카드. 내용은 같고 놓는 순서만 테마마다 다르다.
+ * - 밝은 뜰·다크 콘솔: 순위 줄 끝에 작은 썸네일
+ * - 에디토리얼: 큰 그림(.top-figure) + 글(.top-copy)
+ * - 벤토: 순위 줄, 글(.top-text), 그림(.top-media), 조회 막대
+ */
+function TopCard({ row, theme, max, viewLabel, kind, ranges }: RowProps) {
   const s = useAppState();
   const w = row.work;
+  const banner = theme === 'editorial' || theme === 'bento';
+  const rankRow = (
+    <div className="top-rank-row">
+      <span className="rank-num" aria-label={`${row.rank}위`}>
+        {rankText(row.rank, theme)}
+      </span>
+      <Delta delta={row.delta} />
+      <Sparkline values={sparkValues(w, ranges)} kind={kind} />
+      {!banner && <WorkThumb work={w} size={56} />}
+    </div>
+  );
+  const text = (
+    <>
+      <h3 className="top-title">{w.title}</h3>
+      <div className="tags">
+        <AiBadgeTag badge={w.aiBadge} external={w.origin === 'external'} />
+        <TypeTags work={w} />
+      </div>
+      <div className="meta">
+        <span>{userById(s, w.authorId).name}</span>
+        <RatingInline work={w} />
+      </div>
+    </>
+  );
+  const bar = <ViewBar value={row.views} max={max} label={viewLabel} />;
   return (
     <li className={`top-card top-${row.rank}`}>
       <Link to={`/works/${w.id}`} className="top-link">
-        <div className="top-rank-row">
-          <span className="rank-num" aria-label={`${row.rank}위`}>
-            {row.rank}
-          </span>
-          <Delta delta={row.delta} />
-          <Sparkline values={sparkValues(w, ranges)} kind={kind} />
-          <WorkThumb work={w} size={56} />
-        </div>
-        <h3 className="top-title">{w.title}</h3>
-        <div className="tags">
-          <AiBadgeTag badge={w.aiBadge} external={w.origin === 'external'} />
-          <TypeTags work={w} />
-        </div>
-        <div className="meta">
-          <span>{userById(s, w.authorId).name}</span>
-          <RatingInline work={w} />
-        </div>
-        <ViewBar value={row.views} max={max} label={viewLabel} />
+        {theme === 'editorial' ? (
+          <>
+            <div className="top-figure">
+              <WorkThumb work={w} variant="banner" />
+            </div>
+            <div className="top-copy">
+              {rankRow}
+              {text}
+              {bar}
+            </div>
+          </>
+        ) : theme === 'bento' ? (
+          <>
+            {rankRow}
+            <div className="top-text">{text}</div>
+            <div className="top-media">
+              <WorkThumb work={w} variant="banner" />
+            </div>
+            {bar}
+          </>
+        ) : (
+          <>
+            {rankRow}
+            {text}
+            {bar}
+          </>
+        )}
       </Link>
     </li>
   );
 }
 
-function RankItem({ row, max, viewLabel, kind, ranges }: RowProps) {
+function RankItem({ row, theme, max, viewLabel, kind, ranges }: RowProps) {
   const s = useAppState();
   const w = row.work;
   return (
     <li className="rank-item">
       <Link to={`/works/${w.id}`} className="rank-link">
         <span className="rank-num-sm" aria-label={`${row.rank}위`}>
-          {row.rank}
+          {rankText(row.rank, theme)}
         </span>
         <span className="rank-delta">
           <Delta delta={row.delta} />

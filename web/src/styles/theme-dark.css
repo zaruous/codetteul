@@ -1,0 +1,833 @@
+/* 테마: 다크 콘솔
+   :root 변수 값과, 이 테마에서만 쓰는 모양 규칙.
+   모양 규칙은 :where(:root[data-theme]) 로 감싸 원래 선택자의 우선순위를 그대로 둔다. */
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* ---- 바탕(면) ---- */
+  --surface: #141a22;                        /* 카드, 입력 칸, 버튼, 대화상자 */
+  --bg-soft: #1a222c;                        /* 한 단계 올린 면: hover, 보조 칸 */
+  --bg-softer: #171e27;
+  --surface-sunken: #232d3a;                 /* 가장 밝은 면: 주 유형 태그, 막대 바탕 */
+  --surface-glass: rgba(13, 18, 24, 0.86);   /* 이미지 위 둥근 버튼 */
+  --surface-clear: rgba(20, 26, 34, 0);      /* 면 색으로 사라지는 그러데이션 시작점 */
+  --header-bg: rgba(13, 18, 24, 0.88);       /* 고정 헤더: 반투명이라 스크롤한 본문이 살짝 비친다 */
+  --code-bg: #0b0f14;                        /* 본문 코드 블록 */
+  --terminal-bg: #080c10;                    /* 설치 명령 칸 */
+  --terminal-text: #c8f5de;
+  --skeleton: #1c242e;                       /* 불러오는 중 자리 */
+  --skeleton-shine: rgba(255, 255, 255, 0.06);
+  /* 바탕: 짙은 남회색 + 가는 모눈 + 위쪽 민트 빛 */
+  --page: #0d1218;
+  --garden-dots: linear-gradient(rgba(140, 170, 200, 0.035) 1px, transparent 1px);
+  --garden-marks: linear-gradient(90deg, rgba(140, 170, 200, 0.035) 1px, transparent 1px);
+  --garden-glow: radial-gradient(ellipse 70% 360px at 20% 0, rgba(62, 224, 160, 0.09), transparent 75%);
+
+  /* ---- 선 ---- */
+  --line: #232c37;
+  --line-strong: #364252;
+  --edge-inset: rgba(200, 220, 240, 0.14);   /* 썸네일 안쪽 테두리 */
+
+  /* ---- 글자 ---- */
+  --text: #e4ebf2;                           /* 카드 위 14.6:1 */
+  --sub: #a7b3c0;                            /* 카드 위 8.2:1 */
+  /* 흐린 글자: 카드 5.9:1, 올린 면 5.4:1, 가장 밝은 면(#232d3a)에서도 4.9:1 (WCAG AA 4.5:1) */
+  --muted: #8d9aa8;
+  --rank-text: #c3ced9;                      /* 트렌딩 큰 순위 숫자 */
+  --on-accent: #04140d;                      /* 민트·빨강 등 밝은 색 면 위 글자(11:1 이상) */
+
+  /* ---- 반전(밝은 면) ---- */
+  --inverse-bg: #e4ebf2;                     /* 알림 토스트 */
+  --on-inverse: #0d1218;                     /* 토스트, 건너뛰기 링크, 이미지 위 개수 */
+  --media-chip-bg: rgba(217, 225, 234, 0.92); /* 이미지 위 개수 표시 */
+  --scrim: rgba(3, 6, 10, 0.68);             /* 모달 뒤 */
+  --backdrop: #03060aad;                     /* <dialog> ::backdrop */
+
+  /* ---- 강조(브랜드): 민트 하나 ---- */
+  --accent: #3ee0a0;                         /* 카드 위 10.3:1 */
+  --accent-strong: #74efbc;                  /* 글자로 쓰는 민트. 카드 위 12.3:1, 옅은 민트 면 위 10.6:1 */
+  --accent-soft: #112b22;
+  --accent-glow: rgba(62, 224, 160, 0.22);
+  --focus-ring: #74efbc;                     /* 바탕·카드와 12:1 이상 */
+
+  /* ---- 상태 ---- */
+  --up: #ff7b7b;                             /* 카드 위 7.0:1 */
+  --up-soft: #2c181b;                        /* 공감 누름 */
+  --down: #79aeff;                           /* 카드 위 7.8:1 */
+  --star: #f5b83d;                           /* 카드 위 9.8:1 */
+  --danger: #ff7b7b;
+  --danger-strong: #ff9a9a;                  /* 위험 버튼 hover */
+  --danger-soft: #2c181b;                    /* 오류 요약, 위험 버튼 hover 바탕 */
+  --warn-bg: #2a2110;
+  --warn-line: #7a5f22;
+  --warn-text: #f2c66d;                      /* 9.9:1 */
+  --caution-bg: #241d0f;                     /* 압축 파일 검사 결과 */
+  --caution-line: #5f4c1e;
+  --progress: #f5a55a;                       /* 만드는 중. 7.8:1 */
+  --progress-bg: #2e2010;
+  --info-text: #8fb8ff;                      /* 재검토 요청 안내. 8.2:1 */
+  --info-bg: #121f35;
+  --info-line: #2c4a7a;
+
+  /* ---- 태그(배지): 어두운 색 면 + 밝은 글자, 모두 7.6:1 이상 ---- */
+  --tag-ai-generated-text: #bcaaff;
+  --tag-ai-generated-bg: #1f1a3a;
+  --tag-ai-generated-line: #3d3372;
+  --tag-ai-assisted-text: #8fb8ff;
+  --tag-ai-assisted-bg: #13213b;
+  --tag-ai-assisted-line: #2a4577;
+  --tag-handmade-text: #e8c268;
+  --tag-handmade-bg: #2a2210;
+  --tag-handmade-line: #5a4a1e;
+  --tag-external-text: #6fd6e6;
+  --tag-external-bg: #0e2a30;
+  --tag-external-line: #1f5560;
+  --tag-request-text: #f792c8;               /* 아이디어 종류: 요청 */
+  --tag-request-bg: #33172a;
+
+  /* ---- 그림자 색: 어두운 바탕이라 거의 쓰지 않는다. 뜨는 층(메뉴·모달)만 짙게 ---- */
+  --shadow-xs: rgba(0, 0, 0, 0.2);
+  --shadow-sm: rgba(0, 0, 0, 0.3);
+  --shadow-md: rgba(0, 0, 0, 0.5);
+  --shadow-lg: rgba(0, 0, 0, 0.6);
+  --shadow-hard-xs: rgba(0, 0, 0, 0.3);
+  --shadow-hard-sm: rgba(0, 0, 0, 0.4);
+  --shadow-hard-md: rgba(0, 0, 0, 0.5);
+  --shadow-hard-lg: rgba(0, 0, 0, 0.65);
+
+  /* ---- 크기·글꼴 ---- */
+  --radius: 8px;
+  /* 'Pretendard Variable' 은 main.tsx 에서 불러오는 동적 서브셋(빌드에 포함, font-display: swap) */
+  /* 숫자·순위·메타: 영문과 숫자는 고정폭(시스템 글꼴), 한글은 Pretendard 로 떨어진다 */
+  --mono-ui: 'JetBrains Mono', Consolas, 'SFMono-Regular', 'Pretendard Variable', Pretendard, 'Malgun Gothic', monospace;
+  /* ---- 모서리 둥글기 단계 ---- */
+  --r-lg: 6px;
+  --r-xl: 6px;
+  --r-2xl: 8px;
+  --r-3xl: 8px;
+  --r-pill: 6px;
+  --star-edge: currentColor;                 /* 별 테두리는 채움과 같은 색(밝은 뜰만 따로 진하게) */
+}
+
+
+/* 기본 규칙을 고쳐 쓴 곳 */
+:root[data-theme="dark"] body {
+  background-size: 100% 100%, 32px 32px, 32px 32px;
+}
+/* 유형 얼굴: 짙은 면 위에 색 선 아이콘 */
+:root[data-theme="dark"] .wthumb-face {
+  color: var(--face-ink);
+  background:
+    radial-gradient(120% 90% at 0 0, color-mix(in srgb, var(--face-ink) 16%, transparent), transparent 60%),
+    linear-gradient(135deg, var(--face-from), var(--face-to));
+}
+:root[data-theme="dark"] .wthumb-banner .wthumb-icon {
+  background: color-mix(in srgb, var(--face-ink) 10%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--face-ink) 45%, transparent);
+}
+:root[data-theme="dark"] .wthumb-mark {
+  opacity: 0.12;
+}
+
+
+/* =====================================================================
+   다크 콘솔 시안 덧입힘
+   위 규칙의 색은 :root 변수로 이미 바뀐다. 여기서는 모양(면·선·빛·고정폭 숫자·촘촘한 배치)만 덮는다.
+   대비(직접 계산, 카드 면 #141a22 기준. 괄호는 가장 불리한 면):
+     글자 #e4ebf2 14.6 / 보조 #a7b3c0 8.2 (6.5) / 흐림 #8d9aa8 6.1 (4.9)
+     민트 #3ee0a0 10.3, 글자용 민트 #74efbc 12.3 (옅은 민트 면 10.6), 민트 버튼 글자 #04140d 11.1
+     상승 #ff7b7b 7.0, 하락 #79aeff 7.8, 별 #f5b83d 9.8, 진행 #f5a55a 7.8, 경고 글자 #f2c66d 9.9
+     배지 4종 7.6~9.3, 초점 테두리 #74efbc 12.3, 빈 별·라디오 테두리 #66748a 3.7(아이콘 3:1)
+   ===================================================================== */
+
+:root[data-theme="dark"] {
+  --control-line: #66748a;                   /* 뜻이 있는 빈 아이콘·라디오 테두리: 3.7:1 */
+}
+
+:where(:root[data-theme="dark"]) ::selection {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+/* ---- 숫자·순위·메타는 고정폭 ---- */
+:where(:root[data-theme="dark"]) .rank-num,
+:where(:root[data-theme="dark"]) .rank-num-sm,
+:where(:root[data-theme="dark"]) .mini-rank,
+:where(:root[data-theme="dark"]) .viewbar-label b,
+:where(:root[data-theme="dark"]) .rating-inline,
+:where(:root[data-theme="dark"]) .meta-icon,
+:where(:root[data-theme="dark"]) .period-label,
+:where(:root[data-theme="dark"]) .gallery-count,
+:where(:root[data-theme="dark"]) .tab-count,
+:where(:root[data-theme="dark"]) .empathy-btn span,
+:where(:root[data-theme="dark"]) .rating-big strong,
+:where(:root[data-theme="dark"]) .rating-bar-row,
+:where(:root[data-theme="dark"]) .info-row dd,
+:where(:root[data-theme="dark"]) .growth,
+:where(:root[data-theme="dark"]) .crumbs ol,
+:where(:root[data-theme="dark"]) .logo-text small,
+:where(:root[data-theme="dark"]) .category-order {
+  font-family: var(--mono-ui);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+}
+
+/* ---- 버튼 ---- */
+:where(:root[data-theme="dark"]) .btn {
+  border-radius: 6px;
+  transition: background 0.15s, border-color 0.15s, box-shadow 0.15s;
+}
+:where(:root[data-theme="dark"]) .btn:hover {
+  border-color: var(--control-line);
+}
+:where(:root[data-theme="dark"]) .btn-primary,
+:where(:root[data-theme="dark"]) .btn-primary:hover {
+  border-color: transparent;
+}
+:where(:root[data-theme="dark"]) .btn-primary:hover:not(:disabled) {
+  box-shadow: 0 0 0 1px var(--accent-strong), 0 0 20px var(--accent-glow);
+}
+:where(:root[data-theme="dark"]) .btn-outline-accent {
+  color: var(--accent-strong);
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--surface));
+}
+:where(:root[data-theme="dark"]) .btn-outline-accent:hover {
+  border-color: var(--accent);
+}
+:where(:root[data-theme="dark"]) .btn-ghost:hover {
+  border-color: transparent;
+}
+:where(:root[data-theme="dark"]) .icon-btn,
+:where(:root[data-theme="dark"]) .icon-btn.bordered {
+  border-radius: 6px;
+}
+
+/* ---- 헤더 ---- */
+:where(:root[data-theme="dark"]) .site-header {
+  backdrop-filter: blur(10px);
+  border-bottom-color: var(--line);
+}
+:where(:root[data-theme="dark"]) .header-inner {
+  height: 56px;
+}
+:where(:root[data-theme="dark"]) .logo-mark {
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  border: 1px solid var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-size: 16px;
+  box-shadow: 0 0 14px var(--accent-glow), inset 0 0 8px var(--accent-glow);
+}
+:where(:root[data-theme="dark"]) .logo-text {
+  font-size: 17px;
+}
+:where(:root[data-theme="dark"]) .logo-text small {
+  font-weight: var(--fw-regular);
+  letter-spacing: 0;
+}
+:where(:root[data-theme="dark"]) .logo-text small::before {
+  content: '~/' / '';
+  color: var(--accent);
+}
+:where(:root[data-theme="dark"]) .avatar-btn {
+  width: 36px;
+  height: 36px;
+  /* 보이는 원은 36px, 누르는 범위는 44px */
+  margin: 4px;
+  position: relative;
+  border-radius: 6px;
+  background: var(--bg-soft);
+  font-family: var(--mono-ui);
+}
+:where(:root[data-theme="dark"]) .avatar-btn::after {
+  content: '';
+  position: absolute;
+  inset: -5px;
+}
+:where(:root[data-theme="dark"]) .dropdown {
+  border-color: var(--line-strong);
+  box-shadow: 0 16px 40px var(--shadow-md), 0 0 0 1px var(--shadow-xs);
+}
+:where(:root[data-theme="dark"]) .header-search .input,
+:where(:root[data-theme="dark"]) .search-form .input {
+  background: var(--page);
+  border-color: var(--line);
+}
+:where(:root[data-theme="dark"]) .header-search .input:hover {
+  border-color: var(--line-strong);
+}
+:where(:root[data-theme="dark"]) .header-search .input::placeholder,
+:where(:root[data-theme="dark"]) .input::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+:where(:root[data-theme="dark"]) .search-key {
+  border-color: var(--line-strong);
+  background: var(--bg-soft);
+}
+
+/* ---- 메뉴: 번호 붙은 탭 ---- */
+:where(:root[data-theme="dark"]) .menubar {
+  background: var(--bg-softer);
+}
+:where(:root[data-theme="dark"]) .menu-l1 {
+  gap: 2px;
+  counter-reset: menu;
+}
+:where(:root[data-theme="dark"]) .menu-l1 a {
+  position: relative;
+  min-height: 46px;
+  padding: 0 16px 0 14px;
+  font-size: 15px;
+  border-bottom-width: 2px;
+  transition: color 0.15s, background 0.15s;
+}
+:where(:root[data-theme="dark"]) .menu-l1 a::before {
+  counter-increment: menu;
+  content: counter(menu, decimal-leading-zero) / '';
+  margin-right: 8px;
+  font: var(--fw-regular) 11px var(--mono);
+  color: var(--muted);
+}
+:where(:root[data-theme="dark"]) .menu-l1 a:hover {
+  background: var(--bg-soft);
+}
+:where(:root[data-theme="dark"]) .menu-l1 a.active {
+  color: var(--accent-strong);
+  background: linear-gradient(180deg, transparent 40%, var(--accent-soft));
+  box-shadow: 0 8px 14px -10px var(--accent);
+}
+:where(:root[data-theme="dark"]) .menu-l1 a.active::before {
+  color: var(--accent);
+}
+:where(:root[data-theme="dark"]) .menu-l2-row {
+  background: var(--page);
+}
+:where(:root[data-theme="dark"]) .menu-l2 {
+  gap: 4px;
+  padding: 6px 0;
+}
+:where(:root[data-theme="dark"]) .menu-l2 .chip {
+  border-color: transparent;
+  background: transparent;
+}
+:where(:root[data-theme="dark"]) .menu-l2 .chip:hover {
+  background: var(--bg-soft);
+  color: var(--text);
+}
+:where(:root[data-theme="dark"]) .menu-l2 .chip.active {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--surface));
+  background: var(--accent-soft);
+}
+
+/* ---- 칩·태그 ---- */
+:where(:root[data-theme="dark"]) .chip {
+  border-radius: 6px;
+  border-color: var(--line-strong);
+  transition: border-color 0.15s, background 0.15s, color 0.15s;
+}
+:where(:root[data-theme="dark"]) .chip:hover {
+  border-color: var(--control-line);
+}
+:where(:root[data-theme="dark"]) .chip.active {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent-glow);
+}
+:where(:root[data-theme="dark"]) .chip-radio .radio-dot {
+  border-color: var(--control-line);
+}
+:where(:root[data-theme="dark"]) .badge,
+:where(:root[data-theme="dark"]) .type-tag,
+:where(:root[data-theme="dark"]) .status,
+:where(:root[data-theme="dark"]) .kind,
+:where(:root[data-theme="dark"]) .solved-tag {
+  height: 22px;
+  border-radius: 4px;
+  padding: 0 7px;
+}
+:where(:root[data-theme="dark"]) .type-tag {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+:where(:root[data-theme="dark"]) .type-tag.primary {
+  background: var(--surface-sunken);
+  box-shadow: none;
+}
+:where(:root[data-theme="dark"]) .type-tag.primary::before {
+  color: var(--accent-strong);
+}
+:where(:root[data-theme="dark"]) .tool-tag {
+  border-radius: 4px;
+  border-color: var(--line-strong);
+  background: var(--bg-soft);
+  font-family: var(--mono-ui);
+}
+:where(:root[data-theme="dark"]) .status-open {
+  background: var(--surface-sunken);
+}
+:where(:root[data-theme="dark"]) .delta-new {
+  border-radius: 4px;
+  border-color: color-mix(in srgb, var(--accent) 60%, var(--surface));
+  color: var(--accent-strong);
+  background: var(--accent-soft);
+}
+:where(:root[data-theme="dark"]) .period-now {
+  border-radius: 4px;
+}
+:where(:root[data-theme="dark"]) .card-skill {
+  border-radius: 4px;
+  border-color: color-mix(in srgb, var(--accent) 60%, var(--surface));
+}
+:where(:root[data-theme="dark"]) .star-input button {
+  color: var(--control-line);
+}
+
+/* ---- 조회 막대: 가는 선 + 빛 ---- */
+:where(:root[data-theme="dark"]) .viewbar-track {
+  height: 4px;
+  border-radius: 2px;
+  overflow: visible;
+}
+:where(:root[data-theme="dark"]) .viewbar-fill {
+  border-radius: 2px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 55%, var(--surface)), var(--accent));
+  box-shadow: 0 0 10px var(--accent-glow);
+}
+:where(:root[data-theme="dark"]) .viewbar-label b {
+  color: var(--text);
+}
+:where(:root[data-theme="dark"]) .rating-bar-track {
+  height: 4px;
+  box-shadow: none;
+  background: var(--surface-sunken);
+}
+:where(:root[data-theme="dark"]) .sparkline-area {
+  fill: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
+/* ---- 제목: 프롬프트 커서, 칸 머리 표시 ---- */
+:where(:root[data-theme="dark"]) .page-head h1,
+:where(:root[data-theme="dark"]) .detail-head h1 {
+  font-size: 26px;
+}
+:where(:root[data-theme="dark"]) .page-head h1::after {
+  content: '';
+  display: inline-block;
+  width: 10px;
+  height: 0.82em;
+  margin-left: 10px;
+  vertical-align: -0.06em;
+  background: var(--accent);
+  box-shadow: 0 0 12px var(--accent-glow);
+}
+:where(:root[data-theme="dark"]) .panel-head h2,
+:where(:root[data-theme="dark"]) .section > h2,
+:where(:root[data-theme="dark"]) .related-head h2,
+:where(:root[data-theme="dark"]) .side-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+:where(:root[data-theme="dark"]) .panel-head h2::before,
+:where(:root[data-theme="dark"]) .section > h2::before,
+:where(:root[data-theme="dark"]) .related-head h2::before,
+:where(:root[data-theme="dark"]) .side-title::before {
+  content: '';
+  flex: none;
+  width: 3px;
+  height: 0.9em;
+  border-radius: 1px;
+  background: var(--accent);
+}
+:where(:root[data-theme="dark"]) .section > h2,
+:where(:root[data-theme="dark"]) .related-head h2 {
+  font-size: 18px;
+}
+:where(:root[data-theme="dark"]) .section .count {
+  font-family: var(--mono-ui);
+  color: var(--accent-strong);
+}
+:where(:root[data-theme="dark"]) .side-title {
+  font-size: 13px;
+  font-weight: var(--fw-bold);
+  color: var(--sub);
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+:where(:root[data-theme="dark"]) .crumbs ol {
+  font-size: 13px;
+}
+:where(:root[data-theme="dark"]) .crumbs li + li::before {
+  content: '/';
+  color: var(--muted);
+}
+
+/* ---- 처음 로그인 안내 띠 ---- */
+:where(:root[data-theme="dark"]) .welcome {
+  border-left-width: 2px;
+  border-color: color-mix(in srgb, var(--accent) 30%, var(--surface));
+  border-left-color: var(--accent);
+  background: linear-gradient(90deg, var(--accent-soft), var(--surface) 70%);
+}
+
+/* ---- 트렌딩 ---- */
+:where(:root[data-theme="dark"]) .period-bar {
+  padding: 8px 0 16px;
+}
+:where(:root[data-theme="dark"]) .period-label {
+  font-size: 14px;
+  font-weight: var(--fw-medium);
+}
+:where(:root[data-theme="dark"]) .top3 {
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+  margin-bottom: 12px;
+}
+:where(:root[data-theme="dark"]) .top-card {
+  position: relative;
+  overflow: hidden;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+:where(:root[data-theme="dark"]) .top-card:hover {
+  border-color: var(--line-strong);
+}
+:where(:root[data-theme="dark"]) .top-card.top-1 {
+  border: 1px solid color-mix(in srgb, var(--accent) 70%, var(--surface));
+  background:
+    radial-gradient(120% 140px at 0 0, var(--accent-glow), transparent 70%),
+    var(--surface);
+  box-shadow: 0 0 0 1px var(--accent-glow), 0 0 36px -10px var(--accent);
+}
+:where(:root[data-theme="dark"]) .top-card.top-1:hover {
+  border-color: var(--accent);
+}
+:where(:root[data-theme="dark"]) .top-link {
+  gap: 10px;
+  padding: 16px 18px 18px;
+}
+:where(:root[data-theme="dark"]) .top-rank-row {
+  padding-bottom: 12px;
+  border-bottom: 1px dashed var(--line-strong);
+}
+:where(:root[data-theme="dark"]) .rank-num {
+  font-size: 40px;
+  font-weight: var(--fw-bold);
+  letter-spacing: -0.04em;
+}
+:where(:root[data-theme="dark"]) .top-1 .rank-num {
+  color: var(--accent);
+  text-shadow: 0 0 18px var(--accent-glow);
+}
+:where(:root[data-theme="dark"]) .top-title {
+  font-size: 17px;
+  line-height: 1.45;
+}
+:where(:root[data-theme="dark"]) .top-1 .top-title {
+  font-size: 19px;
+}
+:where(:root[data-theme="dark"]) .rank-list {
+  border-radius: 8px;
+}
+:where(:root[data-theme="dark"]) .rank-link {
+  position: relative;
+  padding: 10px 12px 10px 8px;
+  min-height: 60px;
+  transition: background 0.12s;
+}
+:where(:root[data-theme="dark"]) .rank-link:hover {
+  background: var(--bg-soft);
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+:where(:root[data-theme="dark"]) .rank-num-sm {
+  font-size: 16px;
+  font-weight: var(--fw-medium);
+  color: var(--muted);
+}
+:where(:root[data-theme="dark"]) .rank-link:hover .rank-num-sm {
+  color: var(--accent-strong);
+}
+:where(:root[data-theme="dark"]) .rank-title {
+  font-size: 15px;
+}
+:where(:root[data-theme="dark"]) .split {
+  gap: 12px;
+  margin-top: 28px;
+}
+:where(:root[data-theme="dark"]) .panel {
+  padding: 16px 18px;
+}
+:where(:root[data-theme="dark"]) .panel-head {
+  padding-bottom: 10px;
+  margin-bottom: 0;
+  border-bottom: 1px solid var(--line);
+}
+:where(:root[data-theme="dark"]) .panel-head h2 {
+  font-size: 15px;
+}
+:where(:root[data-theme="dark"]) .mini-rank {
+  color: var(--muted);
+  font-weight: var(--fw-medium);
+}
+:where(:root[data-theme="dark"]) .mini-list li {
+  border-top-style: dashed;
+}
+
+/* ---- 캡처(밝은 그림)를 어두운 바탕에 앉힌다: 살짝 어둡게, 가는 테두리, 가리키면 원래 밝기 ---- */
+:where(:root[data-theme="dark"]) .wthumb img,
+:where(:root[data-theme="dark"]) .gallery-thumbs img,
+:where(:root[data-theme="dark"]) .cap-thumbs img,
+:where(:root[data-theme="dark"]) .md img {
+  filter: brightness(0.74) saturate(0.9) contrast(1.04);
+  transition: filter 0.2s;
+}
+:where(:root[data-theme="dark"]) .gallery-main img {
+  filter: brightness(0.86) saturate(0.95);
+  transition: filter 0.2s;
+}
+:where(:root[data-theme="dark"]) .work-card:hover .wthumb img,
+:where(:root[data-theme="dark"]) .top-link:hover .wthumb img,
+:where(:root[data-theme="dark"]) .rank-link:hover .wthumb img,
+:where(:root[data-theme="dark"]) .mini-list li:hover .wthumb img,
+:where(:root[data-theme="dark"]) .gallery-main:hover img,
+:where(:root[data-theme="dark"]) .gallery-thumbs button:hover img,
+:where(:root[data-theme="dark"]) .gallery-thumbs button.active img,
+:where(:root[data-theme="dark"]) .md img:hover {
+  filter: none;
+}
+:where(:root[data-theme="dark"]) .wthumb-square {
+  border-radius: 6px;
+}
+:where(:root[data-theme="dark"]) .thumb,
+:where(:root[data-theme="dark"]) .gallery-main {
+  background: var(--code-bg);
+}
+:where(:root[data-theme="dark"]) .gallery-main {
+  border-color: var(--line-strong);
+}
+:where(:root[data-theme="dark"]) .gallery-nav {
+  border-radius: 6px;
+  border-color: var(--line-strong);
+  color: var(--text);
+}
+:where(:root[data-theme="dark"]) .gallery-count {
+  border-radius: 4px;
+  font-weight: var(--fw-medium);
+}
+:where(:root[data-theme="dark"]) .gallery-thumbs button {
+  border-width: 1px;
+  border-color: var(--line-strong);
+}
+:where(:root[data-theme="dark"]) .gallery-thumbs button.active {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent), 0 0 12px var(--accent-glow);
+}
+
+/* ---- 작업물 카드 ---- */
+:where(:root[data-theme="dark"]) .work-grid,
+:where(:root[data-theme="dark"]) .featured-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr));
+  gap: 12px;
+}
+:where(:root[data-theme="dark"]) .work-card {
+  transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
+}
+:where(:root[data-theme="dark"]) .work-card:hover {
+  border-color: color-mix(in srgb, var(--accent) 50%, var(--surface));
+  background: var(--bg-softer);
+  box-shadow: 0 0 0 1px var(--accent-glow), 0 0 28px -12px var(--accent);
+}
+:where(:root[data-theme="dark"]) .work-card:hover .work-card-title {
+  text-decoration: none;
+  color: var(--accent-strong);
+}
+:where(:root[data-theme="dark"]) .work-card-body {
+  gap: 8px;
+  padding: 12px 14px 12px;
+  flex: 1;
+}
+:where(:root[data-theme="dark"]) .work-card-title {
+  font-size: 15px;
+  line-height: 1.45;
+}
+:where(:root[data-theme="dark"]) .work-card-body .meta:last-child {
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px dashed var(--line-strong);
+  gap: 4px 14px;
+}
+:where(:root[data-theme="dark"]) .featured-note {
+  border-left-width: 2px;
+  border-radius: 0 4px 4px 0;
+}
+
+/* ---- 상세 ---- */
+:where(:root[data-theme="dark"]) .detail-grid {
+  gap: 24px;
+}
+:where(:root[data-theme="dark"]) .detail-side {
+  gap: 12px;
+}
+:where(:root[data-theme="dark"]) .side-card {
+  padding: 14px 16px 16px;
+}
+:where(:root[data-theme="dark"]) .howmade {
+  background: var(--surface);
+}
+:where(:root[data-theme="dark"]) .prompt {
+  background: var(--code-bg);
+  border-color: var(--line-strong);
+}
+:where(:root[data-theme="dark"]) .prompt-head {
+  background: var(--bg-soft);
+  border-radius: 6px 6px 0 0;
+  font-family: var(--mono-ui);
+}
+:where(:root[data-theme="dark"]) .md code {
+  background: var(--surface-sunken);
+  color: var(--accent-strong);
+  border-radius: 4px;
+}
+:where(:root[data-theme="dark"]) .md pre {
+  border-color: var(--line-strong);
+  border-left: 2px solid var(--accent);
+}
+:where(:root[data-theme="dark"]) .md pre code {
+  color: var(--terminal-text);
+}
+:where(:root[data-theme="dark"]) .avatar-sm {
+  border-radius: 6px;
+  font-family: var(--mono-ui);
+}
+:where(:root[data-theme="dark"]) .comment-list li {
+  border-bottom-style: dashed;
+}
+
+/* ---- 아이디어 ---- */
+:where(:root[data-theme="dark"]) .idea-list {
+  gap: 8px;
+}
+:where(:root[data-theme="dark"]) .idea-item {
+  padding: 14px 16px;
+  gap: 14px;
+  transition: border-color 0.15s;
+}
+:where(:root[data-theme="dark"]) .idea-item:hover {
+  border-color: var(--line-strong);
+}
+:where(:root[data-theme="dark"]) .empathy-btn {
+  width: 64px;
+  min-height: 68px;
+  border-radius: 6px;
+  background: var(--bg-soft);
+  transition: border-color 0.15s, background 0.15s;
+}
+:where(:root[data-theme="dark"]) .empathy-btn:hover {
+  border-color: var(--control-line);
+}
+:where(:root[data-theme="dark"]) .empathy-btn.on {
+  box-shadow: 0 0 16px -4px var(--up);
+}
+:where(:root[data-theme="dark"]) .idea-item {
+  grid-template-columns: 64px minmax(0, 1fr) auto;
+}
+:where(:root[data-theme="dark"]) .idea-title {
+  font-size: 16px;
+}
+
+/* ---- 뜨는 층 ---- */
+:where(:root[data-theme="dark"]) .modal {
+  border: 1px solid var(--line-strong);
+}
+:where(:root[data-theme="dark"]) .toast {
+  border-radius: 6px;
+}
+:where(:root[data-theme="dark"]) .tab.active {
+  color: var(--accent-strong);
+}
+:where(:root[data-theme="dark"]) .tab {
+  border-bottom-width: 2px;
+}
+:where(:root[data-theme="dark"]) .tab .count {
+  font-family: var(--mono-ui);
+}
+:where(:root[data-theme="dark"]) .site-footer {
+  font-size: 12px;
+}
+
+@media (max-width: 959px) {
+  :where(:root[data-theme="dark"]) .top3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 760px) {
+  :where(:root[data-theme="dark"]) .top3 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 640px) {
+  :where(:root[data-theme="dark"]) .page-head h1,
+:where(:root[data-theme="dark"]) .detail-head h1 {
+    font-size: 21px;
+  }
+  :where(:root[data-theme="dark"]) .menu-l1 a {
+    padding: 0 4px;
+    font-size: 15px;
+  }
+  :where(:root[data-theme="dark"]) .menu-l1 a::before {
+    display: none;
+  }
+  :where(:root[data-theme="dark"]) .rank-link {
+    padding: 12px 8px;
+  }
+  :where(:root[data-theme="dark"]) .idea-item {
+    grid-template-columns: 64px minmax(0, 1fr);
+  }
+  :where(:root[data-theme="dark"]) .top-1 .top-title {
+    font-size: 17px;
+  }
+}
+
+/* 카드 머리 캡처: 아래쪽을 카드 면 색으로 가라앉혀 밝은 그림이 면에서 떠 보이지 않게 한다 */
+:where(:root[data-theme="dark"]) .work-card .thumb {
+  position: relative;
+  border-bottom-color: var(--line-strong);
+}
+:where(:root[data-theme="dark"]) .work-card .thumb::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(180deg, transparent 45%, rgba(13, 18, 24, 0.5));
+  box-shadow: inset 0 0 0 1px var(--edge-inset);
+  transition: opacity 0.2s;
+}
+:where(:root[data-theme="dark"]) .work-card:hover .thumb::after {
+  opacity: 0.35;
+}
+:where(:root[data-theme="dark"]) .delta {
+  font-size: 12px;
+}
+
+/* 좁은 화면 상단 바: 스크롤 막대가 있는 360px 에서도 넘치지 않게 */
+@media (max-width: 640px) {
+  :where(:root[data-theme="dark"]) .header-inner {
+    gap: 8px;
+  }
+  :where(:root[data-theme="dark"]) .header-actions {
+    gap: 2px;
+  }
+  :where(:root[data-theme="dark"]) .header-actions .btn-primary {
+    padding: 0 10px;
+  }
+  :where(:root[data-theme="dark"]) .header-actions .btn-primary svg:last-child {
+    display: none;
+  }
+}
+@media (max-width: 400px) {
+  :where(:root[data-theme="dark"]) .logo-text {
+    display: none;
+  }
+}

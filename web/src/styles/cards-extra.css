@@ -16,7 +16,7 @@
 /* ---------- 스켈레톤 ---------- */
 .skel {
   background: var(--skeleton);
-  border-radius: 6px;
+  border-radius: var(--r-sm);
   position: relative;
   overflow: hidden;
 }
@@ -51,7 +51,7 @@
 }
 .skel-card {
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: var(--r-2xl);
   overflow: hidden;
   background: var(--surface);
 }
@@ -81,7 +81,7 @@
   width: 48px;
   height: 48px;
   flex: none;
-  border-radius: 10px;
+  border-radius: var(--r-lg);
 }
 .skel-rows-body {
   flex: 1;
@@ -132,7 +132,7 @@
   padding: 14px 12px 14px 18px;
   border: 1px solid var(--line);
   border-left: 4px solid var(--accent);
-  border-radius: 12px;
+  border-radius: var(--r-xl);
   background: var(--accent-soft);
 }
 .welcome-body {

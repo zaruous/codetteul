@@ -56,7 +56,7 @@
   min-width: 92px;
   padding: 10px 14px;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--r-xl);
   text-align: center;
 }
 .person-stats dt {

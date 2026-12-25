@@ -128,7 +128,7 @@
   max-width: 640px;
   padding: 20px;
   border: 1px solid var(--line);
-  border-radius: 16px;
+  border-radius: var(--r-3xl);
   background: var(--surface);
 }
 .gh-settings .check {

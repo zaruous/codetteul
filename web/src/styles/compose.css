@@ -4,7 +4,7 @@
   margin-bottom: 20px;
   padding: 14px 16px;
   border: 2px solid var(--danger);
-  border-radius: 12px;
+  border-radius: var(--r-xl);
   background: var(--danger-soft);
   font-size: 14px;
 }
@@ -84,7 +84,7 @@ textarea[aria-invalid='true']:focus {
   margin-bottom: 20px;
   padding: 14px 16px;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--r-xl);
   background: var(--accent-soft);
   font-size: 14px;
 }
@@ -128,7 +128,7 @@ textarea[aria-invalid='true']:focus {
   display: none;
   margin: 0 0 16px;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--r-xl);
   background: var(--surface);
 }
 .card-preview-fold > summary {

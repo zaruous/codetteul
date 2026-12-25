@@ -132,7 +132,7 @@ export default function WorkListPage({ division }: { division: Division }) {
           </Empty>
         )
       ) : (
-        <div className="work-grid">
+        <div className="work-grid work-grid-bento">
           {list.map((w) => (
             <WorkCard key={w.id} work={w} />
           ))}

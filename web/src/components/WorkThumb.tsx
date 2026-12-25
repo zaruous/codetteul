@@ -2,6 +2,7 @@ import type { CSSProperties } from 'react';
 import { typeFace, type TypeIconKey } from '../data/categories';
 import { displayUrl } from '../data/files';
 import type { Work } from '../data/types';
+import { useTheme } from '../lib/theme';
 import {
   IconBolt,
   IconBook,
@@ -52,6 +53,7 @@ interface Props {
  * 작업물의 얼굴. 첫 캡처가 있으면 캡처, 없으면 대표 유형 색 그러데이션 + 유형 선 아이콘.
  */
 export function WorkThumb({ work, variant = 'square', size = 48, alt = '' }: Props) {
+  const theme = useTheme();
   const cls = `wthumb wthumb-${variant}`;
   const style = (variant === 'square' ? { '--wthumb-size': `${size}px` } : {}) as CSSProperties;
   const cap = work.images[0];
@@ -70,12 +72,12 @@ export function WorkThumb({ work, variant = 'square', size = 48, alt = '' }: Pro
     );
   }
 
-  const face = typeFace(work.primaryType);
+  const face = typeFace(work.primaryType, theme);
   const Icon = TYPE_ICONS[face.icon];
   return (
     <span
       className={cls + ' wthumb-face'}
-      style={{ ...style, '--face-from': face.from, '--face-to': face.to } as CSSProperties}
+      style={{ ...style, '--face-from': face.from, '--face-to': face.to, '--face-ink': face.ink } as CSSProperties}
       aria-hidden="true"
     >
       {variant === 'banner' && (

@@ -1,0 +1,1441 @@
+/* 테마: 에디토리얼
+   :root 변수 값과, 이 테마에서만 쓰는 모양 규칙.
+   모양 규칙은 :where(:root[data-theme]) 로 감싸 원래 선택자의 우선순위를 그대로 둔다. */
+
+:root[data-theme="editorial"] {
+  /* ---- 바탕(면) ---- */
+  --surface: #fbf8f2;                        /* 카드, 입력 칸, 버튼, 대화상자 */
+  --bg-soft: #ede6d8;                        /* 옅은 회색 면: hover, 보조 칸 */
+  --bg-softer: #f8f4ea;
+  --surface-sunken: #e6dcc9;                 /* 한 단계 눌린 면: 주 유형 태그 */
+  --surface-glass: rgba(251, 248, 242, 0.95); /* 이미지 위 둥근 버튼 */
+  --surface-clear: rgba(244, 239, 228, 0);   /* 면 색으로 사라지는 그러데이션 시작점 */
+  /* 고정 헤더: 메뉴 줄(민트)보다 한 단계 옅은 민트빛. 반투명이라 스크롤한 본문이 살짝 비친다 */
+  --header-bg: #f4efe4;
+  --code-bg: #ede6d8;                        /* 본문 코드 블록 */
+  --terminal-bg: #1b1916;                    /* 설치 명령 칸 */
+  --terminal-text: #efe8da;
+  --skeleton: #e6dcc9;                       /* 불러오는 중 자리 */
+  --skeleton-shine: rgba(251, 248, 242, 0.7);
+  /* 뜰 바탕: 아주 옅은 초록빛 회색 + 점 격자 + 새싹과 </> 무늬 */
+  --page: #f4efe4;
+  --garden-dots: none;
+  --garden-marks: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .2 0 0 0 0 .16 0 0 0 0 .1 0 0 0 .06 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --garden-glow: none;
+
+  /* ---- 선 ---- */
+  --line: #d8cfbd;
+  --line-strong: #8c8271;
+  --edge-inset: rgba(27, 25, 22, 0.28);      /* 썸네일 안쪽 테두리 */
+
+  /* ---- 글자 ---- */
+  --text: #1b1916;
+  --sub: #4b453c;
+  /* 흐린 글자: 흰 바탕 5.25:1, 가장 어두운 옅은 바탕(#eef1f4)에서도 4.6:1 (WCAG AA 4.5:1) */
+  --muted: #625a4e;
+  --rank-text: #1b1916;                      /* 트렌딩 큰 순위 숫자 */
+  --on-accent: #fffdf8;                      /* 강조·위험 등 색 면 위 글자 */
+
+  /* ---- 반전(어두운 면) ---- */
+  --inverse-bg: #1b1916;                     /* 알림 토스트 */
+  --on-inverse: #fbf8f2;                     /* 토스트, 건너뛰기 링크, 이미지 위 개수 */
+  --media-chip-bg: rgba(27, 25, 22, 0.78);   /* 이미지 위 개수 표시 */
+  --scrim: rgba(27, 25, 22, 0.5);           /* 모달 뒤 */
+  --backdrop: #1b191680;                     /* <dialog> ::backdrop */
+
+  /* ---- 강조(브랜드) ---- */
+  --accent: #a63318;
+  --accent-strong: #84270f;
+  --accent-soft: #f5e4d9;
+  --focus-ring: var(--accent);
+
+  /* ---- 상태 ---- */
+  --up: #a63318;
+  --up-soft: #f5e4d9;                        /* 공감 누름 */
+  --down: #2f4f8f;
+  --star: #a63318;
+  --danger: #a3162a;
+  --danger-strong: #7f1020;                  /* 위험 버튼 hover */
+  --danger-soft: #f7e3df;                    /* 오류 요약, 위험 버튼 hover 바탕 */
+  --warn-bg: #f6ead0;
+  --warn-line: #c9a45c;
+  --warn-text: #6f4300;
+  --caution-bg: #f8f0dc;                     /* 압축 파일 검사 결과 */
+  --caution-line: #c9a45c;
+  --progress: #7a4f00;                       /* 만드는 중 */
+  --progress-bg: #f1e4c6;
+  --info-text: #2f4f8f;                      /* 재검토 요청 안내 */
+  --info-bg: #e9edf3;
+  --info-line: #9fb0cf;
+
+  /* ---- 태그(배지) ---- */
+  --tag-ai-generated-text: #84270f;
+  --tag-ai-generated-bg: transparent;
+  --tag-ai-generated-line: #8c8271;
+  --tag-ai-assisted-text: #84270f;
+  --tag-ai-assisted-bg: transparent;
+  --tag-ai-assisted-line: #8c8271;
+  --tag-handmade-text: #4b453c;
+  --tag-handmade-bg: transparent;
+  --tag-handmade-line: #8c8271;
+  --tag-external-text: #2f4f8f;
+  --tag-external-bg: transparent;
+  --tag-external-line: #8c8271;
+  --tag-request-text: #84270f;               /* 아이디어 종류: 요청 */
+  --tag-request-bg: #f5e4d9;
+
+  /* ---- 그림자 색 (xs~lg: 글자색 기반, hard-*: 검정 기반) ---- */
+  --shadow-xs: #1b19160a;
+  --shadow-sm: rgba(27, 25, 22, 0.06);
+  --shadow-md: rgba(27, 25, 22, 0.14);
+  --shadow-lg: rgba(27, 25, 22, 0.2);
+
+  /* ---- 크기·글꼴 ---- */
+  --radius: 2px;
+  /* 'Pretendard Variable' 은 main.tsx 에서 불러오는 동적 서브셋(빌드에 포함, font-display: swap) */
+
+  /* ---- 에디토리얼 시안 ---- */
+  --rule: var(--text);                       /* 구획을 나누는 잉크 선 */
+  /* 숫자·영문 전용 세리프(시스템 글꼴). 한글에는 쓰지 않는다 */
+  --serif: Georgia, 'Times New Roman', 'Noto Serif', serif;
+  /* ---- 모서리 둥글기 단계 ---- */
+  --r-xs: 2px;
+  --r-sm: 2px;
+  --r-md: 2px;
+  --r-lg: 2px;
+  --r-xl: 2px;
+  --r-2xl: 2px;
+  --r-3xl: 2px;
+  --r-4xl: 2px;
+  --star-edge: currentColor;                 /* 별 테두리는 채움과 같은 색(밝은 뜰만 따로 진하게) */
+}
+
+/*
+ * 에디토리얼 시안 (잡지·종이 느낌)
+ * main.tsx 에서 맨 마지막에 읽혀 styles.css 와 styles/*.css 의 같은 선택자를 덮는다.
+ * 원칙: 종이색 바탕 + 잉크 글자, 강조색 하나(--accent), 상자·그림자 대신 선과 여백, 큰 제목.
+ * 숫자(순위·개수)만 시스템 세리프(--serif)로 쓴다. 한글은 모두 Pretendard.
+ */
+
+/* ---------- 바탕 ---------- */
+:where(:root[data-theme="editorial"]) body {
+  background-color: var(--page);
+  background-image: var(--garden-marks); /* 아주 옅은 종이 결 */
+  background-size: 180px 180px;
+  background-repeat: repeat;
+  font-size: 16px;
+  line-height: 1.65;
+  font-feature-settings: 'ss06', 'tnum' 0;
+}
+:where(:root[data-theme="editorial"]) ::selection {
+  background: var(--text);
+  color: var(--page);
+}
+:where(:root[data-theme="editorial"]) h1,
+:where(:root[data-theme="editorial"]) h2,
+:where(:root[data-theme="editorial"]) h3 {
+  text-wrap: balance;
+}
+:where(:root[data-theme="editorial"]) :focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+:where(:root[data-theme="editorial"]) .wrap {
+  max-width: 1240px;
+  margin-inline: auto;
+  padding: 0 40px;
+}
+:where(:root[data-theme="editorial"]) .main {
+  padding-top: 36px;
+  padding-bottom: 96px;
+}
+
+/* ---------- 버튼·입력 ---------- */
+:where(:root[data-theme="editorial"]) .btn {
+  border: 1px solid var(--text);
+  border-radius: 2px;
+  background: transparent;
+  font-weight: var(--fw-bold);
+  letter-spacing: -0.01em;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+:where(:root[data-theme="editorial"]) .btn:hover {
+  background: var(--text);
+  color: var(--page);
+}
+:where(:root[data-theme="editorial"]) .btn:disabled:hover {
+  background: transparent;
+  color: inherit;
+}
+:where(:root[data-theme="editorial"]) .btn-primary {
+  background: var(--text);
+  border-color: var(--text);
+  color: var(--page);
+}
+:where(:root[data-theme="editorial"]) .btn-primary:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+:where(:root[data-theme="editorial"]) .btn-primary:disabled:hover {
+  background: var(--text);
+  border-color: var(--text);
+  color: var(--page);
+}
+:where(:root[data-theme="editorial"]) .btn-outline-accent {
+  border-color: var(--accent);
+  color: var(--accent-strong);
+}
+:where(:root[data-theme="editorial"]) .btn-outline-accent:hover {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+:where(:root[data-theme="editorial"]) .btn-ghost {
+  border-color: transparent;
+  color: var(--sub);
+}
+:where(:root[data-theme="editorial"]) .btn-ghost:hover {
+  background: var(--bg-soft);
+  color: var(--text);
+}
+:where(:root[data-theme="editorial"]) .btn .muted {
+  color: inherit;
+  opacity: 0.85;
+}
+:where(:root[data-theme="editorial"]) .icon-btn {
+  border-radius: 2px;
+}
+:where(:root[data-theme="editorial"]) .icon-btn.bordered {
+  border: 1px solid var(--line-strong);
+  background: transparent;
+}
+:where(:root[data-theme="editorial"]) .input {
+  border-radius: 2px;
+  border-color: var(--line-strong);
+  background: var(--surface);
+}
+:where(:root[data-theme="editorial"]) .input:focus {
+  border-color: var(--text);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+/* ---------- 상단 바: 제호 ---------- */
+:where(:root[data-theme="editorial"]) .site-header {
+  background: var(--page);
+  backdrop-filter: none;
+  border-bottom: 1px solid var(--rule);
+}
+:where(:root[data-theme="editorial"]) .header-inner {
+  height: 72px;
+}
+:where(:root[data-theme="editorial"]) .logo {
+  gap: 12px;
+}
+:where(:root[data-theme="editorial"]) .logo-mark {
+  width: 40px;
+  height: 40px;
+  border-radius: 0;
+  background: var(--text);
+  color: var(--page);
+  font-size: 21px;
+}
+:where(:root[data-theme="editorial"]) .logo-text {
+  font-size: 25px;
+  letter-spacing: -0.05em;
+  line-height: 1;
+  gap: 3px;
+}
+:where(:root[data-theme="editorial"]) .logo-text small {
+  font-family: var(--serif);
+  font-style: italic;
+  font-weight: var(--fw-regular);
+  font-size: 13px;
+  letter-spacing: 0.01em;
+  color: var(--muted);
+}
+:where(:root[data-theme="editorial"]) .header-search .input,
+:where(:root[data-theme="editorial"]) .search-form .input {
+  background: transparent;
+}
+:where(:root[data-theme="editorial"]) .header-search .input {
+  border: 0;
+  border-bottom: 1px solid var(--line-strong);
+  border-radius: 0;
+}
+:where(:root[data-theme="editorial"]) .header-search .input:focus {
+  background: transparent;
+  border-bottom-color: var(--text);
+  box-shadow: 0 2px 0 var(--text);
+}
+:where(:root[data-theme="editorial"]) .search-key {
+  border-radius: 2px;
+}
+:where(:root[data-theme="editorial"]) .avatar-btn {
+  border: 1px solid var(--text);
+  background: transparent;
+}
+:where(:root[data-theme="editorial"]) .avatar-btn:hover {
+  background: var(--text);
+  color: var(--page);
+}
+:where(:root[data-theme="editorial"]) .dropdown {
+  border: 1px solid var(--text);
+  border-radius: 2px;
+  box-shadow: 6px 6px 0 var(--shadow-md);
+  padding: 4px;
+}
+:where(:root[data-theme="editorial"]) .dropdown a,
+:where(:root[data-theme="editorial"]) .dropdown button {
+  border-radius: 0;
+}
+
+/* ---------- 메뉴: 겹선 아래 목차 ---------- */
+:where(:root[data-theme="editorial"]) .menubar {
+  background: var(--page);
+  border-bottom: 3px double var(--rule);
+}
+:where(:root[data-theme="editorial"]) .menu-l1 {
+  gap: 32px;
+}
+:where(:root[data-theme="editorial"]) .menu-l1 a {
+  position: relative;
+  min-width: var(--tap);
+  min-height: 52px;
+  padding: 0;
+  border-bottom: 0;
+  font-size: 16px;
+  font-weight: var(--fw-bold);
+  letter-spacing: -0.01em;
+  color: var(--sub);
+}
+:where(:root[data-theme="editorial"]) .menu-l1 a.active {
+  color: var(--text);
+  font-weight: var(--fw-heavy);
+}
+:where(:root[data-theme="editorial"]) .menu-l1 a.active::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 4px;
+  background: var(--accent);
+}
+:where(:root[data-theme="editorial"]) .menu-l2-row {
+  border-top: 1px solid var(--line);
+  background: transparent;
+}
+:where(:root[data-theme="editorial"]) .menu-l2 {
+  gap: 4px 22px;
+  padding: 2px 0;
+}
+:where(:root[data-theme="editorial"]) .menu-l2 .chip {
+  min-width: var(--tap);
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  font-size: 14px;
+  color: var(--sub);
+}
+:where(:root[data-theme="editorial"]) .menu-l2 .chip:hover {
+  color: var(--text);
+}
+:where(:root[data-theme="editorial"]) .menu-l2 .chip.active {
+  background: none;
+  color: var(--text);
+  font-weight: var(--fw-heavy);
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
+
+/* ---------- 칩: 네모난 선 상자, 고르면 잉크로 채움 ---------- */
+:where(:root[data-theme="editorial"]) .chip {
+  border-radius: 2px;
+  border-color: var(--line-strong);
+  background: transparent;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+:where(:root[data-theme="editorial"]) .chip:hover {
+  border-color: var(--text);
+  color: var(--text);
+}
+:where(:root[data-theme="editorial"]) .chip.active {
+  border-color: var(--text);
+  background: var(--text);
+  color: var(--page);
+}
+:where(:root[data-theme="editorial"]) .chip-radio.active .radio-dot {
+  border-color: var(--page);
+}
+/* 이어 붙인 묶음(기간, 정렬, 배지 필터) */
+:where(:root[data-theme="editorial"]) .seg {
+  gap: 0;
+}
+:where(:root[data-theme="editorial"]) .seg > .chip + .chip {
+  margin-left: -1px;
+}
+:where(:root[data-theme="editorial"]) .seg > .chip.active {
+  position: relative;
+  z-index: 1;
+}
+:where(:root[data-theme="editorial"]) .skill-card .seg,
+:where(:root[data-theme="editorial"]) .form-row .seg {
+  gap: 8px;
+}
+:where(:root[data-theme="editorial"]) .skill-card .seg > .chip + .chip,
+:where(:root[data-theme="editorial"]) .form-row .seg > .chip + .chip {
+  margin-left: 0;
+}
+
+/* ---------- 태그: 상자 없이 글자와 세로선 ---------- */
+:where(:root[data-theme="editorial"]) .badge,
+:where(:root[data-theme="editorial"]) .type-tag,
+:where(:root[data-theme="editorial"]) .status,
+:where(:root[data-theme="editorial"]) .kind {
+  height: 16px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  font-size: 12.5px;
+  line-height: 16px;
+  letter-spacing: 0.01em;
+}
+:where(:root[data-theme="editorial"]) .badge {
+  font-weight: var(--fw-heavy);
+  color: var(--accent-strong);
+}
+:where(:root[data-theme="editorial"]) .badge-handmade {
+  color: var(--sub);
+}
+:where(:root[data-theme="editorial"]) .badge-external {
+  color: var(--down);
+}
+:where(:root[data-theme="editorial"]) .type-tag {
+  color: var(--sub);
+  font-weight: var(--fw-medium);
+}
+:where(:root[data-theme="editorial"]) .type-tag.primary {
+  background: none;
+  color: var(--text);
+  font-weight: var(--fw-bold);
+}
+:where(:root[data-theme="editorial"]) .type-tag.primary::before {
+  color: var(--accent-strong);
+}
+:where(:root[data-theme="editorial"]) .kind-propose {
+  background: none;
+  color: var(--sub);
+}
+:where(:root[data-theme="editorial"]) .kind-request {
+  background: none;
+  color: var(--text);
+}
+:where(:root[data-theme="editorial"]) .status {
+  font-weight: var(--fw-heavy);
+}
+:where(:root[data-theme="editorial"]) .status-open {
+  background: none;
+  color: var(--sub);
+}
+:where(:root[data-theme="editorial"]) .status-in_progress {
+  background: none;
+  color: var(--accent-strong);
+}
+:where(:root[data-theme="editorial"]) .status-done {
+  background: none;
+  color: var(--text);
+}
+:where(:root[data-theme="editorial"]) .card-skill,
+:where(:root[data-theme="editorial"]) .solved-tag {
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: var(--fw-heavy);
+}
+/* 세로선 구분: 모든 칸 왼쪽에 선을 긋고, 줄 맨 앞 칸의 선은 상자 밖으로 밀어 잘라 낸다(줄이 바뀌어도 맞음) */
+:where(:root[data-theme="editorial"]) .tags {
+  gap: 6px 0;
+  overflow: hidden;
+}
+:where(:root[data-theme="editorial"]) .tags > * {
+  flex: none;
+  height: 16px;
+  margin-left: -10px;
+  margin-right: 19px;
+  padding: 0 0 0 9px;
+  border-left: 1px solid var(--line-strong);
+  line-height: 16px;
+  max-width: 100%;
+}
+:where(:root[data-theme="editorial"]) .tool-tag {
+  border-radius: 2px;
+  border-color: var(--line-strong);
+}
+
+:where(:root[data-theme="editorial"]) .delta {
+  font-weight: var(--fw-bold);
+}
+:where(:root[data-theme="editorial"]) .delta-new {
+  border-radius: 0;
+  border-color: var(--accent);
+  color: var(--accent-strong);
+}
+:where(:root[data-theme="editorial"]) .meta {
+  gap: 4px 14px;
+}
+:where(:root[data-theme="editorial"]) .rating-inline b {
+  font-weight: var(--fw-bold);
+}
+
+/* 조회 막대: 가는 선 */
+:where(:root[data-theme="editorial"]) .viewbar-track {
+  height: 3px;
+  border-radius: 0;
+  background: var(--line);
+}
+:where(:root[data-theme="editorial"]) .viewbar-fill {
+  border-radius: 0;
+  background: var(--text);
+}
+:where(:root[data-theme="editorial"]) .viewbar-label b {
+  font-family: var(--serif);
+  font-size: 14px;
+  color: var(--text);
+}
+:where(:root[data-theme="editorial"]) .sparkline-line {
+  stroke: var(--text);
+  stroke-width: 1.25;
+}
+:where(:root[data-theme="editorial"]) .sparkline-area {
+  fill: var(--bg-soft);
+}
+
+/* ---------- 공통 머리 ---------- */
+:where(:root[data-theme="editorial"]) .crumbs ol {
+  margin-bottom: 4px;
+  font-size: 13px;
+  letter-spacing: 0.02em;
+}
+:where(:root[data-theme="editorial"]) .crumbs li + li::before {
+  content: '/';
+  color: var(--line-strong);
+}
+:where(:root[data-theme="editorial"]) .page-head {
+  margin-bottom: 28px;
+}
+:where(:root[data-theme="editorial"]) .page-head h1 {
+  font-size: clamp(34px, 5vw, 60px);
+  font-weight: var(--fw-heavy);
+  letter-spacing: -0.05em;
+  line-height: 1.08;
+}
+:where(:root[data-theme="editorial"]) .page-head p {
+  margin-top: 14px;
+  max-width: 62ch;
+  font-size: 16px;
+  color: var(--sub);
+}
+:where(:root[data-theme="editorial"]) .page-head-row {
+  align-items: flex-end;
+}
+
+/* 도구 줄: 위 잉크 선, 아래 옅은 선 */
+:where(:root[data-theme="editorial"]) .period-bar,
+:where(:root[data-theme="editorial"]) .filters {
+  margin: 0 0 32px;
+  padding: 10px 0;
+  border-top: 1px solid var(--rule);
+  border-bottom: 1px solid var(--line);
+}
+:where(:root[data-theme="editorial"]) .period-label {
+  font-size: 15px;
+  letter-spacing: -0.01em;
+}
+:where(:root[data-theme="editorial"]) .period-now {
+  height: auto;
+  padding: 0;
+  background: none;
+  color: var(--accent-strong);
+  font-size: 12.5px;
+}
+:where(:root[data-theme="editorial"]) .period-past-note {
+  margin: -16px 0 24px;
+}
+:where(:root[data-theme="editorial"]) .panel-more,
+:where(:root[data-theme="editorial"]) .related-more,
+:where(:root[data-theme="editorial"]) .side-link,
+:where(:root[data-theme="editorial"]) .info-link {
+  color: var(--text);
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+/* ---------- 트렌딩 1~3위: 머리기사 ---------- */
+:where(:root[data-theme="editorial"]) .top3 {
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  gap: 0;
+  margin: 0 0 40px;
+}
+:where(:root[data-theme="editorial"]) .top-card,
+:where(:root[data-theme="editorial"]) .top-card.top-1 {
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+:where(:root[data-theme="editorial"]) .top-card.top-1 {
+  grid-row: 1 / span 2;
+  padding-right: 36px;
+  border-right: 1px solid var(--line);
+}
+:where(:root[data-theme="editorial"]) .top-card.top-2,
+:where(:root[data-theme="editorial"]) .top-card.top-3 {
+  padding-left: 36px;
+}
+:where(:root[data-theme="editorial"]) .top-card.top-2 {
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--line);
+}
+:where(:root[data-theme="editorial"]) .top-card.top-3 {
+  padding-top: 24px;
+}
+:where(:root[data-theme="editorial"]) .top-card:only-child {
+  grid-column: 1 / -1;
+  padding-right: 0;
+  border-right: 0;
+}
+:where(:root[data-theme="editorial"]) .top-link {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 18px;
+  height: auto;
+  padding: 0;
+}
+:where(:root[data-theme="editorial"]) .top-2 .top-link,
+:where(:root[data-theme="editorial"]) .top-3 .top-link {
+  grid-template-columns: minmax(0, 1fr) 148px;
+  align-items: start;
+  gap: 20px;
+}
+:where(:root[data-theme="editorial"]) .top-2 .top-figure,
+:where(:root[data-theme="editorial"]) .top-3 .top-figure {
+  order: 2;
+  aspect-ratio: 4 / 3;
+  margin-top: 6px;
+}
+:where(:root[data-theme="editorial"]) .top-1 .top-figure {
+  order: 2;
+}
+:where(:root[data-theme="editorial"]) .top-figure {
+  aspect-ratio: 2 / 1;
+  overflow: hidden;
+  border: 1px solid var(--text);
+  background: var(--bg-soft);
+}
+:where(:root[data-theme="editorial"]) .top-figure .wthumb-banner {
+  aspect-ratio: auto;
+  height: 100%;
+}
+:where(:root[data-theme="editorial"]) .top-figure img {
+  object-position: left top;
+}
+:where(:root[data-theme="editorial"]) .top-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+:where(:root[data-theme="editorial"]) .top-rank-row {
+  align-items: baseline;
+  gap: 12px;
+}
+:where(:root[data-theme="editorial"]) .rank-num {
+  font-family: var(--serif);
+  font-style: italic;
+  font-weight: var(--fw-regular);
+  font-size: 44px;
+  line-height: 0.9;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+:where(:root[data-theme="editorial"]) .top-1 .rank-num {
+  font-size: 76px;
+  color: var(--accent);
+}
+:where(:root[data-theme="editorial"]) .top-rank-row .sparkline {
+  align-self: center;
+}
+:where(:root[data-theme="editorial"]) .top-title {
+  flex: none;
+  font-size: 21px;
+  font-weight: var(--fw-bold);
+  letter-spacing: -0.03em;
+  line-height: 1.32;
+}
+:where(:root[data-theme="editorial"]) .top-1 .top-title {
+  font-size: clamp(26px, 3vw, 38px);
+  font-weight: var(--fw-heavy);
+  letter-spacing: -0.045em;
+  line-height: 1.18;
+}
+:where(:root[data-theme="editorial"]) .top-link:hover .top-title,
+:where(:root[data-theme="editorial"]) .rank-link:hover .rank-title,
+:where(:root[data-theme="editorial"]) .work-card:hover .work-card-title,
+:where(:root[data-theme="editorial"]) .idea-title:hover,
+:where(:root[data-theme="editorial"]) .mini-title:hover,
+:where(:root[data-theme="editorial"]) .board-card:hover .board-card-title {
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+:where(:root[data-theme="editorial"]) .top-card .viewbar {
+  margin-top: 6px;
+}
+:where(:root[data-theme="editorial"]) .top-1 .viewbar-fill {
+  background: var(--accent);
+}
+
+/* ---------- 트렌딩 4~10위: 선으로 나눈 목차 ---------- */
+:where(:root[data-theme="editorial"]) .rank-list {
+  border: 0;
+  border-top: 1px solid var(--rule);
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: none;
+  overflow: visible;
+}
+:where(:root[data-theme="editorial"]) .rank-link {
+  grid-template-columns: 52px 44px minmax(0, 1fr) clamp(220px, 24vw, 340px);
+  gap: 16px;
+  padding: 16px 0;
+}
+:where(:root[data-theme="editorial"]) .rank-link:hover {
+  background: none;
+}
+:where(:root[data-theme="editorial"]) .rank-num-sm {
+  font-family: var(--serif);
+  font-style: italic;
+  font-weight: var(--fw-regular);
+  font-size: 32px;
+  line-height: 1;
+  text-align: left;
+  color: var(--text);
+}
+:where(:root[data-theme="editorial"]) .rank-title {
+  font-size: 17px;
+  letter-spacing: -0.02em;
+}
+:where(:root[data-theme="editorial"]) .wthumb-square {
+  border-radius: 0;
+}
+
+/* ---------- 구획(패널): 상자 대신 굵은 윗선 ---------- */
+:where(:root[data-theme="editorial"]) .split {
+  gap: 0 56px;
+  margin-top: 64px;
+}
+:where(:root[data-theme="editorial"]) .panel {
+  padding: 16px 0 0;
+  border: 0;
+  border-top: 2px solid var(--rule);
+  border-radius: 0;
+  background: none;
+}
+:where(:root[data-theme="editorial"]) .panel-head {
+  margin-bottom: 10px;
+}
+:where(:root[data-theme="editorial"]) .panel-head h2 {
+  font-size: 26px;
+  letter-spacing: -0.04em;
+}
+:where(:root[data-theme="editorial"]) .mini-list li {
+  gap: 14px;
+  padding: 12px 0;
+}
+:where(:root[data-theme="editorial"]) .mini-rank {
+  width: 26px;
+  margin-top: 6px;
+  font-family: var(--serif);
+  font-style: italic;
+  font-weight: var(--fw-regular);
+  font-size: 22px;
+  color: var(--text);
+  text-align: left;
+}
+:where(:root[data-theme="editorial"]) .mini-rank.strong {
+  color: var(--accent);
+}
+:where(:root[data-theme="editorial"]) .mini-title {
+  font-size: 16px;
+  letter-spacing: -0.02em;
+}
+:where(:root[data-theme="editorial"]) .growth {
+  color: var(--accent-strong);
+}
+:where(:root[data-theme="editorial"]) .type-rank {
+  margin-bottom: 32px;
+}
+:where(:root[data-theme="editorial"]) .featured {
+  margin-top: 64px;
+}
+:where(:root[data-theme="editorial"]) .featured-grid {
+  gap: 32px;
+  margin-top: 16px;
+}
+:where(:root[data-theme="editorial"]) .featured-note {
+  padding: 0 0 0 12px;
+  border-left: 2px solid var(--accent);
+  border-radius: 0;
+  background: none;
+}
+
+/* ---------- 작업물 카드: 그림 + 글, 상자 없음 ---------- */
+:where(:root[data-theme="editorial"]) .work-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr));
+  gap: 44px 32px;
+}
+:where(:root[data-theme="editorial"]) .work-card {
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  overflow: visible;
+  background: none;
+  transition: none;
+}
+:where(:root[data-theme="editorial"]) .work-card:hover {
+  border-color: var(--text);
+  box-shadow: none;
+}
+:where(:root[data-theme="editorial"]) .thumb {
+  overflow: hidden;
+  border: 1px solid var(--text);
+  background: var(--bg-soft);
+}
+:where(:root[data-theme="editorial"]) .work-card-body {
+  gap: 10px;
+  padding: 16px 0 20px;
+}
+:where(:root[data-theme="editorial"]) .work-card-title {
+  font-size: 19px;
+  letter-spacing: -0.03em;
+  line-height: 1.36;
+}
+:where(:root[data-theme="editorial"]) .skel-card {
+  border: 0;
+  background: none;
+}
+
+/* 대체 얼굴: 단색 잉크 면 + 가는 안쪽 테두리 */
+:where(:root[data-theme="editorial"]) .wthumb-face {
+  background: linear-gradient(160deg, var(--face-from), var(--face-to));
+}
+:where(:root[data-theme="editorial"]) .wthumb-banner .wthumb-icon {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: none;
+  box-shadow: inset 0 0 0 1px rgba(255, 253, 248, 0.55);
+}
+:where(:root[data-theme="editorial"]) .wthumb-banner.wthumb-face::after {
+  content: '';
+  position: absolute;
+  inset: 8px;
+  border: 1px solid rgba(255, 253, 248, 0.3);
+  pointer-events: none;
+}
+:where(:root[data-theme="editorial"]) .wthumb-mark {
+  opacity: 0.1;
+}
+
+/* ---------- 작업물 상세: 기사 ---------- */
+:where(:root[data-theme="editorial"]) .detail-head {
+  gap: 16px;
+  padding-bottom: 24px;
+  margin-bottom: 32px;
+  border-bottom: 3px double var(--rule);
+}
+:where(:root[data-theme="editorial"]) .detail-head h1 {
+  max-width: 24em;
+  font-size: clamp(30px, 4vw, 50px);
+  letter-spacing: -0.05em;
+  line-height: 1.14;
+}
+:where(:root[data-theme="editorial"]) .detail-grid {
+  grid-template-columns: minmax(0, 1fr) clamp(300px, 26vw, 348px);
+  gap: 0;
+}
+:where(:root[data-theme="editorial"]) .detail-main {
+  padding-right: 44px;
+}
+:where(:root[data-theme="editorial"]) .detail-side {
+  gap: 28px;
+  border-left: 1px solid var(--line);
+}
+@media (min-width: 960px) {
+  :where(:root[data-theme="editorial"]) .detail-side {
+    padding: 4px 4px 4px 32px;
+    margin: -4px -4px -4px 0;
+  }
+}
+:where(:root[data-theme="editorial"]) .side-card,
+:where(:root[data-theme="editorial"]) .install-box {
+  gap: 12px;
+  padding: 14px 0 0;
+  border: 0;
+  border-top: 2px solid var(--rule);
+  border-radius: 0;
+  background: none;
+}
+:where(:root[data-theme="editorial"]) .side-title {
+  font-size: 18px;
+  letter-spacing: -0.03em;
+}
+:where(:root[data-theme="editorial"]) .gallery-main {
+  border: 1px solid var(--text);
+  border-radius: 0;
+}
+:where(:root[data-theme="editorial"]) .gallery-thumbs button {
+  border-width: 1px;
+  border-color: var(--line-strong);
+  border-radius: 0;
+}
+:where(:root[data-theme="editorial"]) .gallery-thumbs button.active {
+  border-color: var(--text);
+  box-shadow: 0 0 0 2px var(--accent);
+}
+:where(:root[data-theme="editorial"]) .gallery-nav {
+  border-color: var(--text);
+  box-shadow: none;
+}
+:where(:root[data-theme="editorial"]) .section {
+  margin-top: 56px;
+}
+:where(:root[data-theme="editorial"]) .section > h2,
+:where(:root[data-theme="editorial"]) .related-head h2 {
+  font-size: 28px;
+  letter-spacing: -0.04em;
+}
+:where(:root[data-theme="editorial"]) .section .count {
+  font-family: var(--serif);
+  font-style: italic;
+  font-weight: var(--fw-regular);
+  color: var(--accent);
+}
+:where(:root[data-theme="editorial"]) .related-head {
+  padding-top: 16px;
+  border-top: 2px solid var(--rule);
+}
+:where(:root[data-theme="editorial"]) .howmade {
+  padding: 20px 0 24px;
+  border: 0;
+  border-top: 2px solid var(--rule);
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: none;
+}
+:where(:root[data-theme="editorial"]) .howmade-grid dt {
+  color: var(--muted);
+}
+:where(:root[data-theme="editorial"]) .prompt {
+  border-color: var(--line-strong);
+  background: var(--surface);
+}
+:where(:root[data-theme="editorial"]) .rating-big strong {
+  font-family: var(--serif);
+  font-weight: var(--fw-regular);
+  font-size: 40px;
+  line-height: 1;
+}
+:where(:root[data-theme="editorial"]) .rated {
+  color: var(--text);
+}
+:where(:root[data-theme="editorial"]) .star-input button {
+  color: var(--line-strong);
+}
+:where(:root[data-theme="editorial"]) .rating-bar-track {
+  height: 4px;
+  border-radius: 0;
+  background: var(--line);
+  box-shadow: none;
+}
+:where(:root[data-theme="editorial"]) .rating-bar-fill {
+  border-radius: 0;
+  background: var(--text);
+}
+:where(:root[data-theme="editorial"]) .toc-list a {
+  border-radius: 0;
+}
+:where(:root[data-theme="editorial"]) .toc-list a:hover {
+  background: none;
+}
+:where(:root[data-theme="editorial"]) .toc-inline {
+  border-color: var(--line-strong);
+  background: none;
+}
+:where(:root[data-theme="editorial"]) .install-tabs {
+  gap: 0;
+  padding: 0;
+  border-bottom: 1px solid var(--line-strong);
+  border-radius: 0;
+  background: none;
+}
+:where(:root[data-theme="editorial"]) .install-tab {
+  border-radius: 0;
+}
+:where(:root[data-theme="editorial"]) .install-tab.active {
+  background: none;
+  box-shadow: inset 0 -3px 0 var(--accent);
+}
+:where(:root[data-theme="editorial"]) .version-now {
+  padding: 0;
+  background: none;
+  color: var(--accent-strong);
+}
+:where(:root[data-theme="editorial"]) .comment-list {
+  border-top: 1px solid var(--line);
+}
+:where(:root[data-theme="editorial"]) .avatar-sm {
+  border-color: var(--line-strong);
+  background: none;
+}
+
+/* 본문: 읽는 글 */
+:where(:root[data-theme="editorial"]) .md {
+  font-size: 17px;
+  line-height: 1.85;
+}
+:where(:root[data-theme="editorial"]) .md > * + * {
+  margin-top: 18px;
+}
+:where(:root[data-theme="editorial"]) .md h1,
+:where(:root[data-theme="editorial"]) .md h2,
+:where(:root[data-theme="editorial"]) .md h3 {
+  margin-top: 44px;
+  letter-spacing: -0.035em;
+  line-height: 1.3;
+}
+:where(:root[data-theme="editorial"]) .md h1 {
+  font-size: 30px;
+}
+:where(:root[data-theme="editorial"]) .md h2 {
+  font-size: 26px;
+}
+:where(:root[data-theme="editorial"]) .md h3 {
+  font-size: 20px;
+}
+:where(:root[data-theme="editorial"]) .md a {
+  color: var(--text);
+  text-decoration-color: var(--accent);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+:where(:root[data-theme="editorial"]) .md blockquote {
+  margin: 28px 0;
+  padding: 4px 0 4px 20px;
+  border-left: 3px solid var(--accent);
+  color: var(--text);
+  font-size: 20px;
+  font-weight: var(--fw-medium);
+  letter-spacing: -0.02em;
+  line-height: 1.6;
+}
+:where(:root[data-theme="editorial"]) .md code {
+  border-radius: 2px;
+}
+:where(:root[data-theme="editorial"]) .md pre {
+  border-color: var(--line-strong);
+}
+:where(:root[data-theme="editorial"]) .md img {
+  border-color: var(--text);
+  border-radius: 0;
+}
+:where(:root[data-theme="editorial"]) .md th,
+:where(:root[data-theme="editorial"]) .md td {
+  border-color: var(--line-strong);
+}
+/* 소개 글 첫 문단은 조금 크게(리드) */
+:where(:root[data-theme="editorial"]) .detail-body .md > p:first-child {
+  font-size: 20px;
+  line-height: 1.7;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+
+/* ---------- 아이디어: 선으로 나눈 목록 ---------- */
+:where(:root[data-theme="editorial"]) .idea-list {
+  gap: 0;
+  margin-top: -32px;
+}
+:where(:root[data-theme="editorial"]) .idea-item {
+  grid-template-columns: 76px minmax(0, 1fr) auto;
+  gap: 28px;
+  padding: 28px 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: none;
+}
+:where(:root[data-theme="editorial"]) .empathy-btn {
+  width: 76px;
+  min-height: 84px;
+  border: 1px solid var(--line-strong);
+  border-radius: 0;
+  background: none;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+:where(:root[data-theme="editorial"]) .empathy-btn:hover {
+  border-color: var(--text);
+}
+:where(:root[data-theme="editorial"]) .empathy-btn span {
+  font-family: var(--serif);
+  font-weight: var(--fw-regular);
+  font-size: 26px;
+  line-height: 1.1;
+}
+:where(:root[data-theme="editorial"]) .empathy-btn small {
+  font-size: 12px;
+}
+:where(:root[data-theme="editorial"]) .empathy-btn.on {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+:where(:root[data-theme="editorial"]) .empathy-btn.on span {
+  color: var(--accent-strong);
+}
+:where(:root[data-theme="editorial"]) .idea-body {
+  gap: 8px;
+}
+:where(:root[data-theme="editorial"]) .idea-title {
+  font-size: 22px;
+  letter-spacing: -0.035em;
+  line-height: 1.32;
+}
+:where(:root[data-theme="editorial"]) .idea-excerpt {
+  max-width: 68ch;
+  font-size: 15px;
+  line-height: 1.7;
+}
+:where(:root[data-theme="editorial"]) .idea-actions {
+  align-self: center;
+}
+
+:where(:root[data-theme="editorial"]) .view-switch {
+  padding: 0;
+  border-color: var(--line-strong);
+  border-radius: 2px;
+  background: none;
+  overflow: hidden;
+}
+:where(:root[data-theme="editorial"]) .view-switch button {
+  min-height: var(--tap);
+  border-radius: 0;
+}
+:where(:root[data-theme="editorial"]) .view-switch button[aria-pressed='true'] {
+  background: var(--text);
+  color: var(--page);
+  box-shadow: none;
+}
+:where(:root[data-theme="editorial"]) .view-switch button:focus-visible {
+  outline-offset: -3px;
+}
+:where(:root[data-theme="editorial"]) .idea-board {
+  gap: 0 40px;
+}
+:where(:root[data-theme="editorial"]) .board-col {
+  padding: 12px 0 0;
+  border: 0;
+  border-top: 2px solid var(--rule);
+  border-radius: 0;
+  background: none;
+}
+:where(:root[data-theme="editorial"]) .board-col-head {
+  padding: 0 0 6px;
+  font-size: 20px;
+  letter-spacing: -0.03em;
+}
+:where(:root[data-theme="editorial"]) .board-col-dot {
+  border-radius: 0;
+}
+:where(:root[data-theme="editorial"]) .board-count {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: var(--serif);
+  font-style: italic;
+  font-weight: var(--fw-regular);
+  font-size: 20px;
+  text-align: right;
+}
+:where(:root[data-theme="editorial"]) .board-cards {
+  gap: 0;
+}
+:where(:root[data-theme="editorial"]) .board-card {
+  padding: 14px 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  background: none;
+}
+:where(:root[data-theme="editorial"]) .board-card:hover {
+  box-shadow: none;
+}
+
+/* ---------- 그 밖 ---------- */
+:where(:root[data-theme="editorial"]) .welcome {
+  padding: 16px 12px 16px 20px;
+  border: 0;
+  border-left: 4px solid var(--accent);
+  border-radius: 0;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line);
+  margin-bottom: 32px;
+}
+:where(:root[data-theme="editorial"]) .welcome a {
+  color: var(--text);
+  text-decoration-color: var(--accent);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+:where(:root[data-theme="editorial"]) .tabs {
+  border-bottom: 1px solid var(--rule);
+}
+:where(:root[data-theme="editorial"]) .tab.active {
+  font-weight: var(--fw-heavy);
+}
+:where(:root[data-theme="editorial"]) .modal,
+:where(:root[data-theme="editorial"]) .login-card,
+:where(:root[data-theme="editorial"]) .account-dialog {
+  border: 1px solid var(--text);
+  border-radius: 2px;
+  box-shadow: 8px 8px 0 var(--shadow-md);
+}
+:where(:root[data-theme="editorial"]) .toast {
+  border-radius: 2px;
+}
+:where(:root[data-theme="editorial"]) .sticky-actions {
+  background: linear-gradient(180deg, var(--surface-clear), var(--page) 30%);
+}
+:where(:root[data-theme="editorial"]) .site-footer {
+  border-top: 1px solid var(--rule);
+}
+:where(:root[data-theme="editorial"]) .empty {
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+/* ---------- 반응형 ---------- */
+@media (max-width: 959px) {
+  :where(:root[data-theme="editorial"]) .wrap {
+    padding: 0 24px;
+  }
+  :where(:root[data-theme="editorial"]) .detail-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  :where(:root[data-theme="editorial"]) .detail-main {
+    padding-right: 0;
+  }
+  :where(:root[data-theme="editorial"]) .detail-side {
+    border-left: 0;
+  }
+  :where(:root[data-theme="editorial"]) .rank-link {
+    grid-template-columns: 40px 44px minmax(0, 1fr);
+  }
+  :where(:root[data-theme="editorial"]) .top-card.top-1 {
+    padding-right: 24px;
+  }
+  :where(:root[data-theme="editorial"]) .top-card.top-2,
+:where(:root[data-theme="editorial"]) .top-card.top-3 {
+    padding-left: 24px;
+  }
+  :where(:root[data-theme="editorial"]) .top-2 .top-link,
+:where(:root[data-theme="editorial"]) .top-3 .top-link {
+    grid-template-columns: minmax(0, 1fr) 104px;
+  }
+}
+
+@media (max-width: 760px) {
+  :where(:root[data-theme="editorial"]) .top3 {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+  }
+  :where(:root[data-theme="editorial"]) .top-card.top-1 {
+    grid-row: auto;
+    padding: 0 0 24px;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+  :where(:root[data-theme="editorial"]) .top-card.top-2,
+:where(:root[data-theme="editorial"]) .top-card.top-3 {
+    padding-left: 0;
+  }
+  :where(:root[data-theme="editorial"]) .top-card.top-2 {
+    padding-top: 24px;
+  }
+  :where(:root[data-theme="editorial"]) .split {
+    gap: 48px 0;
+  }
+  :where(:root[data-theme="editorial"]) .idea-board {
+    gap: 32px 0;
+  }
+}
+
+@media (max-width: 640px) {
+  :where(:root[data-theme="editorial"]) .wrap {
+    padding: 0 16px;
+  }
+  :where(:root[data-theme="editorial"]) .main {
+    padding-top: 24px;
+    padding-bottom: 72px;
+  }
+  :where(:root[data-theme="editorial"]) .header-inner {
+    height: 64px;
+  }
+  :where(:root[data-theme="editorial"]) .logo-text {
+    font-size: 22px;
+  }
+  :where(:root[data-theme="editorial"]) .menu-l1 {
+    gap: 0;
+  }
+  :where(:root[data-theme="editorial"]) .menu-l1 a {
+    font-size: 15px;
+  }
+  :where(:root[data-theme="editorial"]) .page-head h1 {
+    font-size: 34px;
+  }
+  :where(:root[data-theme="editorial"]) .detail-head h1 {
+    font-size: 28px;
+  }
+  :where(:root[data-theme="editorial"]) .page-head p {
+    font-size: 15px;
+  }
+  :where(:root[data-theme="editorial"]) .period-bar,
+:where(:root[data-theme="editorial"]) .filters {
+    margin-bottom: 24px;
+  }
+  :where(:root[data-theme="editorial"]) .period-tabs .chip {
+    padding: 0 4px;
+  }
+  :where(:root[data-theme="editorial"]) .top-1 .rank-num {
+    font-size: 60px;
+  }
+  :where(:root[data-theme="editorial"]) .rank-num {
+    font-size: 38px;
+  }
+  :where(:root[data-theme="editorial"]) .top-link {
+    padding: 0;
+  }
+  :where(:root[data-theme="editorial"]) .top-2 .top-link,
+:where(:root[data-theme="editorial"]) .top-3 .top-link {
+    grid-template-columns: minmax(0, 1fr) 88px;
+    gap: 14px;
+  }
+  :where(:root[data-theme="editorial"]) .rank-link {
+    grid-template-columns: 36px minmax(0, 1fr);
+    gap: 6px 12px;
+    padding: 14px 0;
+  }
+  :where(:root[data-theme="editorial"]) .rank-num-sm {
+    font-size: 26px;
+  }
+  :where(:root[data-theme="editorial"]) .panel {
+    padding: 14px 0 0;
+  }
+  :where(:root[data-theme="editorial"]) .panel-head h2,
+:where(:root[data-theme="editorial"]) .section > h2,
+:where(:root[data-theme="editorial"]) .related-head h2 {
+    font-size: 22px;
+  }
+  :where(:root[data-theme="editorial"]) .work-grid {
+    gap: 32px 20px;
+  }
+  :where(:root[data-theme="editorial"]) .idea-item {
+    grid-template-columns: 64px minmax(0, 1fr);
+    gap: 14px;
+    padding: 20px 0;
+  }
+  :where(:root[data-theme="editorial"]) .empathy-btn {
+    width: 64px;
+  }
+  :where(:root[data-theme="editorial"]) .idea-title {
+    font-size: 19px;
+  }
+  :where(:root[data-theme="editorial"]) .howmade {
+    padding: 16px 0 20px;
+  }
+  :where(:root[data-theme="editorial"]) .md {
+    font-size: 16px;
+  }
+  :where(:root[data-theme="editorial"]) .detail-body .md > p:first-child {
+    font-size: 18px;
+  }
+}
+
+:where(:root[data-theme="editorial"]) .progress-note {
+  color: var(--accent-strong);
+}
+:where(:root[data-theme="editorial"]) .progress-note.done {
+  color: var(--text);
+}
+:where(:root[data-theme="editorial"]) .progress-note.done a {
+  text-decoration-color: var(--accent);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+@media (max-width: 640px) {
+  :where(:root[data-theme="editorial"]) .idea-list {
+    margin-top: -24px;
+  }
+}
+
+/* 좁은 화면 상단 바: 제호·버튼을 줄여 한 줄에 넣는다(가로 넘침 방지) */
+@media (max-width: 640px) {
+  :where(:root[data-theme="editorial"]) .header-inner {
+    gap: 8px;
+  }
+  :where(:root[data-theme="editorial"]) .header-actions {
+    gap: 4px;
+  }
+  :where(:root[data-theme="editorial"]) .logo {
+    gap: 8px;
+  }
+  :where(:root[data-theme="editorial"]) .logo-mark {
+    width: 36px;
+    height: 36px;
+    font-size: 19px;
+  }
+  :where(:root[data-theme="editorial"]) .logo-text {
+    font-size: 20px;
+  }
+  :where(:root[data-theme="editorial"]) .header-actions .btn-primary {
+    padding: 0 10px;
+  }
+}
+@media (max-width: 420px) {
+  :where(:root[data-theme="editorial"]) .header-actions .btn-primary svg:last-child {
+    display: none;
+  }
+}
+
+/* 오른쪽 열 안쪽 스크롤 막대는 가늘게 */
+:where(:root[data-theme="editorial"]) .detail-side {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+/* 보드 칸 표시: 진행 중만 강조색, 나머지는 잉크 */
+:where(:root[data-theme="editorial"]) .board-col-in_progress .board-col-dot {
+  background: var(--accent);
+}
+:where(:root[data-theme="editorial"]) .board-col-done .board-col-dot {
+  background: var(--text);
+}

@@ -1,0 +1,1304 @@
+/* 테마: 벤토
+   :root 변수 값과, 이 테마에서만 쓰는 모양 규칙.
+   모양 규칙은 :where(:root[data-theme]) 로 감싸 원래 선택자의 우선순위를 그대로 둔다. */
+
+:root[data-theme="bento"] {
+  /* ---- 바탕(면) ---- */
+  --bg-soft: #f6f4ee;                        /* 옅은 회색 면: hover, 보조 칸 */
+  --bg-softer: #faf9f5;
+  --surface-sunken: #e9e6dc;                 /* 한 단계 눌린 면: 주 유형 태그 */
+  /* 고정 헤더: 메뉴 줄(민트)보다 한 단계 옅은 민트빛. 반투명이라 스크롤한 본문이 살짝 비친다 */
+  --header-bg: var(--page);
+  --code-bg: #f3f1ea;                        /* 본문 코드 블록 */
+  --terminal-bg: #17142b;                    /* 설치 명령 칸 */
+  --terminal-text: #e8e6ff;
+  --skeleton: #e7e4da;                       /* 불러오는 중 자리 */
+  /* 뜰 바탕: 아주 옅은 초록빛 회색 + 점 격자 + 새싹과 </> 무늬 */
+  --page: #f3f1ea;
+  --garden-dots: none;
+  --garden-marks: none;
+  --garden-glow: none;
+
+  /* ---- 선 ---- */
+  --line: #e4e1d8;
+  --line-strong: #c9c5ba;
+  --edge-inset: rgba(23, 20, 43, 0.08);      /* 썸네일 안쪽 테두리 */
+
+  /* ---- 글자 ---- */
+  --text: #17142b;
+  --sub: #474a5e;
+  /* 흐린 글자: 흰 바탕 5.25:1, 가장 어두운 옅은 바탕(#eef1f4)에서도 4.6:1 (WCAG AA 4.5:1) */
+  --muted: #5e6172;
+  --rank-text: #17142b;                      /* 트렌딩 큰 순위 숫자 */
+
+  /* ---- 반전(어두운 면) ---- */
+  --inverse-bg: #17142b;                     /* 알림 토스트 */
+  --media-chip-bg: rgba(23, 20, 43, 0.76);   /* 이미지 위 개수 표시 */
+  --scrim: rgba(23, 20, 43, 0.5);           /* 모달 뒤 */
+  --backdrop: #17142b80;                     /* <dialog> ::backdrop */
+
+  /* ---- 강조(브랜드) ---- */
+  --accent: #4a32e6;
+  --accent-strong: #3520bf;
+  --accent-soft: #ebe7ff;
+  --focus-ring: var(--accent);
+
+  /* ---- 보조 색(라임): 색 면, 지금·완성 배지. 글자는 언제나 --text(13.6:1) ---- */
+  --lime: #c6f04f;
+  --lime-soft: #eaf8c0;
+  --on-accent-sub: #dcd6ff;                  /* 주 색 면 위 보조 글자 5.2:1 */
+  --on-inverse-sub: #b9bcd0;                 /* 어두운 면 위 보조 글자 9.5:1 */
+  --gutter: 32px;
+
+  /* ---- 상태 ---- */
+  --up: #c81e2e;
+  --up-soft: #ffecee;                        /* 공감 누름 */
+  --down: #2f5fd0;
+
+  /* ---- 그림자 색 (xs~lg: 글자색 기반, hard-*: 검정 기반) ---- */
+  --shadow-xs: #17142b0a;
+  --shadow-sm: rgba(23, 20, 43, 0.07);
+  --shadow-md: rgba(23, 20, 43, 0.14);
+  --shadow-lg: rgba(23, 20, 43, 0.2);
+
+  /* ---- 크기·글꼴 ---- */
+  --radius: 18px;
+  /* 'Pretendard Variable' 은 main.tsx 에서 불러오는 동적 서브셋(빌드에 포함, font-display: swap) */
+  --star-edge: currentColor;                 /* 별 테두리는 채움과 같은 색(밝은 뜰만 따로 진하게) */
+}
+
+/*
+ * 벤토 시안: 밝은 종이색 바탕 위에 선명한 색 면, 큰 둥근 모서리, 크기가 다른 칸.
+ * main.tsx 에서 맨 마지막에 읽어 styles.css 와 styles/*.css 를 덮어쓴다.
+ *
+ * 색은 세 가지만 면으로 쓴다(나머지는 흰 칸).
+ *   주 색  --accent #4a32e6  흰 글자 7.27:1
+ *   보조   --lime   #c6f04f  먹색 글자(--text #17142b) 13.64:1
+ *   먹색   --text   #17142b  흰 글자 17.9:1, 라임 글자 13.64:1
+ * 색 면 위 보조 글자: --on-accent-sub #dcd6ff 5.23:1(주 색), --on-inverse-sub #b9bcd0 9.53:1(먹색)
+ */
+
+/* ---------- 바탕·글자 ---------- */
+
+:where(:root[data-theme="bento"]) body {
+  background-image: none;
+  letter-spacing: -0.005em;
+}
+/* 한글은 자간을 많이 좁히면 굵은 글자가 서로 겹친다. -0.02em 까지만 */
+:where(:root[data-theme="bento"]) h1,
+:where(:root[data-theme="bento"]) h2,
+:where(:root[data-theme="bento"]) h3 {
+  letter-spacing: -0.02em;
+}
+:where(:root[data-theme="bento"]) h1,
+:where(:root[data-theme="bento"]) h2 {
+  text-wrap: balance;
+}
+:where(:root[data-theme="bento"]) .wrap {
+  padding: 0 var(--gutter);
+}
+:where(:root[data-theme="bento"]) .main {
+  padding-top: 28px;
+}
+:where(:root[data-theme="bento"]) :focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 3px;
+  border-radius: 10px;
+}
+/* 어두운 면 안에서는 초점 테두리를 라임으로(먹색 위 13.6:1) */
+:where(:root[data-theme="bento"]) .top-3,
+:where(:root[data-theme="bento"]) .install-box,
+:where(:root[data-theme="bento"]) .toast,
+:where(:root[data-theme="bento"]) .md pre {
+  --focus-ring: var(--lime);
+}
+
+/* ---------- 누름 반응: 눌렀을 때 살짝 작아진다(자리 변화 없음) ---------- */
+
+:where(:root[data-theme="bento"]) .btn,
+:where(:root[data-theme="bento"]) .chip,
+:where(:root[data-theme="bento"]) .icon-btn,
+:where(:root[data-theme="bento"]) .avatar-btn,
+:where(:root[data-theme="bento"]) .empathy-btn,
+:where(:root[data-theme="bento"]) .menu-l1 a,
+:where(:root[data-theme="bento"]) .work-card,
+:where(:root[data-theme="bento"]) .top-link,
+:where(:root[data-theme="bento"]) .view-switch button {
+  transition:
+    transform 0.16s cubic-bezier(0.2, 0.8, 0.2, 1),
+    background-color 0.16s,
+    border-color 0.16s,
+    color 0.16s,
+    box-shadow 0.2s;
+  touch-action: manipulation;
+}
+:where(:root[data-theme="bento"]) .btn:active:not(:disabled),
+:where(:root[data-theme="bento"]) .chip:active:not(:disabled),
+:where(:root[data-theme="bento"]) .icon-btn:active:not(:disabled),
+:where(:root[data-theme="bento"]) .avatar-btn:active,
+:where(:root[data-theme="bento"]) .empathy-btn:active,
+:where(:root[data-theme="bento"]) .menu-l1 a:active,
+:where(:root[data-theme="bento"]) .view-switch button:active {
+  transform: scale(0.95);
+}
+:where(:root[data-theme="bento"]) .work-card:active,
+:where(:root[data-theme="bento"]) .top-link:active {
+  transform: scale(0.985);
+}
+
+/* ---------- 버튼·입력 ---------- */
+
+:where(:root[data-theme="bento"]) .btn {
+  border-radius: 14px;
+  font-weight: var(--fw-bold);
+  padding: 0 18px;
+}
+:where(:root[data-theme="bento"]) .btn-primary {
+  box-shadow: 0 6px 16px -6px color-mix(in srgb, var(--accent) 70%, transparent);
+}
+:where(:root[data-theme="bento"]) .btn-primary:disabled {
+  box-shadow: none;
+}
+:where(:root[data-theme="bento"]) .btn-outline-accent {
+  border-width: 2px;
+  color: var(--accent-strong);
+}
+:where(:root[data-theme="bento"]) .btn-ghost {
+  border-color: transparent;
+}
+:where(:root[data-theme="bento"]) .icon-btn {
+  border-radius: 14px;
+}
+:where(:root[data-theme="bento"]) .icon-btn:hover {
+  background: var(--surface-sunken);
+}
+:where(:root[data-theme="bento"]) .icon-btn.bordered {
+  border: 0;
+  background: var(--surface);
+  border-radius: 50%;
+}
+:where(:root[data-theme="bento"]) .icon-btn.bordered:hover:not(:disabled) {
+  background: var(--text);
+  color: var(--on-inverse);
+}
+:where(:root[data-theme="bento"]) .input {
+  border-radius: 14px;
+}
+:where(:root[data-theme="bento"]) .input:focus {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 35%, transparent);
+}
+
+/* ---------- 상단 바: 종이색 바탕 위에 뜬 흰 칸 ---------- */
+
+:where(:root[data-theme="bento"]) .site-header {
+  background: var(--page);
+  backdrop-filter: none;
+  border-bottom: 0;
+  padding-top: 12px;
+}
+:where(:root[data-theme="bento"]) .site-header .header-inner {
+  width: auto;
+  height: 68px;
+  margin: 0 var(--gutter);
+  padding: 0 12px 0 14px;
+  border-radius: 24px;
+  background: var(--surface);
+  box-shadow: 0 1px 0 var(--line), 0 10px 24px -18px var(--shadow-lg);
+}
+:where(:root[data-theme="bento"]) .logo-mark {
+  width: 40px;
+  height: 40px;
+  border-radius: 14px;
+  background: var(--accent);
+  transform: rotate(-6deg);
+  box-shadow: 4px 4px 0 var(--lime);
+}
+:where(:root[data-theme="bento"]) .logo-text {
+  font-size: 20px;
+  letter-spacing: -0.02em;
+}
+:where(:root[data-theme="bento"]) .logo-text small {
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-size: 10px;
+}
+:where(:root[data-theme="bento"]) .header-search .input {
+  border-radius: 999px;
+  border-color: transparent;
+  background: var(--page);
+}
+:where(:root[data-theme="bento"]) .header-search .input:focus {
+  border-color: var(--accent);
+}
+:where(:root[data-theme="bento"]) .search-key {
+  border-radius: 7px;
+  background: var(--surface);
+}
+:where(:root[data-theme="bento"]) .header-actions .btn-primary {
+  border-radius: 999px;
+}
+:where(:root[data-theme="bento"]) .avatar-btn {
+  border: 0;
+  background: var(--lime);
+  color: var(--text);
+  font-weight: var(--fw-heavy);
+}
+:where(:root[data-theme="bento"]) .avatar-btn:hover {
+  box-shadow: 0 0 0 3px var(--text);
+}
+:where(:root[data-theme="bento"]) .dropdown {
+  border: 0;
+  border-radius: 22px;
+  padding: 8px;
+  box-shadow: 0 24px 48px -12px var(--shadow-lg), 0 0 0 1px var(--line);
+}
+:where(:root[data-theme="bento"]) .dropdown a,
+:where(:root[data-theme="bento"]) .dropdown button {
+  border-radius: 14px;
+}
+:where(:root[data-theme="bento"]) .dropdown a:hover,
+:where(:root[data-theme="bento"]) .dropdown button:hover {
+  background: var(--accent-soft);
+}
+
+/* ---------- 메뉴: 알약 모양 ---------- */
+
+:where(:root[data-theme="bento"]) .menubar {
+  border-bottom: 0;
+  background: var(--page);
+  padding-top: 12px;
+}
+:where(:root[data-theme="bento"]) .menu-l1 {
+  gap: 4px;
+}
+:where(:root[data-theme="bento"]) .menu-l1 a {
+  min-height: 46px;
+  padding: 0 20px;
+  border-bottom: 0;
+  border-radius: 999px;
+  font-size: 16px;
+  font-weight: var(--fw-bold);
+}
+:where(:root[data-theme="bento"]) .menu-l1 a:hover {
+  background: var(--surface-sunken);
+}
+:where(:root[data-theme="bento"]) .menu-l1 a.active {
+  background: var(--text);
+  color: var(--on-inverse);
+}
+:where(:root[data-theme="bento"]) .menu-l2-row {
+  border-top: 0;
+  background: transparent;
+}
+:where(:root[data-theme="bento"]) .menu-l2 {
+  padding: 10px 0 0;
+}
+
+/* ---------- 칩·배지 ---------- */
+
+:where(:root[data-theme="bento"]) .chip {
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  padding: 0 16px;
+  font-weight: var(--fw-medium);
+}
+:where(:root[data-theme="bento"]) .chip:hover {
+  border-color: var(--text);
+  color: var(--text);
+}
+:where(:root[data-theme="bento"]) .chip.active {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: var(--fw-bold);
+}
+:where(:root[data-theme="bento"]) .chip-radio.active .radio-dot {
+  border-color: var(--on-accent);
+}
+:where(:root[data-theme="bento"]) .badge,
+:where(:root[data-theme="bento"]) .type-tag,
+:where(:root[data-theme="bento"]) .status,
+:where(:root[data-theme="bento"]) .kind {
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-weight: var(--fw-bold);
+}
+:where(:root[data-theme="bento"]) .badge {
+  border-color: transparent;
+}
+:where(:root[data-theme="bento"]) .type-tag {
+  background: var(--surface-sunken);
+  color: var(--text);
+  font-weight: var(--fw-medium);
+}
+:where(:root[data-theme="bento"]) .type-tag.primary {
+  background: var(--text);
+  color: var(--on-inverse);
+}
+:where(:root[data-theme="bento"]) .type-tag.primary::before {
+  color: var(--lime);
+}
+:where(:root[data-theme="bento"]) .tool-tag {
+  border-radius: 999px;
+  background: var(--surface);
+}
+:where(:root[data-theme="bento"]) .status-open {
+  background: var(--surface-sunken);
+  color: var(--text);
+}
+:where(:root[data-theme="bento"]) .status-done {
+  background: var(--lime);
+  color: var(--text);
+}
+:where(:root[data-theme="bento"]) .kind-propose {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+:where(:root[data-theme="bento"]) .card-skill {
+  border-color: transparent;
+  background: var(--accent);
+  color: var(--on-accent);
+  padding: 3px 10px;
+}
+:where(:root[data-theme="bento"]) .delta-new {
+  height: 24px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--lime);
+  color: var(--text);
+}
+:where(:root[data-theme="bento"]) .period-now {
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: var(--lime);
+  color: var(--text);
+}
+:where(:root[data-theme="bento"]) .viewbar-track {
+  height: 10px;
+  border-radius: 999px;
+}
+:where(:root[data-theme="bento"]) .viewbar-fill {
+  border-radius: 999px;
+}
+
+/* ---------- 화면 머리 ---------- */
+
+:where(:root[data-theme="bento"]) .page-head {
+  margin-bottom: 24px;
+}
+:where(:root[data-theme="bento"]) .page-head h1 {
+  font-size: clamp(30px, 3.4vw, 44px);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+:where(:root[data-theme="bento"]) .page-head p {
+  margin-top: 8px;
+  font-size: 15px;
+  max-width: 68ch;
+}
+:where(:root[data-theme="bento"]) .crumbs ol {
+  margin-bottom: 4px;
+  font-size: 13px;
+}
+
+/* ---------- 트렌딩: 기간 줄 ---------- */
+
+:where(:root[data-theme="bento"]) .period-bar {
+  padding: 0 0 20px;
+}
+:where(:root[data-theme="bento"]) .period-tabs {
+  gap: 2px;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--surface);
+}
+:where(:root[data-theme="bento"]) .period-tabs .chip {
+  border-color: transparent;
+  background: transparent;
+  padding: 0 20px;
+}
+:where(:root[data-theme="bento"]) .period-tabs .chip:hover {
+  background: var(--bg-soft);
+}
+:where(:root[data-theme="bento"]) .period-tabs .chip.active {
+  background: var(--text);
+  color: var(--on-inverse);
+}
+
+/* ---------- 트렌딩 1~3위: 큰 칸 하나 + 작은 칸 둘 ---------- */
+
+:where(:root[data-theme="bento"]) .top3 {
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 16px;
+  margin: 0 0 16px;
+}
+:where(:root[data-theme="bento"]) .top-card {
+  border: 0;
+  border-radius: 32px;
+  background: none;
+  display: flex;
+}
+:where(:root[data-theme="bento"]) .top-card.top-1 {
+  grid-column: span 7;
+  grid-row: span 2;
+  border: 0;
+  background: none;
+}
+:where(:root[data-theme="bento"]) .top-card.top-2,
+:where(:root[data-theme="bento"]) .top-card.top-3 {
+  grid-column: span 5;
+}
+:where(:root[data-theme="bento"]) .top-card:only-child {
+  grid-column: 1 / -1;
+}
+:where(:root[data-theme="bento"]) .top-card.top-2:last-child {
+  grid-row: span 2;
+}
+:where(:root[data-theme="bento"]) .top-link {
+  flex: 1;
+  min-width: 0;
+  height: auto;
+  border-radius: 32px;
+  padding: 24px;
+  gap: 14px;
+  /* 칸마다 바꾸는 값 */
+  --tile-bg: var(--surface);
+  --tile-text: var(--text);
+  --tile-sub: var(--sub);
+  --tile-bar: var(--accent);
+  --tile-track: var(--surface-sunken);
+  --tile-star: var(--star);
+  background: var(--tile-bg);
+  color: var(--tile-text);
+}
+:where(:root[data-theme="bento"]) .top-1 .top-link {
+  --tile-bg: var(--accent);
+  --tile-text: var(--on-accent);
+  --tile-sub: var(--on-accent-sub);
+  --tile-bar: var(--lime);
+  --tile-track: rgba(255, 255, 255, 0.22);
+  --tile-star: #ffd84d; /* 주 색 위 5.25:1 */
+  padding: 28px;
+}
+:where(:root[data-theme="bento"]) .top-2 .top-link {
+  --tile-bg: var(--lime);
+  --tile-text: var(--text);
+  --tile-sub: var(--text);
+  --tile-bar: var(--text);
+  --tile-track: rgba(23, 20, 43, 0.16);
+  --tile-star: var(--text);
+}
+:where(:root[data-theme="bento"]) .top-3 .top-link {
+  --tile-bg: var(--text);
+  --tile-text: var(--on-inverse);
+  --tile-sub: var(--on-inverse-sub);
+  --tile-bar: var(--lime);
+  --tile-track: rgba(255, 255, 255, 0.2);
+  --tile-star: #ffd84d; /* 먹색 위 12.9:1 */
+}
+:where(:root[data-theme="bento"]) .top-link:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 22px 40px -22px var(--shadow-lg);
+}
+:where(:root[data-theme="bento"]) .top-link:hover:active {
+  transform: scale(0.985);
+}
+:where(:root[data-theme="bento"]) .top-rank-row {
+  gap: 12px;
+  align-items: center;
+}
+:where(:root[data-theme="bento"]) .top-card .rank-num,
+:where(:root[data-theme="bento"]) .top-1 .rank-num {
+  color: inherit;
+  font-size: 64px;
+  line-height: 0.85;
+  letter-spacing: -0.06em;
+}
+:where(:root[data-theme="bento"]) .top-1 .rank-num {
+  font-size: clamp(88px, 9vw, 120px);
+  color: var(--lime); /* 주 색 위 5.53:1 */
+}
+/* 색 면 위의 변동 표시는 흰 알약 안에 넣어 흰 바탕 기준 대비를 그대로 쓴다 */
+:where(:root[data-theme="bento"]) .top-card .delta {
+  height: 30px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--surface);
+  font-size: 13px;
+}
+:where(:root[data-theme="bento"]) .top-card .delta-new {
+  color: var(--accent-strong);
+}
+:where(:root[data-theme="bento"]) .top-rank-row .sparkline {
+  margin-left: auto;
+}
+:where(:root[data-theme="bento"]) .top-card .sparkline svg {
+  width: 96px;
+  height: 32px;
+}
+:where(:root[data-theme="bento"]) .top-1 .sparkline svg {
+  width: 144px;
+  height: 48px;
+}
+:where(:root[data-theme="bento"]) .top-card .sparkline-line {
+  stroke: var(--tile-bar);
+  stroke-width: 2;
+}
+:where(:root[data-theme="bento"]) .top-card .sparkline-dot {
+  fill: var(--tile-bar);
+}
+:where(:root[data-theme="bento"]) .top-card .sparkline-area {
+  fill: var(--tile-track);
+}
+:where(:root[data-theme="bento"]) .top-text {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+:where(:root[data-theme="bento"]) .top-title {
+  flex: none;
+  font-size: 20px;
+  font-weight: var(--fw-heavy);
+  line-height: 1.3;
+}
+:where(:root[data-theme="bento"]) .top-1 .top-title {
+  font-size: clamp(24px, 2.5vw, 34px);
+  line-height: 1.22;
+  letter-spacing: -0.02em;
+  max-width: 22em;
+}
+:where(:root[data-theme="bento"]) .top-card .meta {
+  color: var(--tile-sub);
+  font-size: 14px;
+}
+:where(:root[data-theme="bento"]) .top-card .meta .muted {
+  color: var(--tile-sub);
+}
+:where(:root[data-theme="bento"]) .top-card .star-on {
+  color: var(--tile-star);
+}
+:where(:root[data-theme="bento"]) .top-card .type-tag {
+  background: var(--surface);
+  color: var(--text);
+}
+:where(:root[data-theme="bento"]) .top-card .type-tag.primary::before {
+  color: var(--accent);
+}
+:where(:root[data-theme="bento"]) .top-card .viewbar {
+  margin-top: auto;
+}
+:where(:root[data-theme="bento"]) .top-card .viewbar-track {
+  background: var(--tile-track);
+}
+:where(:root[data-theme="bento"]) .top-card .viewbar-fill {
+  background: var(--tile-bar);
+}
+:where(:root[data-theme="bento"]) .top-card .viewbar-label {
+  color: var(--tile-text);
+  font-size: 13px;
+}
+:where(:root[data-theme="bento"]) .top-media {
+  overflow: hidden;
+  border-radius: 20px;
+  background: var(--tile-track);
+}
+:where(:root[data-theme="bento"]) .top-media .wthumb-banner {
+  aspect-ratio: auto;
+  height: 100%;
+}
+:where(:root[data-theme="bento"]) .top-media img {
+  object-position: left top;
+}
+/* 1위: 그림을 아래에 넓게 */
+:where(:root[data-theme="bento"]) .top-1 .top-media {
+  flex: 1 1 170px;
+  min-height: 170px;
+  border-radius: 22px;
+}
+/* 2~3위: 글 왼쪽, 그림 오른쪽 */
+:where(:root[data-theme="bento"]) .top-2 .top-link,
+:where(:root[data-theme="bento"]) .top-3 .top-link {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(104px, 11vw, 148px);
+  grid-template-areas:
+    'rank media'
+    'text media'
+    'bar bar';
+  align-content: start;
+  gap: 12px 18px;
+}
+:where(:root[data-theme="bento"]) .top-2 .top-rank-row,
+:where(:root[data-theme="bento"]) .top-3 .top-rank-row {
+  grid-area: rank;
+}
+:where(:root[data-theme="bento"]) .top-2 .top-text,
+:where(:root[data-theme="bento"]) .top-3 .top-text {
+  grid-area: text;
+}
+:where(:root[data-theme="bento"]) .top-2 .top-media,
+:where(:root[data-theme="bento"]) .top-3 .top-media {
+  grid-area: media;
+  min-height: 120px;
+}
+:where(:root[data-theme="bento"]) .top-2 .viewbar,
+:where(:root[data-theme="bento"]) .top-3 .viewbar {
+  grid-area: bar;
+  align-self: end;
+}
+:where(:root[data-theme="bento"]) .top-2 .top-rank-row .sparkline,
+:where(:root[data-theme="bento"]) .top-3 .top-rank-row .sparkline {
+  margin-left: auto;
+}
+
+/* ---------- 트렌딩 아래 줄: 4~10위 + 급상승·신규 ---------- */
+
+:where(:root[data-theme="bento"]) .trend-lower .split {
+  margin-top: 0;
+  gap: 16px;
+}
+:where(:root[data-theme="bento"]) .trend-lower.has-side:has(> .rank-list) {
+  display: grid;
+  grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+:where(:root[data-theme="bento"]) .trend-lower.has-side:has(> .rank-list) .split {
+  grid-template-columns: minmax(0, 1fr);
+}
+:where(:root[data-theme="bento"]) .rank-list {
+  border: 0;
+  border-radius: 32px;
+  padding: 10px;
+  overflow: visible;
+}
+:where(:root[data-theme="bento"]) .rank-item + .rank-item {
+  border-top: 0;
+}
+:where(:root[data-theme="bento"]) .rank-link {
+  grid-template-columns: 44px 48px minmax(0, 1fr) clamp(170px, 16vw, 260px);
+  padding: 12px;
+  border-radius: 22px;
+}
+:where(:root[data-theme="bento"]) .rank-link:hover {
+  background: var(--bg-soft);
+}
+:where(:root[data-theme="bento"]) .rank-num-sm {
+  font-size: 28px;
+  font-weight: var(--fw-heavy);
+  letter-spacing: -0.05em;
+  color: var(--text);
+}
+:where(:root[data-theme="bento"]) .rank-title {
+  font-size: 16px;
+  line-height: 1.35;
+}
+:where(:root[data-theme="bento"]) .rank-views.with-spark {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+}
+:where(:root[data-theme="bento"]) .rank-views.with-spark .sparkline {
+  align-self: flex-end;
+}
+:where(:root[data-theme="bento"]) .wthumb-square {
+  border-radius: 14px;
+}
+
+:where(:root[data-theme="bento"]) .panel {
+  border: 0;
+  border-radius: 32px;
+  padding: 22px 24px;
+}
+:where(:root[data-theme="bento"]) .panel-head {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  margin-bottom: 10px;
+}
+:where(:root[data-theme="bento"]) .panel-head h2 {
+  font-size: 24px;
+  letter-spacing: -0.02em;
+}
+:where(:root[data-theme="bento"]) .panel-head .panel-more {
+  margin-left: 0;
+}
+/* 급상승: 옅은 보라 면(흐린 글자 5.08:1, 상승 빨강 4.73:1) / 신규: 옅은 라임 면(흐린 글자 5.45:1) */
+:where(:root[data-theme="bento"]) .split .panel:first-child {
+  background: var(--accent-soft);
+}
+:where(:root[data-theme="bento"]) .split .panel:last-child {
+  background: var(--lime-soft);
+}
+:where(:root[data-theme="bento"]) .split .mini-list li {
+  border-top-color: rgba(23, 20, 43, 0.1);
+}
+:where(:root[data-theme="bento"]) .mini-rank {
+  width: 26px;
+  font-size: 20px;
+  margin-top: 8px;
+  color: var(--text);
+}
+:where(:root[data-theme="bento"]) .mini-rank.strong {
+  color: var(--accent);
+}
+
+/* ---------- 작업물 카드 ---------- */
+
+:where(:root[data-theme="bento"]) .work-grid {
+  gap: 16px;
+}
+:where(:root[data-theme="bento"]) .work-card {
+  border: 0;
+  border-radius: 28px;
+  padding: 8px;
+  overflow: visible;
+}
+:where(:root[data-theme="bento"]) .work-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 24px 40px -24px var(--shadow-lg), 0 0 0 2px var(--text);
+}
+:where(:root[data-theme="bento"]) .work-card:hover:active {
+  transform: scale(0.985);
+}
+:where(:root[data-theme="bento"]) .work-card .thumb {
+  border-bottom: 0;
+  border-radius: 21px;
+  overflow: hidden;
+  background: var(--surface-sunken);
+}
+:where(:root[data-theme="bento"]) .work-card-body {
+  flex: 1;
+  gap: 10px;
+  padding: 14px 12px 12px;
+}
+:where(:root[data-theme="bento"]) .work-card-title {
+  font-size: 17px;
+  font-weight: var(--fw-heavy);
+  line-height: 1.35;
+  letter-spacing: -0.02em;
+}
+:where(:root[data-theme="bento"]) .work-card-body > .meta:last-child {
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px dashed var(--line-strong);
+}
+:where(:root[data-theme="bento"]) .skel-card {
+  border: 0;
+  border-radius: 28px;
+}
+
+/* 목록 화면: 첫 카드를 두 칸 × 두 줄로 키운다(넓은 화면만) */
+@media (min-width: 900px) {
+  :where(:root[data-theme="bento"]) .work-grid-bento {
+    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    grid-auto-flow: dense;
+  }
+  :where(:root[data-theme="bento"]) .work-grid-bento > .work-card:first-child:not(:only-child) {
+    grid-column: span 2;
+    grid-row: span 2;
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+  :where(:root[data-theme="bento"]) .work-grid-bento > .work-card:first-child:not(:only-child) .thumb {
+    flex: 1;
+    aspect-ratio: auto;
+    min-height: 240px;
+  }
+  :where(:root[data-theme="bento"]) .work-grid-bento > .work-card:first-child:not(:only-child) .wthumb-banner {
+    aspect-ratio: auto;
+  }
+  :where(:root[data-theme="bento"]) .work-grid-bento > .work-card:first-child:not(:only-child) .work-card-body {
+    flex: none;
+    padding: 18px 16px 14px;
+  }
+  :where(:root[data-theme="bento"]) .work-grid-bento > .work-card:first-child:not(:only-child) .work-card-title {
+    font-size: 26px;
+    line-height: 1.25;
+    -webkit-line-clamp: 2;
+  }
+  :where(:root[data-theme="bento"]) .work-grid-bento > .work-card:first-child:not(:only-child) .meta,
+:where(:root[data-theme="bento"]) .work-grid-bento > .work-card:first-child:not(:only-child) .meta .muted {
+    color: var(--on-accent-sub);
+    font-size: 14px;
+  }
+  :where(:root[data-theme="bento"]) .work-grid-bento > .work-card:first-child:not(:only-child) .meta b {
+    color: var(--on-accent);
+  }
+  :where(:root[data-theme="bento"]) .work-grid-bento > .work-card:first-child:not(:only-child) .star-on {
+    color: #ffd84d;
+  }
+  :where(:root[data-theme="bento"]) .work-grid-bento > .work-card:first-child:not(:only-child) .type-tag {
+    background: var(--surface);
+    color: var(--text);
+  }
+  :where(:root[data-theme="bento"]) .work-grid-bento > .work-card:first-child:not(:only-child) .type-tag.primary::before {
+    color: var(--accent);
+  }
+  :where(:root[data-theme="bento"]) .work-grid-bento > .work-card:first-child:not(:only-child) .card-skill {
+    background: var(--lime);
+    color: var(--text);
+  }
+  :where(:root[data-theme="bento"]) .work-grid-bento > .work-card:first-child:not(:only-child) .work-card-body > .meta:last-child {
+    border-top-color: rgba(255, 255, 255, 0.35);
+  }
+}
+
+/* 캡처 없는 작업물의 얼굴: 그러데이션 대신 단색 면 + 큰 원 조각 */
+:where(:root[data-theme="bento"]) .wthumb-face {
+  background:
+    radial-gradient(circle at 100% 0, var(--face-to) 0 38%, transparent 38.5%),
+    var(--face-from);
+}
+:where(:root[data-theme="bento"]) .wthumb-banner.wthumb-face {
+  background:
+    radial-gradient(circle at 100% 0, var(--face-to) 0 34%, transparent 34.4%),
+    radial-gradient(circle at 0 100%, rgba(255, 255, 255, 0.12) 0 26%, transparent 26.4%),
+    var(--face-from);
+}
+:where(:root[data-theme="bento"]) .wthumb-banner .wthumb-icon {
+  border-radius: 24px;
+  background: rgba(255, 255, 255, 0.14);
+  box-shadow: none;
+}
+:where(:root[data-theme="bento"]) .wthumb-mark {
+  display: none;
+}
+
+/* ---------- 목록 필터 줄 ---------- */
+
+:where(:root[data-theme="bento"]) .filters {
+  margin: 0 0 20px;
+}
+:where(:root[data-theme="bento"]) .view-switch {
+  border: 0;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--surface);
+}
+:where(:root[data-theme="bento"]) .view-switch button {
+  min-height: var(--tap);
+  border-radius: 999px;
+  font-weight: var(--fw-bold);
+}
+:where(:root[data-theme="bento"]) .view-switch button[aria-pressed='true'] {
+  background: var(--text);
+  color: var(--on-inverse);
+  box-shadow: none;
+}
+
+/* ---------- 아이디어 ---------- */
+
+:where(:root[data-theme="bento"]) .idea-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+:where(:root[data-theme="bento"]) .idea-item {
+  grid-template-columns: 76px minmax(0, 1fr);
+  gap: 12px 18px;
+  padding: 20px;
+  border: 0;
+  border-radius: 28px;
+}
+:where(:root[data-theme="bento"]) .idea-actions {
+  grid-column: 2;
+}
+:where(:root[data-theme="bento"]) .idea-actions:empty {
+  display: none;
+}
+:where(:root[data-theme="bento"]) .empathy-btn {
+  width: 76px;
+  min-height: 92px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--page);
+  color: var(--sub);
+}
+:where(:root[data-theme="bento"]) .empathy-btn:hover {
+  background: var(--up-soft);
+  color: var(--up);
+}
+:where(:root[data-theme="bento"]) .empathy-btn span {
+  font-size: 22px;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+:where(:root[data-theme="bento"]) .empathy-btn small {
+  font-size: 12px;
+  font-weight: var(--fw-medium);
+}
+/* 공감 누름: 빨강 면에 흰 글자 5.7:1 */
+:where(:root[data-theme="bento"]) .empathy-btn.on,
+:where(:root[data-theme="bento"]) .empathy-btn.on:hover {
+  background: var(--up);
+  color: var(--on-accent);
+}
+:where(:root[data-theme="bento"]) .empathy-btn.on span {
+  color: var(--on-accent);
+}
+:where(:root[data-theme="bento"]) .idea-title {
+  font-size: 19px;
+  font-weight: var(--fw-heavy);
+  line-height: 1.35;
+  letter-spacing: -0.02em;
+}
+:where(:root[data-theme="bento"]) .idea-excerpt {
+  font-size: 15px;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+:where(:root[data-theme="bento"]) .progress-note {
+  align-self: flex-start;
+  padding: 6px 12px;
+  border-radius: 14px;
+  background: var(--progress-bg);
+}
+:where(:root[data-theme="bento"]) .progress-note.done {
+  background: var(--lime-soft);
+  color: var(--text);
+}
+:where(:root[data-theme="bento"]) .progress-note.done a {
+  color: var(--accent-strong);
+  font-weight: var(--fw-bold);
+}
+@media (min-width: 900px) {
+  :where(:root[data-theme="bento"]) .idea-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  /* 맨 앞 글은 두 칸을 차지하는 큰 칸 */
+  :where(:root[data-theme="bento"]) .idea-list > .idea-item:first-child:not(:only-child) {
+    grid-column: 1 / -1;
+    grid-template-columns: 112px minmax(0, 1fr);
+    padding: 28px;
+    background: var(--accent-soft);
+  }
+  :where(:root[data-theme="bento"]) .idea-list > .idea-item:first-child:not(:only-child) .empathy-btn {
+    width: 112px;
+    min-height: 124px;
+    border-radius: 28px;
+    background: var(--surface);
+  }
+  :where(:root[data-theme="bento"]) .idea-list > .idea-item:first-child:not(:only-child) .empathy-btn.on {
+    background: var(--up);
+  }
+  :where(:root[data-theme="bento"]) .idea-list > .idea-item:first-child:not(:only-child) .empathy-btn span {
+    font-size: 34px;
+  }
+  :where(:root[data-theme="bento"]) .idea-list > .idea-item:first-child:not(:only-child) .idea-title {
+    font-size: 28px;
+    letter-spacing: -0.02em;
+  }
+  :where(:root[data-theme="bento"]) .idea-list > .idea-item:first-child:not(:only-child) .type-tag,
+:where(:root[data-theme="bento"]) .idea-list > .idea-item:first-child:not(:only-child) .status-open {
+    background: var(--surface);
+  }
+}
+:where(:root[data-theme="bento"]) .board-col,
+:where(:root[data-theme="bento"]) .board-card {
+  border-radius: 24px;
+}
+
+/* ---------- 작업물 상세 ---------- */
+
+:where(:root[data-theme="bento"]) .detail-head {
+  gap: 14px;
+  padding: 28px;
+  margin-bottom: 16px;
+  border-bottom: 0;
+  border-radius: 32px;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+:where(:root[data-theme="bento"]) .detail-head h1 {
+  font-size: clamp(26px, 3vw, 40px);
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  max-width: 26em;
+}
+:where(:root[data-theme="bento"]) .detail-head .meta,
+:where(:root[data-theme="bento"]) .detail-head .meta a,
+:where(:root[data-theme="bento"]) .detail-head .meta .muted {
+  color: var(--on-accent-sub);
+}
+:where(:root[data-theme="bento"]) .detail-head .meta a strong,
+:where(:root[data-theme="bento"]) .detail-head .meta strong {
+  color: var(--on-accent);
+}
+:where(:root[data-theme="bento"]) .detail-head .star-on {
+  color: #ffd84d;
+}
+:where(:root[data-theme="bento"]) .detail-head .type-tag {
+  background: var(--surface);
+  color: var(--text);
+}
+:where(:root[data-theme="bento"]) .detail-head .type-tag.primary {
+  background: var(--lime);
+  color: var(--text);
+}
+:where(:root[data-theme="bento"]) .detail-head .type-tag.primary::before {
+  color: var(--accent-strong); /* 라임 위 7.57:1 */
+}
+:where(:root[data-theme="bento"]) .detail-grid {
+  gap: 16px;
+}
+:where(:root[data-theme="bento"]) .detail-main {
+  padding: 24px;
+  border-radius: 32px;
+  background: var(--surface);
+}
+:where(:root[data-theme="bento"]) .detail-main > .section:first-child {
+  margin-top: 0;
+}
+:where(:root[data-theme="bento"]) .detail-side {
+  top: 96px;
+  gap: 16px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+:where(:root[data-theme="bento"]) .side-card {
+  border: 0;
+  border-radius: 28px;
+  padding: 22px;
+}
+:where(:root[data-theme="bento"]) .side-title {
+  font-size: 18px;
+  letter-spacing: -0.02em;
+}
+:where(:root[data-theme="bento"]) .rating-box {
+  background: var(--lime-soft);
+}
+:where(:root[data-theme="bento"]) .rating-big strong {
+  font-size: 44px;
+  letter-spacing: -0.05em;
+  line-height: 1;
+}
+:where(:root[data-theme="bento"]) .gallery-main {
+  border: 0;
+  border-radius: 22px;
+  background: var(--page);
+}
+:where(:root[data-theme="bento"]) .gallery-thumbs button {
+  border-radius: 12px;
+  border-width: 3px;
+}
+:where(:root[data-theme="bento"]) .section > h2 {
+  font-size: 24px;
+  letter-spacing: -0.02em;
+}
+:where(:root[data-theme="bento"]) .howmade {
+  border: 0;
+  border-radius: 24px;
+  background: var(--accent-soft);
+}
+:where(:root[data-theme="bento"]) .prompt {
+  border: 0;
+  border-radius: 16px;
+}
+:where(:root[data-theme="bento"]) .md pre {
+  border-radius: 16px;
+}
+:where(:root[data-theme="bento"]) .detail-main .work-card {
+  background: var(--page);
+}
+:where(:root[data-theme="bento"]) .comment-form .input {
+  background: var(--bg-softer);
+}
+
+/* ---------- 그 밖의 칸: 깨지지 않게 모서리만 맞춘다 ---------- */
+
+:where(:root[data-theme="bento"]) .welcome {
+  border: 0;
+  border-left: 0;
+  border-radius: 24px;
+  padding: 12px 10px 12px 22px;
+  margin-bottom: 24px;
+  align-items: center;
+  background: var(--surface);
+  box-shadow: inset 6px 0 0 var(--lime);
+}
+:where(:root[data-theme="bento"]) .empty {
+  border-radius: 32px;
+  background: var(--surface);
+}
+:where(:root[data-theme="bento"]) .site-footer {
+  border-top: 0;
+}
+:where(:root[data-theme="bento"]) .toast {
+  border-radius: 16px;
+}
+
+/* ---------- 좁은 화면 ---------- */
+
+@media (max-width: 1100px) {
+  :where(:root[data-theme="bento"]) .trend-lower.has-side:has(> .rank-list) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  :where(:root[data-theme="bento"]) .trend-lower.has-side:has(> .rank-list) .split {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 959px) {
+  :root[data-theme="bento"] {
+    --gutter: 24px;
+  }
+  :where(:root[data-theme="bento"]) .top-card.top-1,
+:where(:root[data-theme="bento"]) .top-card.top-2,
+:where(:root[data-theme="bento"]) .top-card.top-3 {
+    grid-column: 1 / -1;
+    grid-row: auto;
+  }
+  :where(:root[data-theme="bento"]) .rank-link {
+    grid-template-columns: 36px 48px minmax(0, 1fr);
+  }
+  :where(:root[data-theme="bento"]) .rank-views.with-spark {
+    flex-direction: row;
+    align-items: center;
+  }
+}
+@media (max-width: 760px) {
+  :where(:root[data-theme="bento"]) .top3 {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+  :where(:root[data-theme="bento"]) .trend-lower.has-side:has(> .rank-list) .split,
+:where(:root[data-theme="bento"]) .trend-lower .split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 640px) {
+  :root[data-theme="bento"] {
+    --gutter: 12px;
+  }
+  :where(:root[data-theme="bento"]) .site-header {
+    padding-top: 8px;
+  }
+  :where(:root[data-theme="bento"]) .site-header .header-inner {
+    height: 60px;
+    padding: 0 8px 0 10px;
+    border-radius: 20px;
+  }
+  :where(:root[data-theme="bento"]) .logo-mark {
+    width: 36px;
+    height: 36px;
+    box-shadow: 3px 3px 0 var(--lime);
+  }
+  :where(:root[data-theme="bento"]) .menu-l1 a {
+    padding: 0 6px;
+    font-size: 15px;
+  }
+  :where(:root[data-theme="bento"]) .top-link,
+:where(:root[data-theme="bento"]) .top-1 .top-link {
+    padding: 20px;
+    border-radius: 26px;
+  }
+  :where(:root[data-theme="bento"]) .top-card,
+:where(:root[data-theme="bento"]) .rank-list,
+:where(:root[data-theme="bento"]) .panel,
+:where(:root[data-theme="bento"]) .detail-head,
+:where(:root[data-theme="bento"]) .detail-main {
+    border-radius: 26px;
+  }
+  :where(:root[data-theme="bento"]) .top-1 .rank-num {
+    font-size: 84px;
+  }
+  :where(:root[data-theme="bento"]) .top-card .rank-num {
+    font-size: 52px;
+  }
+  :where(:root[data-theme="bento"]) .top-1 .rank-num {
+    font-size: 84px;
+  }
+  :where(:root[data-theme="bento"]) .top-2 .top-link,
+:where(:root[data-theme="bento"]) .top-3 .top-link {
+    grid-template-columns: minmax(0, 1fr) 84px;
+  }
+  :where(:root[data-theme="bento"]) .top-2 .top-media,
+:where(:root[data-theme="bento"]) .top-3 .top-media {
+    min-height: 84px;
+    align-self: start;
+    aspect-ratio: 1;
+  }
+  :where(:root[data-theme="bento"]) .rank-list {
+    padding: 6px;
+  }
+  :where(:root[data-theme="bento"]) .rank-link {
+    grid-template-columns: 40px minmax(0, 1fr);
+    gap: 4px 10px;
+    padding: 12px 8px;
+  }
+  :where(:root[data-theme="bento"]) .rank-num-sm {
+    font-size: 24px;
+  }
+  :where(:root[data-theme="bento"]) .panel {
+    padding: 18px;
+  }
+  :where(:root[data-theme="bento"]) .detail-head {
+    padding: 20px;
+  }
+  :where(:root[data-theme="bento"]) .detail-main {
+    padding: 16px;
+  }
+  :where(:root[data-theme="bento"]) .idea-item {
+    grid-template-columns: 64px minmax(0, 1fr);
+    gap: 10px 12px;
+    padding: 16px;
+    border-radius: 24px;
+  }
+  :where(:root[data-theme="bento"]) .idea-actions {
+    grid-column: 1 / -1;
+  }
+  :where(:root[data-theme="bento"]) .empathy-btn {
+    width: 64px;
+    min-height: 80px;
+  }
+  :where(:root[data-theme="bento"]) .period-tabs .chip {
+    padding: 0 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :where(:root[data-theme="bento"]) .work-card:hover,
+:where(:root[data-theme="bento"]) .top-link:hover,
+:where(:root[data-theme="bento"]) .btn:active,
+:where(:root[data-theme="bento"]) .chip:active,
+:where(:root[data-theme="bento"]) .icon-btn:active,
+:where(:root[data-theme="bento"]) .avatar-btn:active,
+:where(:root[data-theme="bento"]) .empathy-btn:active,
+:where(:root[data-theme="bento"]) .menu-l1 a:active,
+:where(:root[data-theme="bento"]) .work-card:active,
+:where(:root[data-theme="bento"]) .top-link:active,
+:where(:root[data-theme="bento"]) .view-switch button:active {
+    transform: none !important;
+  }
+}
+
+/* 아주 좁은 화면: 상단 바 한 줄에 다 들어가게 간격만 줄인다 */
+@media (max-width: 420px) {
+  :root[data-theme="bento"] {
+    --gutter: 8px;
+  }
+  :where(:root[data-theme="bento"]) .site-header .header-inner {
+    gap: 6px;
+    padding: 0 8px;
+  }
+  :where(:root[data-theme="bento"]) .logo {
+    gap: 8px;
+  }
+  :where(:root[data-theme="bento"]) .logo-text {
+    font-size: 18px;
+  }
+  :where(:root[data-theme="bento"]) .header-actions {
+    gap: 2px;
+  }
+  :where(:root[data-theme="bento"]) .header-actions .btn-primary {
+    padding: 0 12px;
+  }
+  :where(:root[data-theme="bento"]) .header-actions .btn-primary svg:last-child {
+    display: none;
+  }
+}

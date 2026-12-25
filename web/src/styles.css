@@ -1,8 +1,9 @@
 /* 코드뜰 시안 스타일
-   원칙: 흰 바탕 / 이모지 없음 / 누르는 요소 44px 이상 / 모바일 가로 스크롤 없음 */
+   원칙: 이모지 없음 / 누르는 요소 44px 이상 / 모바일 가로 스크롤 없음
+   이 파일의 :root 값은 "밝은 뜰" 테마다. 다른 테마는 styles/theme-*.css 가 덮는다(lib/theme.ts, 기본은 다크 콘솔). */
 
 :root {
-  /* 색은 모두 역할 이름으로 쓴다. 다크 모드는 이 블록의 값만 바꿔 덮으면 되게 한다(아직 없음). */
+  /* 색은 모두 역할 이름으로 쓴다. 테마는 :root[data-theme] 블록에서 이 값만 바꿔 덮는다. */
 
   /* ---- 바탕(면) ---- */
   --surface: #ffffff;                        /* 카드, 입력 칸, 버튼, 대화상자 */
@@ -56,6 +57,8 @@
   --up-soft: #fff1f1;                        /* 공감 누름 */
   --down: #3567cf;
   --star: #f5a524;
+  --star-edge: #a86200;                      /* 별 테두리: 흰 바탕 4.76:1. 금색 채움만으로는 2.04:1 이라 모양은 테두리로 읽힌다 */
+  --star-empty: #7f8995;                     /* 별점 입력의 빈 별: 흰 바탕 3.55:1 */
   --danger: #c92f35;
   --danger-strong: #a9262b;                  /* 위험 버튼 hover */
   --danger-soft: #fff4f4;                    /* 오류 요약, 위험 버튼 hover 바탕 */
@@ -104,6 +107,16 @@
 
   /* ---- 크기·글꼴 ---- */
   --radius: 12px;
+  /* 모서리 둥글기 단계. 테마가 이 값을 바꿔 전체 모서리를 조절한다 */
+  --r-xs: 5px;
+  --r-sm: 6px;
+  --r-md: 8px;
+  --r-lg: 10px;
+  --r-xl: 12px;
+  --r-2xl: 14px;
+  --r-3xl: 16px;
+  --r-4xl: 20px;
+  --r-pill: 22px;
   --tap: 44px;
   /* 'Pretendard Variable' 은 main.tsx 에서 불러오는 동적 서브셋(빌드에 포함, font-display: swap) */
   --font: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', '맑은 고딕', 'Noto Sans KR', sans-serif;
@@ -168,7 +181,7 @@ textarea {
 :focus-visible {
   outline: 3px solid var(--focus-ring);
   outline-offset: 2px;
-  border-radius: 6px;
+  border-radius: var(--r-sm);
 }
 
 .sr-only {
@@ -191,7 +204,7 @@ textarea {
   background: var(--text);
   color: var(--on-inverse);
   padding: 10px 14px;
-  border-radius: 8px;
+  border-radius: var(--r-md);
 }
 .skip-link:focus {
   top: 12px;
@@ -226,7 +239,7 @@ textarea {
   min-width: var(--tap);
   padding: 0 16px;
   border: 1px solid var(--line-strong);
-  border-radius: 10px;
+  border-radius: var(--r-lg);
   background: var(--surface);
   font-size: 15px;
   font-weight: var(--fw-medium);
@@ -275,7 +288,7 @@ textarea {
   width: var(--tap);
   height: var(--tap);
   border: 0;
-  border-radius: 10px;
+  border-radius: var(--r-lg);
   background: transparent;
   color: var(--sub);
   cursor: pointer;
@@ -313,7 +326,7 @@ textarea {
   justify-content: center;
   width: 36px;
   height: 36px;
-  border-radius: 10px;
+  border-radius: var(--r-lg);
   background: var(--accent);
   color: var(--on-accent);
   font-weight: var(--fw-heavy);
@@ -373,7 +386,7 @@ textarea {
   min-height: 52px;
   padding: 8px 12px;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--r-md);
   background: none;
   text-align: left;
   cursor: pointer;
@@ -406,6 +419,37 @@ textarea {
   margin-top: 4px;
   padding-top: 10px;
   font-weight: var(--fw-bold);
+}
+/* 테마 고르기: 두 칸씩, 고른 테마는 강조 테두리 + 굵은 글자 */
+.dropdown .theme-pick {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  padding: 6px 6px 8px;
+}
+.dropdown .theme-pick button {
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  min-height: var(--tap);
+  padding: 0 10px;
+  border: 1px solid var(--line-strong);
+  font-size: 14px;
+  color: var(--text);
+}
+.dropdown .theme-pick button[aria-checked='true'] {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+  font-weight: var(--fw-bold);
+}
+.theme-swatch {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--sw-a) 50%, var(--sw-b) 50%);
+  box-shadow: inset 0 0 0 1px var(--edge-inset);
 }
 
 /* ---------- 메뉴 ---------- */
@@ -469,7 +513,7 @@ textarea {
   min-height: var(--tap);
   padding: 0 14px;
   border: 1px solid var(--line-strong);
-  border-radius: 22px;
+  border-radius: var(--r-pill);
   background: var(--surface);
   font-size: 14px;
   font-weight: var(--fw-medium);
@@ -510,7 +554,7 @@ textarea {
   align-items: center;
   height: 24px;
   padding: 0 8px;
-  border-radius: 6px;
+  border-radius: var(--r-sm);
   border: 1px solid;
   font-size: 12px;
   font-weight: var(--fw-bold);
@@ -536,7 +580,7 @@ textarea {
   align-items: center;
   height: 24px;
   padding: 0 8px;
-  border-radius: 6px;
+  border-radius: var(--r-sm);
   background: var(--bg-soft);
   color: var(--sub);
   font-size: 12px;
@@ -559,7 +603,7 @@ textarea {
   align-items: center;
   height: 28px;
   padding: 0 10px;
-  border-radius: 14px;
+  border-radius: var(--r-2xl);
   border: 1px solid var(--line);
   font-size: 13px;
   font-weight: var(--fw-medium);
@@ -575,7 +619,7 @@ textarea {
   align-items: center;
   height: 24px;
   padding: 0 8px;
-  border-radius: 6px;
+  border-radius: var(--r-sm);
   font-size: 12px;
   font-weight: var(--fw-bold);
 }
@@ -584,7 +628,7 @@ textarea {
   align-items: center;
   height: 24px;
   padding: 0 8px;
-  border-radius: 6px;
+  border-radius: var(--r-sm);
   font-size: 12px;
   font-weight: var(--fw-bold);
 }
@@ -630,7 +674,7 @@ textarea {
   height: 22px;
   padding: 0 6px;
   border: 1px solid var(--accent);
-  border-radius: 6px;
+  border-radius: var(--r-sm);
   color: var(--accent);
   font-size: 11px;
 }
@@ -660,6 +704,10 @@ textarea {
 .star-on {
   color: var(--star);
   display: inline-flex;
+}
+.star-on svg,
+.star-input button.on svg {
+  stroke: var(--star-edge);
 }
 
 .viewbar {
@@ -755,7 +803,7 @@ textarea {
   min-height: var(--tap);
   padding: 10px 12px;
   border: 1px solid var(--line-strong);
-  border-radius: 10px;
+  border-radius: var(--r-lg);
   background: var(--surface);
   font-size: 15px;
 }
@@ -812,7 +860,7 @@ textarea.input {
   align-items: center;
   height: 24px;
   padding: 0 8px;
-  border-radius: 6px;
+  border-radius: var(--r-sm);
   background: var(--accent-soft);
   color: var(--accent-strong);
   font-size: 12px;
@@ -849,7 +897,7 @@ textarea.input {
 }
 .top-card {
   border: 1px solid var(--line);
-  border-radius: 16px;
+  border-radius: var(--r-3xl);
   background: var(--surface);
   min-width: 0;
 }
@@ -897,7 +945,7 @@ textarea.input {
   padding: 0;
   margin: 0;
   border: 1px solid var(--line);
-  border-radius: 16px;
+  border-radius: var(--r-3xl);
   background: var(--surface);
   overflow: hidden;
 }
@@ -943,7 +991,7 @@ textarea.input {
 }
 .panel {
   border: 1px solid var(--line);
-  border-radius: 16px;
+  border-radius: var(--r-3xl);
   padding: 18px 20px;
   min-width: 0;
   background: var(--surface);
@@ -1041,7 +1089,7 @@ textarea.input {
   display: flex;
   flex-direction: column;
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: var(--r-2xl);
   overflow: hidden;
   background: var(--surface);
   transition: border-color 0.15s, box-shadow 0.15s;
@@ -1111,7 +1159,7 @@ textarea.input {
 }
 .side-card {
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: var(--r-2xl);
   padding: 18px;
   display: flex;
   flex-direction: column;
@@ -1154,7 +1202,7 @@ textarea.input {
   position: relative;
   aspect-ratio: 16 / 10;
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: var(--r-2xl);
   overflow: hidden;
   background: var(--bg-soft);
 }
@@ -1193,7 +1241,7 @@ textarea.input {
   right: 12px;
   bottom: 12px;
   padding: 2px 10px;
-  border-radius: 12px;
+  border-radius: var(--r-xl);
   background: var(--media-chip-bg);
   color: var(--on-inverse);
   font-size: 12px;
@@ -1212,7 +1260,7 @@ textarea.input {
   height: 56px;
   padding: 0;
   border: 2px solid var(--line);
-  border-radius: 8px;
+  border-radius: var(--r-md);
   overflow: hidden;
   background: var(--surface);
   cursor: pointer;
@@ -1240,7 +1288,7 @@ textarea.input {
 
 .howmade {
   border: 1px solid var(--line);
-  border-radius: 16px;
+  border-radius: var(--r-3xl);
   padding: 22px;
   background: var(--bg-softer);
 }
@@ -1270,7 +1318,7 @@ textarea.input {
 }
 .prompt {
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--r-lg);
   background: var(--surface);
   margin-bottom: 10px;
 }
@@ -1323,9 +1371,9 @@ textarea.input {
   justify-content: center;
   border: 0;
   background: none;
-  color: var(--line-strong);
+  color: var(--star-empty);
   cursor: pointer;
-  border-radius: 8px;
+  border-radius: var(--r-md);
 }
 .star-input button.on {
   color: var(--star);
@@ -1423,12 +1471,12 @@ textarea.input {
   font-size: 0.9em;
   background: var(--bg-soft);
   padding: 2px 6px;
-  border-radius: 5px;
+  border-radius: var(--r-xs);
 }
 .md pre {
   background: var(--code-bg);
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--r-lg);
   padding: 14px 16px;
   white-space: pre-wrap;
   word-break: break-word;
@@ -1439,7 +1487,7 @@ textarea.input {
 }
 .md img {
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--r-lg);
 }
 .md blockquote {
   margin-left: 0;
@@ -1479,7 +1527,7 @@ textarea.input {
   align-items: start;
   padding: 18px;
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: var(--r-2xl);
   background: var(--surface);
 }
 .empathy-btn {
@@ -1491,7 +1539,7 @@ textarea.input {
   width: 72px;
   min-height: 76px;
   border: 1px solid var(--line-strong);
-  border-radius: 12px;
+  border-radius: var(--r-xl);
   background: var(--surface);
   cursor: pointer;
   color: var(--sub);
@@ -1601,7 +1649,7 @@ textarea.input {
   min-width: 20px;
   height: 20px;
   padding: 0 6px;
-  border-radius: 10px;
+  border-radius: var(--r-lg);
   background: var(--accent);
   color: var(--on-accent);
   display: inline-flex;
@@ -1614,7 +1662,7 @@ textarea.input {
 .from-idea {
   padding: 12px 16px;
   margin-bottom: 20px;
-  border-radius: 12px;
+  border-radius: var(--r-xl);
   background: var(--accent-soft);
   color: var(--accent-strong);
   font-size: 14px;
@@ -1643,7 +1691,7 @@ textarea.input {
 }
 .form-group {
   border: 1px solid var(--line);
-  border-radius: 16px;
+  border-radius: var(--r-3xl);
   padding: 20px 20px 0;
   margin-bottom: 24px;
 }
@@ -1662,7 +1710,7 @@ textarea.input {
   gap: 8px;
   margin-top: 12px;
   padding: 10px 12px;
-  border-radius: 12px;
+  border-radius: var(--r-xl);
   background: var(--bg-soft);
 }
 .primary-pick .hint {
@@ -1685,7 +1733,7 @@ textarea.input {
   min-height: 88px;
   padding: 14px;
   border: 1px solid var(--line-strong);
-  border-radius: 12px;
+  border-radius: var(--r-xl);
   background: var(--surface);
   text-align: left;
   cursor: pointer;
@@ -1712,7 +1760,7 @@ textarea.input {
   padding: 0 4px 0 12px;
   min-height: var(--tap);
   border: 1px solid var(--line-strong);
-  border-radius: 10px;
+  border-radius: var(--r-lg);
   max-width: 100%;
 }
 .file-name {
@@ -1732,7 +1780,7 @@ textarea.input {
   gap: 10px;
   padding: 22px 16px;
   border: 2px dashed var(--line-strong);
-  border-radius: 14px;
+  border-radius: var(--r-2xl);
   color: var(--sub);
   text-align: center;
   font-size: 14px;
@@ -1754,7 +1802,7 @@ textarea.input {
 .cap-thumbs li {
   position: relative;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--r-lg);
   overflow: hidden;
 }
 .cap-thumbs img {
@@ -1769,7 +1817,7 @@ textarea.input {
   bottom: 6px;
   font-size: 12px;
   font-weight: var(--fw-bold);
-  border-radius: 8px;
+  border-radius: var(--r-md);
   padding: 0 10px;
 }
 .cap-first {
@@ -1795,7 +1843,7 @@ textarea.input {
 
 .md-editor {
   border: 1px solid var(--line-strong);
-  border-radius: 12px;
+  border-radius: var(--r-xl);
   overflow: hidden;
   background: var(--surface);
 }
@@ -1820,7 +1868,7 @@ textarea.input {
   min-width: var(--tap);
   padding: 0 10px;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--r-md);
   background: none;
   font-size: 14px;
   font-weight: var(--fw-medium);
@@ -1882,7 +1930,7 @@ textarea.input {
   padding: 14px 16px;
   margin-bottom: 16px;
   border: 1px solid var(--warn-line);
-  border-radius: 12px;
+  border-radius: var(--r-xl);
   background: var(--warn-bg);
   color: var(--warn-text);
 }
@@ -1922,7 +1970,7 @@ textarea.input {
   gap: 12px;
   padding: 14px 16px;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--r-xl);
 }
 .draft-info {
   display: flex;
@@ -1954,7 +2002,7 @@ textarea.input {
   max-height: 85vh;
   overflow: auto;
   padding: 24px;
-  border-radius: 16px;
+  border-radius: var(--r-3xl);
   background: var(--surface);
   box-shadow: 0 20px 60px var(--shadow-hard-lg);
 }
@@ -1979,7 +2027,7 @@ textarea.input {
   padding: 0;
   margin: 16px 0 20px;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--r-xl);
 }
 .finding-list li {
   display: flex;
@@ -1997,7 +2045,7 @@ textarea.input {
   font-family: var(--mono);
   background: var(--bg-soft);
   padding: 2px 6px;
-  border-radius: 5px;
+  border-radius: var(--r-xs);
   font-size: 13px;
 }
 
@@ -2015,7 +2063,7 @@ textarea.input {
 .toast {
   max-width: 100%;
   padding: 12px 18px;
-  border-radius: 12px;
+  border-radius: var(--r-xl);
   background: var(--inverse-bg);
   color: var(--on-inverse);
   font-size: 14px;
@@ -2241,7 +2289,7 @@ textarea.input {
 .login-card, .account-dialog {
   width: min(100%, 440px);
   border: 1px solid var(--line);
-  border-radius: 20px;
+  border-radius: var(--r-4xl);
   background: var(--surface);
   padding: clamp(22px, 5vw, 36px);
   box-shadow: 0 12px 36px var(--shadow-xs);
@@ -2278,7 +2326,7 @@ textarea.input {
 .users-heading small { color: var(--accent-strong); font-weight: var(--fw-bold); }
 .user-filters { margin: 28px 0 16px; grid-template-columns: minmax(0, 1fr) auto; }
 .user-filters input { min-width: 0; }
-.user-list { margin: 10px 0; padding: 0 16px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); }
+.user-list { margin: 10px 0; padding: 0 16px; border: 1px solid var(--line); border-radius: var(--r-3xl); background: var(--surface); }
 .user-list li:last-child { border-bottom: 0; }
 .user-list li {
   display: grid;
@@ -2291,7 +2339,7 @@ textarea.input {
 }
 .account-active, .account-disabled {
   justify-self: start;
-  border-radius: 20px;
+  border-radius: var(--r-4xl);
   padding: 3px 10px;
   font-size: 13px;
   font-weight: var(--fw-medium);
@@ -2337,7 +2385,7 @@ textarea.input {
 .category-group-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
 .category-group-head h2 { font-size: 18px; }
 .category-group-head h2 .muted { font-size: 14px; font-weight: var(--fw-medium); }
-.category-list { list-style: none; margin: 0; padding: 0 16px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); }
+.category-list { list-style: none; margin: 0; padding: 0 16px; border: 1px solid var(--line); border-radius: var(--r-3xl); background: var(--surface); }
 .category-list li {
   display: grid;
   grid-template-columns: 28px minmax(0, 1fr) auto auto;
@@ -2391,7 +2439,7 @@ textarea.input {
   min-width: 20px;
   padding: 0 5px;
   border: 1px solid var(--line-strong);
-  border-radius: 5px;
+  border-radius: var(--r-xs);
   font: 12px/18px var(--mono);
   color: var(--muted);
   text-align: center;
@@ -2445,7 +2493,7 @@ textarea.input {
   margin-top: 10px;
   padding: 14px 16px;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--r-xl);
   background: var(--surface);
 }
 .skill-card-head {
@@ -2483,7 +2531,7 @@ textarea.input {
   margin-top: 12px;
   padding: 12px 14px;
   border: 1px solid var(--caution-line);
-  border-radius: 10px;
+  border-radius: var(--r-lg);
   background: var(--caution-bg);
   font-size: 13.5px;
 }
@@ -2503,7 +2551,7 @@ textarea.input {
 .cmd {
   margin: 0;
   padding: 12px 14px;
-  border-radius: 10px;
+  border-radius: var(--r-lg);
   background: var(--terminal-bg);
   color: var(--terminal-text);
   font-family: var(--mono);
@@ -2516,7 +2564,7 @@ textarea.input {
 .install-box {
   padding: 18px 20px;
   border: 1px solid var(--line);
-  border-radius: 16px;
+  border-radius: var(--r-3xl);
   background: var(--surface);
 }
 .install-box h2 {
@@ -2582,7 +2630,7 @@ textarea.input {
 }
 .version-now {
   padding: 0 8px;
-  border-radius: 6px;
+  border-radius: var(--r-sm);
   background: var(--accent-soft);
   color: var(--accent);
   font-size: 12px;

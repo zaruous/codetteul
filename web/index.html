@@ -3,8 +3,19 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#ffffff" />
+    <meta name="theme-color" content="#0d1218" />
     <title>코드뜰</title>
+    <!-- 첫 화면이 깜빡이지 않게 저장된 테마를 먼저 붙인다. 값과 기본은 src/lib/theme.ts 와 같다 -->
+    <script>
+      (function () {
+        var t = 'dark';
+        try {
+          var s = localStorage.getItem('codetteul.theme');
+          if (s === 'dark' || s === 'editorial' || s === 'bento' || s === 'light') t = s;
+        } catch (e) {}
+        document.documentElement.setAttribute('data-theme', t);
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

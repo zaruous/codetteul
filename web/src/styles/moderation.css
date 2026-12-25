@@ -22,7 +22,7 @@
   margin: 0 0 24px;
   padding: 18px 20px;
   border: 2px solid var(--warn-line);
-  border-radius: 14px;
+  border-radius: var(--r-2xl);
   background: var(--warn-bg);
 }
 .mod-banner.review {
@@ -169,7 +169,7 @@
   gap: 10px;
   padding: 10px 12px;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--r-lg);
   cursor: pointer;
 }
 .mod-reason.active {
@@ -191,7 +191,7 @@
   margin: 0;
   padding: 0;
   border: 1px solid var(--line);
-  border-radius: 16px;
+  border-radius: var(--r-3xl);
   background: var(--surface);
 }
 .mod-list > li {

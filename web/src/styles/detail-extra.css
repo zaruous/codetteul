@@ -65,7 +65,7 @@
   align-items: center;
   min-height: 36px;
   padding: 4px 8px;
-  border-radius: 8px;
+  border-radius: var(--r-md);
   color: var(--sub);
   font-size: 14px;
   line-height: 1.4;
@@ -83,7 +83,7 @@
   display: none;
   margin-bottom: 20px;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--r-xl);
   background: var(--surface);
 }
 .toc-inline summary {
