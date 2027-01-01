@@ -2355,7 +2355,7 @@ textarea.input {
   .user-list li span:last-of-type { justify-self: end; }
 }
 .login-card .account-link { margin-top: 12px; text-align: center; }
-.account-link a {
+.account-link a, .login-help a {
   display: inline-flex;
   align-items: center;
   min-height: var(--tap);
@@ -2363,7 +2363,7 @@ textarea.input {
   color: var(--accent-strong);
   font-weight: var(--fw-bold);
 }
-.account-link a:hover { text-decoration: underline; }
+.account-link a:hover, .login-help a:hover { text-decoration: underline; }
 .login-card .signup-success { color: var(--accent-strong); }
 .signup-card h1 { margin-top: 16px; }
 .signup-card .account-form { gap: 12px; margin-top: 16px; }
@@ -2371,6 +2371,7 @@ textarea.input {
 .email-field { display: grid; gap: 8px; min-width: 0; }
 .email-field > label:first-child { display: flex; align-items: center; gap: 10px; }
 .email-field label span { color: var(--accent-strong); font-size: 13px; }
+.email-field .code-timer { align-self: center; min-width: 3.5em; text-align: right; font-variant-numeric: tabular-nums; font-weight: var(--fw-bold); }
 .email-line { display: flex; align-items: stretch; gap: 8px; min-width: 0; }
 .email-line button { flex-shrink: 0; padding: 0 10px; font-size: 14px; }
 @media (max-width: 400px) {
